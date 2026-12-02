@@ -398,15 +398,11 @@ export default function PC3DViewer({ buildList, className = '', onSelectCase }: 
                     </details>
                 </div>
             </div>}
-            <aside aria-label="微信小程序二维码" className="flex shrink-0 items-center justify-between gap-4 border-t border-slate-100 bg-white px-4 py-2.5 dark:border-[#1E293B] dark:bg-[#121218]">
+            <aside aria-label="微信小程序" className="shrink-0 border-t border-slate-100 bg-white px-4 py-2.5 dark:border-[#1E293B] dark:bg-[#121218]">
                 <div className="min-w-0">
                     <p className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400">微信小程序</p>
                     <p className="mt-1 text-xs font-semibold text-slate-700 dark:text-slate-200">手机上也能随时查配置</p>
                     <p className="mt-1 text-[11px] text-slate-400">微信搜索 <span className="font-medium text-slate-600 dark:text-slate-300">「蒋小鱼装机」</span></p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2.5">
-                    <span className="text-[10px] text-slate-400">微信扫一扫</span>
-                    <img src="/assets/miniprogram-qrcode.jpg" alt="蒋小鱼装机微信小程序码" width={860} height={860} className="h-20 w-20 shrink-0 rounded-lg bg-white object-contain" />
                 </div>
             </aside>
         </section>
