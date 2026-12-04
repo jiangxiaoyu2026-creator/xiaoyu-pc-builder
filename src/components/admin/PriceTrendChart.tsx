@@ -4,6 +4,8 @@
  */
 import { Fragment, useState, useEffect, useRef, useCallback, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import './marketMotion.css';
 import {
     XAxis, YAxis, CartesianGrid, Tooltip,
     ResponsiveContainer,
@@ -164,23 +166,34 @@ const sortCategories = (categories: string[]) => {
 
 
 
-function MarketDrawer({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+function MarketDrawer({ title, onClose, children }: { title: string; onClose: () => void; children: (close: () => void) => ReactNode }) {
     const dialog = useRef<HTMLDialogElement>(null);
+    const [closing, setClosing] = useState(false);
+    const reducedMotion = useReducedMotion();
+    const close = () => {
+        if (reducedMotion) onClose();
+        else setClosing(true);
+    };
+    useEffect(() => {
+        if (!closing) return;
+        const timer = window.setTimeout(onClose, 180);
+        return () => window.clearTimeout(timer);
+    }, [closing, onClose]);
     useEffect(() => {
         const element = dialog.current;
         element?.showModal();
         return () => element?.close();
     }, []);
     return createPortal(
-        <dialog ref={dialog} onCancel={onClose} onClick={event => {
-            if (event.target === event.currentTarget) onClose();
-        }} className="fixed inset-y-0 left-auto right-0 m-0 h-[100dvh] max-h-none w-full max-w-xl border-0 bg-white p-0 text-slate-800 shadow-2xl backdrop:bg-slate-900/25">
+        <dialog ref={dialog} onCancel={event => { event.preventDefault(); close(); }} onClick={event => {
+            if (event.target === event.currentTarget) close();
+        }} className={`${closing ? 'market-drawer-closing' : ''} market-drawer fixed inset-y-0 left-auto right-0 m-0 h-[100dvh] max-h-none w-full max-w-xl border-0 bg-white p-0 text-slate-800 shadow-2xl backdrop:bg-slate-900/25`}>
             <div className="min-h-full p-5 sm:p-7">
                 <div className="mb-6 flex items-start justify-between gap-4">
                     <h3 className="text-lg font-bold">{title}</h3>
-                    <button autoFocus onClick={onClose} aria-label="关闭面板" className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50"><X size={18} /></button>
+                    <button autoFocus onClick={close} aria-label="关闭面板" className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50"><X size={18} /></button>
                 </div>
-                {children}
+                {children(close)}
             </div>
         </dialog>, document.body
     );
@@ -276,6 +289,8 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
     const [data, setData] = useState<PriceTrendData | null>(null);
     const [trendData, setTrendData] = useState<ProductPriceTrendData | null>(null);
     const [loading, setLoading] = useState(true);
+    const reducedMotion = useReducedMotion();
+    const [marketSettledKey, setMarketSettledKey] = useState('');
     const [category, setCategory] = useState(publicMode ? 'cpu' : 'all');
     const [ramGeneration, setRamGeneration] = useState('');
     const [ramCapacityFilter, setRamCapacityFilter] = useState('');
@@ -307,6 +322,10 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
     const [customStartDate, setCustomStartDate] = useState('');
     const [customEndDate, setCustomEndDate] = useState('');
     const [showDatePicker, setShowDatePicker] = useState(false);
+    const [draftStartDate, setDraftStartDate] = useState('');
+    const [draftEndDate, setDraftEndDate] = useState('');
+    const marketRequestKey = `${category}:${days}:${useCustomRange ? `${customStartDate}:${customEndDate}` : ''}`;
+    const marketPending = loading || marketSettledKey !== marketRequestKey;
     const marketProductHistoryEndDate = useCustomRange && customEndDate ? customEndDate : '';
 
     // Market overview for "all" category
@@ -372,46 +391,33 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
                 const overviewDateParams = useCustomRange && customStartDate && customEndDate ? dateParams : `days=${fetchDays}`;
                 const overviewRes = await fetch(`/api/stats/market-overview?${overviewDateParams}`, { headers });
                 const statsRes = await fetch(`/api/stats/price-trends?${dateParams}`, { headers });
-                if (requestId !== requestSequence.current) return;
                 if (!overviewRes.ok || !statsRes.ok) throw new Error('行情请求失败');
-                if (overviewRes.ok) {
-                    setMarketOverview(await overviewRes.json());
-                }
-                if (statsRes.ok) {
-                    setData(await statsRes.json());
-                }
+                const [overview, stats] = await Promise.all([overviewRes.json(), statsRes.json()]);
+                if (requestId !== requestSequence.current) return;
+                setMarketOverview(overview);
+                setData(stats);
                 setTrendData(null);
             } else {
-                setMarketOverview(null);
                 const [resStats, resHistory] = await Promise.all([
                     fetch(`/api/stats/price-trends?${dateParams}&category=${category}&subcategory=${backendFilter}`, { headers }),
                     fetch(`/api/stats/product-price-history?${dateParams}&category=${category}&subcategory=${backendFilter}`, { headers })
                 ]);
-
-                if (requestId !== requestSequence.current) return;
                 if (!resStats.ok || !resHistory.ok) throw new Error('行情请求失败');
-                if (resStats.ok && resHistory.ok) {
-                    setData(await resStats.json());
-                    const hData = await resHistory.json();
-                    
-                    if (hData.products && hData.productTrends) {
-                        const tMap = new Map();
-                        for (const pt of hData.productTrends) {
-                            tMap.set(String(pt.hardwareId), pt.points);
-                        }
-                    }
-                    
-                    setTrendData(hData);
-                    if (!hData.products.find((p: any) => String(p.id) === selectedProductId)) {
-                        setSelectedProductId('');
-                    }
-                }
+                const [stats, hData] = await Promise.all([resStats.json(), resHistory.json()]);
+                if (requestId !== requestSequence.current) return;
+                setMarketOverview(null);
+                setData(stats);
+                setTrendData(hData);
+                setSelectedProductId(current => hData.products.some((product: { id: string }) => String(product.id) === current) ? current : '');
             }
         } catch (e) {
             console.error('Failed to load price trends:', e);
             if (requestId === requestSequence.current) setData(null);
         } finally {
-            if (requestId === requestSequence.current) setLoading(false);
+            if (requestId === requestSequence.current) {
+                setMarketSettledKey(marketRequestKey);
+                setLoading(false);
+            }
         }
     };
 
@@ -433,14 +439,14 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
     useEffect(() => { setMarketVisibleCount(40); }, [category, productSearchTerm, brandFilter, actualBrandFilter, gpuChipFilter, ramGeneration, ramCapacityFilter, ramFrequencyFilter, ramC28Only, subcategory, sortConfig]);
 
     useEffect(() => {
-        if (!marketCenterMode || loading || !marketScrollRequest) return;
+        if (!marketCenterMode || marketPending || !marketScrollRequest) return;
         const target = marketScrollRequest === 'table' ? tableRef.current : marketProductDetailRef.current;
-        target?.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' });
+        target?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start', inline: 'nearest' });
         setMarketScrollRequest(null);
-    }, [marketCenterMode, loading, marketScrollRequest]);
+    }, [marketCenterMode, marketPending, marketScrollRequest, reducedMotion]);
 
     useEffect(() => {
-        if (!marketCenterMode || !selectedProductId || loading) {
+        if (!marketCenterMode || !selectedProductId || marketPending) {
             setMarketProductHistory(null);
             return;
         }
@@ -468,7 +474,7 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
                 if (!controller.signal.aborted) setMarketProductHistory({ ...historyKey, status: 'error', points: [] });
             });
         return () => controller.abort();
-    }, [marketCenterMode, selectedProductId, loading, marketProductHistoryEndDate, marketProductHistoryRetry]);
+    }, [marketCenterMode, selectedProductId, marketPending, marketProductHistoryEndDate, marketProductHistoryRetry]);
 
     // Helper: does a product name match the actual hardware brand?
     const matchesActualBrand = (name: string): boolean => {
@@ -925,7 +931,7 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
         return rows;
     })();
 
-    if (loading) {
+    if (loading && !marketCenterMode) {
         return (
             <div className="flex justify-center items-center py-16">
                 <RefreshCw className="animate-spin text-indigo-500" size={24} />
@@ -942,7 +948,7 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
         avgDownAmount: 0
     };
 
-    const marketCenterCategoryTabs = ['all', ...sortCategories(data?.categories || []).filter(c => c !== 'all')];
+    const marketCenterCategoryTabs = ['all', ...CATEGORY_ORDER];
     const ramSelection = [subcategory || ramGeneration, ramCapacityFilter && `${ramCapacityFilter}GB`, ramFrequencyFilter && `${ramFrequencyFilter}MHz`, ramC28Only && 'C28'].filter(Boolean);
     const marketCenterFilters = [brandFilter, actualBrandFilter, gpuChipFilter, ...(category === 'ram' ? ramSelection : [subcategory])].filter(Boolean);
     const marketCenterFilterCount = marketCenterFilters.length;
@@ -1017,6 +1023,8 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
     };
 
     const changeMarketCenterCategory = (nextCategory: string) => {
+        if (nextCategory === category) return;
+        setMarketScrollRequest(null);
         setCategory(nextCategory);
         setSubcategory('');
         setBrandFilter('');
@@ -1038,17 +1046,6 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
         setMarketScrollRequest('product');
     };
 
-    if (marketCenterMode && !data) {
-        return (
-            <div className="flex min-h-[420px] flex-col items-center justify-center rounded-3xl border border-slate-200 bg-white text-center shadow-sm">
-                <TrendingUp size={30} className="mb-4 text-slate-300" />
-                <p className="text-sm font-black text-slate-600">暂时无法获取行情数据</p>
-                <p className="mt-1 text-xs text-slate-400">请稍后重试，或检查行情服务是否正常。</p>
-                <button onClick={() => fetchData()} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-black text-white transition hover:bg-indigo-700"><RefreshCw size={14} /> 重新加载</button>
-            </div>
-        );
-    }
-
     if (marketCenterMode) {
         const selectedChartData = marketCenterSelectedTrend;
         const historicalExtremes = selectedHistory?.historicalExtremes;
@@ -1068,7 +1065,7 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
             return { period, amount, percent: amount / previous.price * 100 };
         });
         const marketProductDetails = marketCenterSelectedProduct && (
-            <div ref={marketProductDetailRef} className="min-w-0 scroll-mt-4 bg-indigo-50/30 p-4 text-slate-800 sm:p-6">
+            <div ref={marketProductDetailRef} className="market-detail-enter min-w-0 scroll-mt-4 bg-indigo-50/30 p-4 text-slate-800 sm:p-6">
                 <div className="flex items-start justify-between gap-4">
                     <div>
                         <p className="text-xs font-semibold text-indigo-500">单品价格档案</p>
@@ -1089,7 +1086,7 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
                         return <button key={period} type="button" aria-pressed={active} onClick={() => {
                             setMarketProductDays(period);
                             if (period > 90 && marketProductHistoryStatus === 'error') setMarketProductHistoryRetry(value => value + 1);
-                        }} className={`rounded-xl border p-3 text-left transition-colors sm:p-4 ${active ? 'border-indigo-500 bg-indigo-50 ring-1 ring-indigo-500/30' : 'border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/30'}`}>
+                        }} className={`market-feedback rounded-xl border p-3 text-left transition-colors sm:p-4 ${active ? 'border-indigo-500 bg-indigo-50 ring-1 ring-indigo-500/30' : 'border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/30'}`}>
                             <p className={`flex items-center justify-between gap-1 text-xs font-semibold ${active ? 'text-indigo-600' : 'text-slate-500'}`}><span>{label}涨跌</span>{active && <span className="h-2 w-2 shrink-0 rounded-full bg-indigo-500" />}</p>
                             <div className={`mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1 tabular-nums ${color}`}>
                                 <strong className="text-lg sm:text-xl">{amount === null ? '—' : `${sign}¥${Math.abs(amount).toLocaleString('zh-CN', { maximumFractionDigits: 2 })}`}</strong>
@@ -1140,14 +1137,27 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
                             <span>数据范围：{useCustomRange && customStartDate && customEndDate ? `${customStartDate} 至 ${customEndDate}` : `近 ${days} 天`}</span>
                             <button
                                 onClick={() => fetchData()}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-600  transition hover:border-indigo-300 hover:text-indigo-600"
+                                disabled={marketPending}
+                                className="market-feedback inline-flex disabled:cursor-wait disabled:opacity-60 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-600  transition hover:border-indigo-300 hover:text-indigo-600"
                             >
-                                <RefreshCw size={13} /> 刷新行情
+                                <RefreshCw size={13} className={marketPending && !reducedMotion ? "animate-spin" : ""} /> {marketPending ? "更新中" : "刷新行情"}
                             </button>
                         </div>
                     </header>
 
-                    <section className="grid overflow-hidden rounded-2xl border border-slate-200 bg-white md:grid-cols-[1.15fr_1fr]">
+                    {marketPending || !data ? (
+                        <section aria-busy={marketPending} className="grid min-h-[144px] overflow-hidden rounded-2xl border border-slate-200 bg-white md:grid-cols-[1.15fr_1fr]">
+                            <div className="border-b border-slate-100 p-5 md:border-b-0 md:border-r">
+                                <div className="flex items-center gap-2 text-xs font-bold text-slate-500"><span className="h-1.5 w-1.5 rounded-full bg-indigo-500" /> 今日行情简报</div>
+                                <p className="mt-3 text-xl font-bold text-slate-700" role="status">{marketPending ? '正在更新行情…' : '暂时无法获取行情'}</p>
+                                <p className="mt-2 text-xs text-slate-400">{CATEGORY_LABELS[category]} · {marketPending ? '正在同步最新报价' : '可刷新重试或切换品类'}</p>
+                            </div>
+                            <div className="grid grid-cols-3 items-center gap-3 p-5" aria-hidden="true">
+                                {[0, 1, 2].map(index => <div key={index} className="space-y-3"><div className="market-skeleton h-3 w-2/3 rounded bg-slate-100" /><div className="market-skeleton h-9 w-1/2 rounded-lg bg-slate-100" /></div>)}
+                            </div>
+                        </section>
+                    ) : <Fragment key={marketSettledKey}>
+                        <section className="market-data-enter grid min-h-[144px] overflow-hidden rounded-2xl border border-slate-200 bg-white md:grid-cols-[1.15fr_1fr]">
                         <div className="border-b border-slate-100 p-5 md:border-b-0 md:border-r">
                             <div className="flex items-center gap-2 text-xs font-bold text-slate-500"><span className="h-1.5 w-1.5 rounded-full bg-indigo-500" /> 今日行情简报</div>
                             <h3 className="mt-3 text-xl font-bold tracking-tight text-slate-900">
@@ -1165,12 +1175,131 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
                             ))}
                         </div>
                     </section>
+                    </Fragment>}
 
+                    <nav aria-label="行情品类" className="flex items-center gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2  no-scrollbar">
+                        {marketCenterCategoryTabs.map(tab => (
+                            <button
+                                key={tab}
+                                aria-current={category === tab ? 'page' : undefined}
+                                onClick={() => changeMarketCenterCategory(tab)}
+                                className={`market-feedback relative isolate shrink-0 rounded-xl px-4 py-2.5 text-sm font-semibold ${category === tab ? 'text-white' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'}`}
+                            >
+                                {category === tab && <motion.span aria-hidden="true" layoutId="market-category-pill" initial={false} transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 36 }} className="absolute inset-0 -z-10 rounded-xl bg-indigo-600" />}
+                                <span>{tab === 'all' ? '全品类' : CATEGORY_LABELS[tab] || tab}</span>
+                            </button>
+                        ))}
+                    </nav>
+
+                    <section className="rounded-2xl border border-slate-200 bg-white p-4  sm:p-5">
+                        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <div className="relative min-w-[220px] flex-1 sm:flex-none">
+                                    <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                                    <input
+                                        value={productSearchTerm}
+                                        onChange={event => { setProductSearchTerm(event.target.value); setSelectedProductId(''); }}
+                                        disabled={category === 'all'}
+                                        aria-label="搜索型号"
+                                        placeholder={category === 'all' ? '先选择品类，再搜索型号' : '搜索型号，例如 9800X3D'}
+                                        className="disabled:opacity-50 w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm font-semibold text-slate-700 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100"
+                                    />
+                                </div>
+                                <div className="flex gap-1 rounded-xl bg-slate-100 p-1">
+                                    {[7, 14, 30, 60, 90].map(value => (
+                                        <button
+                                            key={value}
+                                            onClick={() => { setDays(value); setUseCustomRange(false); setShowDatePicker(false); }}
+                                            aria-pressed={days === value && !useCustomRange}
+                                            className={`market-feedback relative isolate rounded-lg px-3 py-1.5 text-xs font-semibold ${days === value && !useCustomRange ? 'text-indigo-600' : 'text-slate-500 hover:text-slate-900'}`}
+                                        >
+                                            {days === value && !useCustomRange && <motion.span aria-hidden="true" layoutId="market-range-pill" initial={false} transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 36 }} className="absolute inset-0 -z-10 rounded-lg bg-white shadow-sm" />}
+                                            {value}天
+                                        </button>
+                                    ))}
+                                    <button
+                                        onClick={() => { if (!showDatePicker) { setDraftStartDate(customStartDate); setDraftEndDate(customEndDate); } setShowDatePicker(value => !value); }}
+                                        aria-expanded={showDatePicker}
+                                        className={`market-feedback relative isolate rounded-lg px-3 py-1.5 text-xs font-semibold ${useCustomRange ? 'text-indigo-600' : 'text-slate-500 hover:text-slate-900'}`}
+                                    >
+                                        {useCustomRange && <motion.span aria-hidden="true" layoutId="market-range-pill" initial={false} transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 36 }} className="absolute inset-0 -z-10 rounded-lg bg-white shadow-sm" />}
+                                        <span className="inline-flex items-center gap-1"><Calendar size={12} />{useCustomRange && customStartDate && customEndDate ? `${customStartDate.slice(5)} → ${customEndDate.slice(5)}` : '自定义'}</span>
+                                    </button>
+                                </div>
+                            </div>
+                                    <button disabled={category === 'all' || marketPending || !data} onClick={() => setShowMarketFilters(true)} className="market-feedback disabled:cursor-not-allowed disabled:opacity-40 flex cursor-pointer list-none items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-indigo-300 hover:text-indigo-600">
+                                        <SlidersHorizontal size={14} /> 高级筛选 {marketCenterFilterCount > 0 ? `(${marketCenterFilterCount})` : ''}
+                                    </button>
+                            {showMarketFilters && <MarketDrawer title="筛选型号" onClose={() => setShowMarketFilters(false)}>{close => <>
+                                <p className="mb-5 text-sm text-slate-500">筛选同步应用于均价走势、阶段榜单和型号列表。</p>
+                                <div className="grid gap-3">
+                                    {['cpu', 'gpu'].includes(category) && (
+                                        <div className="flex gap-1 rounded-xl bg-white p-1 ">
+                                            {['', ...(category === 'gpu' ? ['NVIDIA', 'AMD'] : ['AMD', 'Intel'])].map(brand => (
+                                                <button key={brand} onClick={() => { setBrandFilter(brand); setSelectedProductId(''); }} className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold ${brandFilter === brand ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:bg-slate-50'}`}>
+                                                    {brand || '全部阵营'}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
+                                    {category === 'gpu' && gpuChipSeries.length > 0 && (
+                                        <select aria-label="芯片组" value={gpuChipFilter} onChange={event => { setGpuChipFilter(event.target.value); setSelectedProductId(''); }} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none">
+                                            <option value="">全部芯片组</option>{gpuChipSeries.map(chip => <option key={chip} value={chip}>{chip}</option>)}
+                                        </select>
+                                    )}
+                                    {marketCenterBrands.length > 0 && category !== 'all' && (
+                                        <select aria-label="品牌" value={actualBrandFilter} onChange={event => { setActualBrandFilter(event.target.value); setSelectedProductId(''); }} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none">
+                                            <option value="">全部品牌</option>{marketCenterBrands.map(brand => <option key={brand} value={brand}>{brand}</option>)}
+                                        </select>
+                                    )}
+                                    {category !== 'gpu' && category !== 'ram' && category !== 'all' && specPriceTable && specPriceTable.length > 0 && (
+                                        <select aria-label="规格或代数" value={subcategory} onChange={event => { setSubcategory(event.target.value); setSelectedProductId(''); }} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none">
+                                            <option value="">全部{category === 'cpu' ? '代数' : '规格'}</option>{specPriceTable.map(row => <option key={row.label} value={row.label}>{row.label}</option>)}
+                                        </select>
+                                    )}
+                                    <button onClick={clearMarketFilters} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-500 hover:text-indigo-600">清除筛选</button>
+                                </div>
+                                <button onClick={close} className="market-feedback mt-6 w-full rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white">查看结果</button>
+                            </>}</MarketDrawer>}
+                        </div>
+                        <AnimatePresence initial={false}>
+                        {showDatePicker && (
+                            <motion.div key="date-picker" initial={reducedMotion ? false : { height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={reducedMotion ? {} : { height: 0, opacity: 0 }} transition={{ duration: reducedMotion ? 0 : 0.22, ease: 'easeOut' }} className="overflow-hidden">
+                            <div className="market-date-panel mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                                <Calendar size={14} className="text-slate-400" />
+                                <input aria-label="开始日期" type="date" value={draftStartDate} onChange={event => setDraftStartDate(event.target.value)} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-700 outline-none" />
+                                <span className="text-xs font-bold text-slate-400">至</span>
+                                <input aria-label="结束日期" type="date" value={draftEndDate} onChange={event => setDraftEndDate(event.target.value)} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-700 outline-none" />
+                                <button
+                                    onClick={() => { if (draftStartDate && draftEndDate && draftStartDate <= draftEndDate) { setCustomStartDate(draftStartDate); setCustomEndDate(draftEndDate); setUseCustomRange(true); setShowDatePicker(false); } }}
+                                    disabled={!draftStartDate || !draftEndDate || draftStartDate > draftEndDate}
+                                    className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
+                                >应用日期</button>
+                                {useCustomRange && <button onClick={() => { setUseCustomRange(false); setShowDatePicker(false); }} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-500 hover:text-indigo-600">恢复快捷范围</button>}
+                            </div></motion.div>
+                        )}
+                        </AnimatePresence>
+                    </section>
+
+                    {marketPending ? (
+                        <div className="space-y-5" role="status" aria-label="行情数据加载中" aria-busy="true">
+                            <div className="grid gap-3 sm:grid-cols-3" aria-hidden="true">
+                                {Array.from({ length: 6 }, (_, index) => <div key={index} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4"><div className="market-skeleton h-3 w-24 rounded bg-slate-100" /><div className="market-skeleton h-7 w-20 rounded bg-slate-100" /><div className="market-skeleton h-3 w-28 rounded bg-slate-100" /></div>)}
+                            </div>
+                            <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5" aria-hidden="true"><div className="market-skeleton h-5 w-40 rounded bg-slate-100" />{[0, 1, 2, 3, 4].map(index => <div key={index} className="market-skeleton h-8 rounded bg-slate-100" />)}</div>
+                        </div>
+                    ) : !data ? (
+                        <div className="flex min-h-[300px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white text-center">
+                            <TrendingUp size={30} className="mb-4 text-slate-300" />
+                            <p className="text-sm font-bold text-slate-600">行情加载失败，请稍后重试。</p>
+                            <button onClick={() => fetchData()} className="market-feedback mt-5 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700"><RefreshCw size={14} /> 重新加载</button>
+                        </div>
+                    ) : <div key={marketSettledKey} className="market-data-enter space-y-5">
                     {category === 'all' && (
                         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
                             {(marketOverview?.categoryStats || []).map(stat => {
                                 const Icon = ({ cpu: Cpu, gpu: CircuitBoard, mainboard: CircuitBoard, ram: MemoryStick, disk: HardDrive })[stat.category] || Cpu;
-                                return <button key={stat.category} onClick={() => changeMarketCenterCategory(stat.category)} className="rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-indigo-400 hover:bg-indigo-50/30">
+                                return <button key={stat.category} onClick={() => changeMarketCenterCategory(stat.category)} className="market-feedback rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-indigo-400 hover:bg-indigo-50/30">
                                     <div className="flex items-center justify-between"><span className="flex items-center gap-2 text-sm font-bold"><Icon size={17} className="text-indigo-500" />{CATEGORY_LABELS[stat.category]}</span><ChevronRight size={15} className="text-slate-400" /></div>
                                     <div className="mt-4 text-xs text-slate-400">在售均价 · {stat.productCount} 款</div>
                                     <div className="mt-1 text-2xl font-semibold tabular-nums">¥{stat.currentAvg.toLocaleString('zh-CN', { maximumFractionDigits: 0 })}</div>
@@ -1204,102 +1333,6 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
                             </div>
                         </section>
                     )}
-
-                    <nav aria-label="行情品类" className="flex items-center gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2  no-scrollbar">
-                        {marketCenterCategoryTabs.map(tab => (
-                            <button
-                                key={tab}
-                                aria-current={category === tab ? 'page' : undefined}
-                                onClick={() => changeMarketCenterCategory(tab)}
-                                className={`shrink-0 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${category === tab ? 'bg-indigo-600 text-white  ' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'}`}
-                            >
-                                {tab === 'all' ? '全品类' : CATEGORY_LABELS[tab] || tab}
-                            </button>
-                        ))}
-                    </nav>
-
-                    <section className="rounded-2xl border border-slate-200 bg-white p-4  sm:p-5">
-                        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <div className="relative min-w-[220px] flex-1 sm:flex-none">
-                                    <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                                    <input
-                                        value={productSearchTerm}
-                                        onChange={event => { setProductSearchTerm(event.target.value); setSelectedProductId(''); }}
-                                        disabled={category === 'all'}
-                                        aria-label="搜索型号"
-                                        placeholder={category === 'all' ? '先选择品类，再搜索型号' : '搜索型号，例如 9800X3D'}
-                                        className="disabled:opacity-50 w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm font-semibold text-slate-700 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100"
-                                    />
-                                </div>
-                                <div className="flex gap-1 rounded-xl bg-slate-100 p-1">
-                                    {[7, 14, 30, 60, 90].map(value => (
-                                        <button
-                                            key={value}
-                                            onClick={() => { setDays(value); setUseCustomRange(false); setShowDatePicker(false); }}
-                                            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${days === value && !useCustomRange ? 'bg-white text-indigo-600 ' : 'text-slate-500 hover:text-slate-900'}`}
-                                        >
-                                            {value}天
-                                        </button>
-                                    ))}
-                                    <button
-                                        onClick={() => setShowDatePicker(value => !value)}
-                                        className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${useCustomRange ? 'bg-white text-indigo-600' : 'text-slate-500 hover:text-slate-900'}`}
-                                    >
-                                        <span className="inline-flex items-center gap-1"><Calendar size={12} />{useCustomRange && customStartDate && customEndDate ? `${customStartDate.slice(5)} → ${customEndDate.slice(5)}` : '自定义'}</span>
-                                    </button>
-                                </div>
-                            </div>
-                                    <button disabled={category === 'all'} onClick={() => setShowMarketFilters(true)} className="disabled:cursor-not-allowed disabled:opacity-40 flex cursor-pointer list-none items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-indigo-300 hover:text-indigo-600">
-                                        <SlidersHorizontal size={14} /> 高级筛选 {marketCenterFilterCount > 0 ? `(${marketCenterFilterCount})` : ''}
-                                    </button>
-                            {showMarketFilters && <MarketDrawer title="筛选型号" onClose={() => setShowMarketFilters(false)}>
-                                <p className="mb-5 text-sm text-slate-500">筛选同步应用于均价走势、阶段榜单和型号列表。</p>
-                                <div className="grid gap-3">
-                                    {['cpu', 'gpu'].includes(category) && (
-                                        <div className="flex gap-1 rounded-xl bg-white p-1 ">
-                                            {['', ...(category === 'gpu' ? ['NVIDIA', 'AMD'] : ['AMD', 'Intel'])].map(brand => (
-                                                <button key={brand} onClick={() => { setBrandFilter(brand); setSelectedProductId(''); }} className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold ${brandFilter === brand ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:bg-slate-50'}`}>
-                                                    {brand || '全部阵营'}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    )}
-                                    {category === 'gpu' && gpuChipSeries.length > 0 && (
-                                        <select aria-label="芯片组" value={gpuChipFilter} onChange={event => { setGpuChipFilter(event.target.value); setSelectedProductId(''); }} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none">
-                                            <option value="">全部芯片组</option>{gpuChipSeries.map(chip => <option key={chip} value={chip}>{chip}</option>)}
-                                        </select>
-                                    )}
-                                    {marketCenterBrands.length > 0 && category !== 'all' && (
-                                        <select aria-label="品牌" value={actualBrandFilter} onChange={event => { setActualBrandFilter(event.target.value); setSelectedProductId(''); }} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none">
-                                            <option value="">全部品牌</option>{marketCenterBrands.map(brand => <option key={brand} value={brand}>{brand}</option>)}
-                                        </select>
-                                    )}
-                                    {category !== 'gpu' && category !== 'ram' && category !== 'all' && specPriceTable && specPriceTable.length > 0 && (
-                                        <select aria-label="规格或代数" value={subcategory} onChange={event => { setSubcategory(event.target.value); setSelectedProductId(''); }} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none">
-                                            <option value="">全部{category === 'cpu' ? '代数' : '规格'}</option>{specPriceTable.map(row => <option key={row.label} value={row.label}>{row.label}</option>)}
-                                        </select>
-                                    )}
-                                    <button onClick={clearMarketFilters} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-500 hover:text-indigo-600">清除筛选</button>
-                                </div>
-                                <button onClick={() => setShowMarketFilters(false)} className="mt-6 w-full rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white">查看结果</button>
-                            </MarketDrawer>}
-                        </div>
-                        {showDatePicker && (
-                            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                                <Calendar size={14} className="text-slate-400" />
-                                <input aria-label="开始日期" type="date" value={customStartDate} onChange={event => setCustomStartDate(event.target.value)} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-700 outline-none" />
-                                <span className="text-xs font-bold text-slate-400">至</span>
-                                <input aria-label="结束日期" type="date" value={customEndDate} onChange={event => setCustomEndDate(event.target.value)} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-700 outline-none" />
-                                <button
-                                    onClick={() => { if (customStartDate && customEndDate && customStartDate <= customEndDate) { setUseCustomRange(true); setShowDatePicker(false); } }}
-                                    disabled={!customStartDate || !customEndDate || customStartDate > customEndDate}
-                                    className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
-                                >应用日期</button>
-                                {useCustomRange && <button onClick={() => { setUseCustomRange(false); setShowDatePicker(false); }} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-500 hover:text-indigo-600">恢复快捷范围</button>}
-                            </div>
-                        )}
-                    </section>
 
                     {category !== 'all' && marketCenterCurrentAvg !== null && (
                         <div className="grid gap-3 sm:grid-cols-3">
@@ -1382,7 +1415,7 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
                                             <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#94a3b8' }} tickFormatter={(value: string) => value.slice(5)} axisLine={false} tickLine={false} />
                                             <YAxis domain={category === 'all' ? [0, 'auto'] : ['auto', 'auto']} tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} tickFormatter={(value: number) => category === 'all' ? `${value}` : `¥${Math.round(value)}`} width={category === 'all' ? 32 : 54} />
                                             <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid #e2e8f0', boxShadow: '0 12px 30px rgba(15,23,42,.10)' }} labelFormatter={(value) => `日期 ${value}`} />
-                                            {category === 'all' ? <><Line type="linear" dataKey="upCount" name="涨价" stroke="#f43f5e" strokeWidth={2.5} dot={false} /><Line type="linear" dataKey="downCount" name="降价" stroke="#10b981" strokeWidth={2.5} dot={false} /></> : <><Line type="linear" dataKey="avgPrice" name="整体均价（元）" stroke="#4f46e5" strokeWidth={3} dot={false} activeDot={{ r: 5 }} />{marketCenterDownRows.length > 0 && <Line type="linear" dataKey="downAvgPrice" name="降价商品均价（元）" stroke="#10b981" strokeWidth={2.5} strokeDasharray="5 5" dot={false} activeDot={{ r: 4 }} />}</>}
+                                            {category === 'all' ? <><Line isAnimationActive={!reducedMotion} animationDuration={600} animationEasing="ease-out" type="linear" dataKey="upCount" name="涨价" stroke="#f43f5e" strokeWidth={2.5} dot={false} /><Line isAnimationActive={!reducedMotion} animationDuration={600} animationEasing="ease-out" type="linear" dataKey="downCount" name="降价" stroke="#10b981" strokeWidth={2.5} dot={false} /></> : <><Line isAnimationActive={!reducedMotion} animationDuration={600} animationEasing="ease-out" type="linear" dataKey="avgPrice" name="整体均价（元）" stroke="#4f46e5" strokeWidth={3} dot={false} activeDot={{ r: 5 }} />{marketCenterDownRows.length > 0 && <Line isAnimationActive={!reducedMotion} animationDuration={600} animationEasing="ease-out" type="linear" dataKey="downAvgPrice" name="降价商品均价（元）" stroke="#10b981" strokeWidth={2.5} strokeDasharray="5 5" dot={false} activeDot={{ r: 4 }} />}</>}
                                         </LineChart>
                                     </ResponsiveContainer>
                                 ) : <div className="flex h-full items-center justify-center text-sm font-semibold text-slate-400">当前时间范围暂无足够趋势数据</div>}
@@ -1393,8 +1426,8 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
                             <div className="flex items-start justify-between gap-3"><div><div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400"><TrendingDown size={14} className="text-emerald-500" /> 价格机会</div><h3 className="mt-1 text-lg font-semibold text-slate-900">{category === 'all' ? '最新调价动态' : '阶段高低位'}</h3></div><span className="rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-500">{Math.max(days, 30)} 天</span></div>
                             {category !== 'all' && trendData ? (
                                 <div className="mt-5 space-y-5">
-                                    <div ref={lowRef}><div className="mb-2 flex items-center justify-between text-xs font-semibold text-emerald-700"><span>触及阶段低位</span><div className="flex items-center gap-2"><span>{marketLows.length} 款</span><button disabled={!!downloading} onClick={() => handleDownloadImage(lowRef, `史低榜单_${new Date().toISOString().slice(0, 10)}.png`)} className="rounded-md border border-emerald-200 px-2 py-1 text-[10px] font-bold text-emerald-700 hover:bg-emerald-100">导出</button></div></div><div className="space-y-2">{marketLows.slice(0, 5).map((item, index) => <button key={item.hardwareId} onClick={() => openMarketProduct(String(item.hardwareId))} className="flex w-full items-center justify-between gap-2 rounded-xl border border-emerald-100 bg-emerald-50/60 px-3 py-2 text-left transition hover:bg-emerald-100/70"><span className="flex min-w-0 items-center gap-2 truncate text-xs font-bold text-slate-700"><span className="text-emerald-600">{index + 1}.</span>{item.name}</span><span className="shrink-0 text-xs font-semibold text-emerald-600">¥{item.currentPrice}</span></button>)}{marketLows.length === 0 && <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-400">暂时没有阶段低位型号</div>}</div></div>
-                                    <div ref={highRef}><div className="mb-2 flex items-center justify-between text-xs font-semibold text-rose-700"><span>触及阶段高位</span><div className="flex items-center gap-2"><span>{marketHighs.length} 款</span><button disabled={!!downloading} onClick={() => handleDownloadImage(highRef, `破价榜单_${new Date().toISOString().slice(0, 10)}.png`)} className="rounded-md border border-rose-200 px-2 py-1 text-[10px] font-bold text-rose-700 hover:bg-rose-100">导出</button></div></div><div className="space-y-2">{marketHighs.slice(0, 5).map((item, index) => <button key={item.hardwareId} onClick={() => openMarketProduct(String(item.hardwareId))} className="flex w-full items-center justify-between gap-2 rounded-xl border border-rose-100 bg-rose-50/60 px-3 py-2 text-left transition hover:bg-rose-100/70"><span className="flex min-w-0 items-center gap-2 truncate text-xs font-bold text-slate-700"><span className="text-rose-600">{index + 1}.</span>{item.name}</span><span className="shrink-0 text-xs font-semibold text-rose-600">¥{item.currentPrice}</span></button>)}{marketHighs.length === 0 && <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-400">暂时没有阶段高位型号</div>}</div></div>
+                                    <div ref={lowRef}><div className="mb-2 flex items-center justify-between text-xs font-semibold text-emerald-700"><span>触及阶段低位</span><div className="flex items-center gap-2"><span>{marketLows.length} 款</span><button disabled={!!downloading} onClick={() => handleDownloadImage(lowRef, `史低榜单_${new Date().toISOString().slice(0, 10)}.png`)} className="rounded-md border border-emerald-200 px-2 py-1 text-[10px] font-bold text-emerald-700 hover:bg-emerald-100">导出</button></div></div><div className="space-y-2">{marketLows.slice(0, 5).map((item, index) => <button key={item.hardwareId} onClick={() => openMarketProduct(String(item.hardwareId))} className="market-feedback flex w-full items-center justify-between gap-2 rounded-xl border border-emerald-100 bg-emerald-50/60 px-3 py-2 text-left transition hover:bg-emerald-100/70"><span className="flex min-w-0 items-center gap-2 truncate text-xs font-bold text-slate-700"><span className="text-emerald-600">{index + 1}.</span>{item.name}</span><span className="shrink-0 text-xs font-semibold text-emerald-600">¥{item.currentPrice}</span></button>)}{marketLows.length === 0 && <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-400">暂时没有阶段低位型号</div>}</div></div>
+                                    <div ref={highRef}><div className="mb-2 flex items-center justify-between text-xs font-semibold text-rose-700"><span>触及阶段高位</span><div className="flex items-center gap-2"><span>{marketHighs.length} 款</span><button disabled={!!downloading} onClick={() => handleDownloadImage(highRef, `破价榜单_${new Date().toISOString().slice(0, 10)}.png`)} className="rounded-md border border-rose-200 px-2 py-1 text-[10px] font-bold text-rose-700 hover:bg-rose-100">导出</button></div></div><div className="space-y-2">{marketHighs.slice(0, 5).map((item, index) => <button key={item.hardwareId} onClick={() => openMarketProduct(String(item.hardwareId))} className="market-feedback flex w-full items-center justify-between gap-2 rounded-xl border border-rose-100 bg-rose-50/60 px-3 py-2 text-left transition hover:bg-rose-100/70"><span className="flex min-w-0 items-center gap-2 truncate text-xs font-bold text-slate-700"><span className="text-rose-600">{index + 1}.</span>{item.name}</span><span className="shrink-0 text-xs font-semibold text-rose-600">¥{item.currentPrice}</span></button>)}{marketHighs.length === 0 && <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-400">暂时没有阶段高位型号</div>}</div></div>
                                 </div>
                             ) : (
                                 <div className="mt-5 space-y-2">{(marketOverview?.recentEvents || []).slice(0, 6).map((event, index) => <div key={`${event.id}-${index}`} className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2 last:border-0"><div className="min-w-0"><div className="truncate text-xs font-bold text-slate-700">{event.name}</div><div className="mt-1 text-[10px] text-slate-400">{CATEGORY_LABELS[event.category] || event.category} · {event.changedAt.slice(5, 16)}</div></div><span className={`shrink-0 text-xs font-semibold ${event.changeAmount > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{event.changeAmount > 0 ? '+' : ''}¥{event.changeAmount.toFixed(0)}</span></div>)}{(!marketOverview?.recentEvents || marketOverview.recentEvents.length === 0) && <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-400">近期没有调价记录</div>}</div>
@@ -1416,7 +1449,7 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
                                         <th className="px-4 py-3 text-right">当前价格</th>
                                         <th className="px-4 py-3">近 {days} 天走势</th>
                                         {(['1d', '7d', '14d', '30d'] as const).map(key => <th key={key} className="px-4 py-3 text-right" aria-sort={sortConfig?.key === key ? sortConfig.direction === 'asc' ? 'ascending' : 'descending' : 'none'}>
-                                            <button className="inline-flex items-center gap-1 whitespace-nowrap hover:text-indigo-600" onClick={() => setSortConfig(previous => ({ key, direction: previous?.key === key && previous.direction === 'asc' ? 'desc' : 'asc' }))}>
+                                            <button className="market-feedback inline-flex items-center gap-1 whitespace-nowrap hover:text-indigo-600" onClick={() => setSortConfig(previous => ({ key, direction: previous?.key === key && previous.direction === 'asc' ? 'desc' : 'asc' }))}>
                                                 近 {key.replace('d', '')} 天 <ArrowUpDown size={12} className={sortConfig?.key === key ? 'text-indigo-600' : 'text-slate-300'} />
                                             </button>
                                         </th>)}
@@ -1432,8 +1465,8 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
                                             const isExpanded = String(row.id) === selectedProductId;
                                             const ramSpec = category === 'ram' ? marketRamSpecs.get(String(row.id)) : undefined;
                                             return <Fragment key={row.id}>
-                                                <tr className={isExpanded ? 'bg-indigo-50' : 'hover:bg-indigo-50/40'}>
-                                                    <td className="max-w-[290px] px-5 py-3"><button aria-expanded={isExpanded} onClick={() => isExpanded ? setSelectedProductId('') : openMarketProduct(String(row.id))} className="flex items-center gap-2 text-left font-semibold text-slate-700 hover:text-indigo-600"><ChevronRight size={15} className={`shrink-0 text-indigo-500 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />{row.name}</button>{ramSpec && <p className="ml-[23px] mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500"><span>{ramSpec.generation || '代数未标注'}</span><span>{ramSpec.capacity ? `${ramSpec.capacity}GB` : '容量未标注'}</span><span>{ramSpec.frequency ? `${ramSpec.frequency}MHz` : '频率未标注'}</span><span className={ramSpec.c28 ? 'font-bold text-indigo-600' : ''}>{ramSpec.timing ? `C${ramSpec.timing}` : '时序未标注'}</span></p>}</td>
+                                                <tr className={`transition-colors duration-200 ${isExpanded ? 'bg-indigo-50' : 'hover:bg-indigo-50/40'}`}>
+                                                    <td className="max-w-[290px] px-5 py-3"><button aria-expanded={isExpanded} onClick={() => isExpanded ? setSelectedProductId('') : openMarketProduct(String(row.id))} className="market-feedback flex items-center gap-2 text-left font-semibold text-slate-700 hover:text-indigo-600"><ChevronRight size={15} className={`shrink-0 text-indigo-500 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />{row.name}</button>{ramSpec && <p className="ml-[23px] mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500"><span>{ramSpec.generation || '代数未标注'}</span><span>{ramSpec.capacity ? `${ramSpec.capacity}GB` : '容量未标注'}</span><span>{ramSpec.frequency ? `${ramSpec.frequency}MHz` : '频率未标注'}</span><span className={ramSpec.c28 ? 'font-bold text-indigo-600' : ''}>{ramSpec.timing ? `C${ramSpec.timing}` : '时序未标注'}</span></p>}</td>
                                                     <td className="px-4 py-3 text-right font-semibold text-slate-900">¥{row.currentPrice.toLocaleString('zh-CN')}</td>
                                                     <td className="px-4 py-3 text-center">{values.length > 1 ? <svg width="64" height="22" viewBox="0 0 64 22" className="inline-block" aria-label="价格走势"><polyline fill="none" stroke={delta > 0 ? '#e11d48' : delta < 0 ? '#059669' : '#94a3b8'} strokeWidth="1.7" points={path} /></svg> : <span className="text-slate-400">暂无记录</span>}</td>
                                                     {(['1d', '7d', '14d', '30d'] as const).map(key => {
@@ -1445,16 +1478,17 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
                                                         </td>;
                                                     })}
                                                 </tr>
-                                                {isExpanded && <tr><td colSpan={7} className="p-0"><div className="sticky left-0 w-[100cqw] max-w-full">{marketProductDetails}</div></td></tr>}
+                                                <AnimatePresence initial={false}>{isExpanded && <motion.tr key="detail" exit={{ opacity: 0 }} transition={{ duration: reducedMotion ? 0 : 0.18 }}><td colSpan={7} className="p-0"><motion.div initial={reducedMotion ? false : { height: 0 }} animate={{ height: 'auto' }} exit={reducedMotion ? {} : { height: 0 }} transition={{ duration: reducedMotion ? 0 : 0.24, ease: 'easeOut' }} className="sticky left-0 w-[100cqw] max-w-full overflow-hidden">{marketProductDetails}</motion.div></td></motion.tr>}</AnimatePresence>
                                             </Fragment>;
                                         })}
                                     </tbody>
                                 </table>
                                 {!marketCenterProductRows.length && <div className="p-12 text-center text-sm text-slate-500">没有符合条件的型号，请调整搜索或筛选。</div>}
                             </div>
-                            {marketVisibleCount < marketCenterMatchingRows.length && <div className="border-t border-slate-100 p-4 text-center"><button onClick={() => setMarketVisibleCount(count => count + 40)} className="rounded-lg border border-slate-200 px-5 py-2 text-xs font-semibold text-slate-600 hover:border-indigo-400">加载更多型号</button></div>}
+                            {marketVisibleCount < marketCenterMatchingRows.length && <div className="border-t border-slate-100 p-4 text-center"><button onClick={() => setMarketVisibleCount(count => count + 40)} className="market-feedback rounded-lg border border-slate-200 px-5 py-2 text-xs font-semibold text-slate-600 hover:border-indigo-400">加载更多型号</button></div>}
                         </section>
                     )}
+                    </div>}
                     <footer className="flex flex-wrap justify-between gap-2 border-t border-slate-200 pt-4 text-xs text-slate-400">
                         <span>DIYXX · 硬件价格观察</span><span>数据来自本站在售报价与调价记录 · 品类均价受在售型号构成影响</span>
                     </footer>
