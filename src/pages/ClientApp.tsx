@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Share2, User, Save, Menu, X, Monitor, Zap, LayoutGrid, ShoppingBag, Info, Trash2, ArrowRight, ChevronDown, Check, Sparkles, BookOpen, RefreshCw, ChevronRight, Sun, Moon, Gamepad2, TrendingUp, Trophy } from 'lucide-react';
+import { Share2, User, Save, Menu, X, Monitor, Zap, LayoutGrid, ShoppingBag, Info, Trash2, ArrowRight, ChevronDown, Check, Sparkles, BookOpen, RefreshCw, ChevronRight, Gamepad2, TrendingUp, Trophy } from 'lucide-react';
 import { BuildEntry, ConfigTemplate, Category, UserItem, StreamerLiveMeta } from '../types/clientTypes';
 import { DEFAULT_BUILD_TEMPLATE, HARDWARE_DB } from '../data/clientData';
 import { storage } from '../services/storage';
@@ -76,7 +76,6 @@ function AnimatedPriceNumber({ value, className }: { value: number; className?: 
 }
 
 // ...
-import { useTheme } from '../hooks/useTheme';
 import { useIsMobile } from '../hooks/useIsMobile';
 import Seo from '../components/common/Seo';
 
@@ -190,9 +189,6 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
         };
     }, []);
     
-    // Theme
-    const { theme, setTheme } = useTheme();
-
     // Check permission for Streamer Center
     const hasStreamerPermission = useMemo(() => {
         if (!currentUser) return false;
@@ -744,15 +740,6 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2">
-                        {/* Theme Toggle */}
-                        <button
-                            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                            className={`flex shrink-0 items-center justify-center ${compactGameFpsHeader ? 'h-9 w-9 rounded-lg' : 'w-10 h-10 rounded-xl'} bg-white dark:bg-[#1A1A24] border border-slate-200 dark:border-[#2D3748] text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-[#2D3748] transition-colors`}
-                            title="切换深浅色主题"
-                        >
-                            {theme === 'dark' ? <Moon size={20} /> : <Sun size={20} />}
-                        </button>
-                        
                         {currentUser ? (
                             <div className={`flex shrink-0 items-center gap-2 border p-1 rounded-2xl shadow-sm transition-all cursor-pointer hover:shadow-md active:scale-95 duration-300 ${['admin', 'streamer', 'sub_admin'].includes(currentUser.role) || (currentUser.vipExpireAt && currentUser.vipExpireAt > Date.now())
                                 ? 'bg-slate-900 dark:bg-[#1A1A24] border-amber-500/40 dark:border-amber-500/20'

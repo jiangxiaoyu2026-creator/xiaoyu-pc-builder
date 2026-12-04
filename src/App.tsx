@@ -2,6 +2,7 @@ import { useEffect, lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { storage } from './services/storage';
 import { useVisitTracker } from './hooks/useVisitTracker';
+import { useTheme } from './hooks/useTheme';
 import Seo from './components/common/Seo';
 
 const ClientApp = lazy(() => import('./pages/ClientApp'));
@@ -10,6 +11,7 @@ const ArticleDetail = lazy(() => import('./components/client/ArticleDetail'));
 const PC3DComboPage = lazy(() => import('./pages/PC3DComboPage'));
 
 function App() {
+    useTheme();
     useVisitTracker();
 
     useEffect(() => {
