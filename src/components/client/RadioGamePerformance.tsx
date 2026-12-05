@@ -1,4 +1,5 @@
 import { useId, useState, type ComponentType, type CSSProperties } from 'react';
+import { Gauge, Zap } from 'lucide-react';
 import type { FpsMetrics, Resolution } from '../../data/gameFpsData';
 
 const resolutions = [
@@ -89,6 +90,22 @@ export function RadioGamePerformance({ games, loading, models, height, setHeight
 
     return (
         <section className="radio-performance" aria-label="游戏性能">
+            <dl className="radio-stats" aria-label="整机性能预估">
+                <div>
+                    <dt><Gauge aria-hidden="true" size={15} />鲁大师预估跑分</dt>
+                    <dd title={score && score > 0 ? `${Math.round(score).toLocaleString('zh-CN')} 分` : undefined}>{score && score > 0
+                        ? <>{score >= 10000 ? Math.round(score / 1000) / 10 : Math.round(score)}<small>{score >= 10000 ? '万分' : '分'}</small></>
+                        : '—'}</dd>
+                </div>
+                <div className="radio-stats-power">
+                    <dt><Zap aria-hidden="true" size={15} />预估整机功耗</dt>
+                    <dd>{draw && draw > 0 ? <>{Math.round(draw)}<small>W</small></> : '—'}</dd>
+                </div>
+                <div className="radio-stats-psu">
+                    <dt>建议电源额定功率</dt>
+                    <dd>{power && power > 0 ? <><small>≥</small>{Math.round(power)}<small>W</small></> : '—'}</dd>
+                </div>
+            </dl>
             {!models.length || loading || !firstWithSamples || !selected ? (
                 <p className="radio-fps-state" role="status">
                     {!models.length ? '选入处理器或显卡，即可查看游戏帧率。' : loading ? '正在读取帧率数据…' : '当前配置暂无可匹配的游戏帧率数据。'}
@@ -153,12 +170,6 @@ export function RadioGamePerformance({ games, loading, models, height, setHeight
                     </section>
                 </>
             )}
-
-            <dl className="radio-stats">
-                <div><dt>预估鲁大师跑分</dt><dd>{score && score > 0 ? <>{Math.round(score / 1000) / 10}<small>万</small></> : '—'}</dd></div>
-                <div><dt>整机预估功耗</dt><dd>{draw && draw > 0 ? <>{Math.round(draw)}<small>W</small></> : '—'}</dd></div>
-                <div><dt>建议电源额定功率</dt><dd>{power && power > 0 ? <>{Math.round(power)}<small>W</small></> : '—'}</dd></div>
-            </dl>
         </section>
     );
 }

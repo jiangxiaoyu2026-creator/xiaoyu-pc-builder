@@ -12,6 +12,37 @@
     font-variant-numeric: tabular-nums;
 }
 
+.radio-stats {
+    flex: none;
+    display: grid;
+    grid-template-columns: 1.15fr 1fr auto;
+    align-items: center;
+    margin: 0 0 9px;
+    padding: 8px 17px 9px;
+    background: #f0ebe3;
+    border-left: 3px solid #ac5039;
+}
+.radio-stats > div { min-width: 0; }
+.radio-stats dt { display: flex; align-items: center; gap: 6px; color: #524349; font-size: 13px; font-weight: 700; line-height: 1.25; }
+.radio-stats dt svg { flex: none; color: #a34932; }
+.radio-stats dd {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin: 3px 0 0;
+    color: var(--perf-ink);
+    font: 730 36px/1 'Helvetica Neue', Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.055em;
+}
+.radio-stats dd small { font: 650 14px/1 system-ui, sans-serif; letter-spacing: 0; }
+.radio-stats-power { padding-left: 20px; border-left: 1px solid #cfc4b8; }
+.radio-stats-power dd { color: #a44029; }
+.radio-stats-psu { padding-left: 12px; }
+.radio-stats-psu dt { color: #695b5d; font-size: 12px; font-weight: 550; }
+.radio-stats-psu dd { margin-top: 5px; font-size: 21px; font-weight: 650; letter-spacing: -.035em; }
+.radio-stats-psu dd small { font-size: 12px; }
+
 .radio-poster {
     isolation: isolate;
     position: relative;
@@ -165,9 +196,3 @@
 .radio-perf-game[aria-pressed='true'] .radio-perf-game-avg { color: #9d412a; }
 
 .radio-fps-state { flex: 1; margin: 0; padding: 20px 0; font-size: 14px; line-height: 1.5; color: var(--perf-muted); }
-.radio-stats { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin: 0; padding: 9px 0; border-top: 1px solid #bab1b1; }
-.radio-stats > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; min-width: 0; padding-left: 11px; border-left: 1px solid #d2cac5; }
-.radio-stats > div:first-child { padding: 0; border: 0; }
-.radio-stats dt { color: var(--perf-muted); font-size: 11px; font-weight: 600; }
-.radio-stats dd { display: flex; align-items: baseline; gap: 3px; margin: 0; color: #39313b; font: 650 18px/1.15 'Helvetica Neue', Arial, sans-serif; letter-spacing: -.035em; }
-.radio-stats small { font-size: 11px; font-weight: 550; letter-spacing: 0; }
