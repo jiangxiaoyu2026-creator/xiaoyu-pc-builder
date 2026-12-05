@@ -113,13 +113,15 @@
     align-items: center;
     gap: 12px;
 }
-.live-radio-original, .live-radio-savings { display: flex; align-items: baseline; gap: 7px; white-space: nowrap; }
-.live-radio-original { justify-self: start; color: #5c5359; }
+.live-radio-fee, .live-radio-savings { display: flex; align-items: baseline; gap: 7px; white-space: nowrap; }
+.live-radio-fee { justify-self: start; align-items: center; gap: 10px; color: var(--radio-ink); }
+.live-radio-fee > span { display: grid; gap: 2px; line-height: 1.2; }
+.live-radio-fee small { color: #665c61; font-size: 11px; font-weight: 550; letter-spacing: 0; }
 .live-radio-savings { justify-self: center; color: #665c61; }
 .live-radio-savings[data-discounted='true'] { color: var(--radio-accent); }
-.live-radio-original > span, .live-radio-savings > span { font-size: 14px; font-weight: 680; }
-.live-radio-original strong, .live-radio-savings strong { font-family: 'Helvetica Neue', Arial, sans-serif; line-height: 1.2; letter-spacing: -.035em; }
-.live-radio-original strong { font-size: 22px; font-weight: 650; }
+.live-radio-fee > span, .live-radio-savings > span { font-size: 14px; font-weight: 680; }
+.live-radio-fee strong, .live-radio-savings strong { font-family: 'Helvetica Neue', Arial, sans-serif; line-height: 1.2; letter-spacing: -.035em; }
+.live-radio-fee strong { font-size: 27px; font-weight: 710; }
 .live-radio-savings strong { font-size: 27px; font-weight: 750; }
 .live-radio-total { display: grid; justify-items: center; gap: 1px; margin-top: 5px; white-space: nowrap; }
 .live-radio-quote-caption { display: flex; align-items: center; gap: 8px; color: #57494b; font-size: 13px; line-height: 1.25; font-weight: 700; }

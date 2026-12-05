@@ -17,22 +17,28 @@ export function RadioCover() {
     );
 }
 
-export function RadioQuote({ price, originalPrice, discount, discounts, onDiscountChange }: {
+export function RadioQuote({ price, originalPrice, hardwareTotal, serviceFeeRate, discount, discounts, onDiscountChange }: {
     price: number;
     originalPrice: number;
+    hardwareTotal: number;
+    serviceFeeRate: number;
     discount: number;
     discounts: { value: number; label: string }[];
     onDiscountChange: (value: number) => void;
 }) {
     const currency = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 0 });
+    const amount = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
+    const feePercent = new Intl.NumberFormat('zh-CN', { style: 'percent', maximumFractionDigits: 4 }).format(serviceFeeRate);
+    const serviceFee = hardwareTotal * serviceFeeRate;
     const standard = Math.floor(originalPrice);
     const final = Math.floor(price);
     const savings = Math.max(0, standard - final);
     return (
         <footer className="live-radio-quote" aria-label="配置报价结算">
             <div className="live-radio-quote-details">
-                <div className="live-radio-original">
-                    <span>折前价</span><strong>¥{currency.format(standard)}</strong>
+                <div className="live-radio-fee">
+                    <span>装机服务费<small>配件合计 ¥{amount.format(hardwareTotal)} × {feePercent}</small></span>
+                    <strong>¥{amount.format(serviceFee)}</strong>
                 </div>
                 <div className="live-radio-savings" data-discounted={savings > 0}>
                     <span>已省</span><strong>¥{currency.format(savings)}</strong>
@@ -46,7 +52,7 @@ export function RadioQuote({ price, originalPrice, discount, discounts, onDiscou
                 </label>
             </div>
             <div className="live-radio-total">
-                <span className="live-radio-quote-caption">折后价</span>
+                <span className="live-radio-quote-caption">整机优惠后价</span>
                 <strong className="live-radio-quote-value"><span>¥</span>{currency.format(final)}</strong>
             </div>
         </footer>
