@@ -1,0 +1,49 @@
+.radio-market-dialog {
+    --radio-ink: #27232d;
+    --radio-accent: #ad3d2b;
+    --radio-paper: #f8f6f0;
+    --radio-muted: #716a70;
+    --radio-line: #d9d4ce;
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(668px, calc(100vw - 48px));
+    max-height: calc(100dvh - 48px);
+    padding: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid #b9a99c;
+    border-radius: 12px;
+    background: var(--radio-paper);
+    color: var(--radio-ink);
+    box-shadow: 0 22px 80px #17121f59;
+}
+.radio-market-dialog::backdrop { background: rgb(27 22 32 / 42%); }
+.radio-market-sheet { padding: 22px 24px 19px; }
+.radio-market-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 18px;
+    margin-bottom: 17px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--radio-line);
+}
+.radio-market-heading p { margin: 0 0 3px; color: #8d4637; font-size: 12px; font-weight: 700; }
+.radio-market-heading h2 { margin: 0; font-size: 24px; font-weight: 740; line-height: 1.25; overflow-wrap: anywhere; }
+.radio-market-close {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--radio-line);
+    border-radius: 50%;
+    color: #534b50;
+}
+.radio-market-close:hover { background: #ede5db; }
+.radio-market-close:focus-visible { outline: 2px solid var(--radio-accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+    .radio-market-dialog[open] { animation: radio-market-enter .16s ease-out; }
+    @keyframes radio-market-enter { from { opacity: 0; translate: 0 5px; } to { opacity: 1; translate: 0 0; } }
+}

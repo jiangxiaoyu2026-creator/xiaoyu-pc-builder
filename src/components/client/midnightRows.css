@@ -21,9 +21,7 @@
     font-weight: 650;
     white-space: nowrap;
 }
-.live-radio-market-button:is(:hover, [aria-expanded='true']) { background: #f5e4d6; border-color: #b78165; }
-.live-radio-panel .live-config-rows > [data-market-expanded] { flex: 0 0 auto; }
-.live-radio-panel .live-config-rows > [data-market-expanded] > .grid { height: 39px; }
+.live-radio-market-button:hover { background: #f5e4d6; border-color: #b78165; }
 
 .live-radio-model-field input[data-radio-readout] {
     opacity: 0;

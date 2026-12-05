@@ -20,7 +20,7 @@ import rogAnniversaryBadge from '../../../reference/rog-official-2026-07-21/edit
 import rogEye from '../../../reference/rog-official-2026-07-21/edition-20-landing/e4deb6948830b6e6.png';
 import rogMotherboardArmor from '../../../reference/rog-official-2026-07-21/deconstructed/motherboard-armor-cluster.png';
 import { RadioBuildControls, RadioCover, RadioPanelHeader, RadioQuote, RadioServiceTotal } from './MidnightRadio';
-import { RadioProductHistory } from './RadioProductHistory';
+import { RadioMarketDialog, type RadioMarketSelection } from './RadioMarketDialog';
 import './sunsetCoast.css';
 import { RogLabBoardStack, RogLabCircuitLayer, RogLabTotalBus } from './RogLabVisuals';
 // --------------------
@@ -212,7 +212,7 @@ function StreamerWorkbench({
 
 }) {
     const [radioTab, setRadioTab] = useState<'build' | 'performance'>('build');
-    const [marketRowId, setMarketRowId] = useState<string | null>(null);
+    const [marketSelection, setMarketSelection] = useState<RadioMarketSelection | null>(null);
     const radioId = React.useId();
     const [activeTab, setActiveTab] = useState<'builder' | 'recycle' | 'leaderboard'>('builder');
     const [pricingStrategy, setPricingStrategy] = useState<import('../../types/adminTypes').PricingStrategy | null>(null);
@@ -856,12 +856,9 @@ function StreamerWorkbench({
                                 {visibleBuildList.map((entry, index) => {
                                     const marketItem = isCoastLiveStyle && radioTab === 'build' && !entry.customName && entry.item?.id
                                         && RADIO_MARKET_CATEGORIES.has(entry.item.category) ? entry.item : null;
-                                    const expanded = Boolean(marketItem && marketRowId === entry.id);
-                                    const panelId = `${radioId}-market-${entry.id}`;
                                     return (
                                         <motion.div
                                             key={entry.id}
-                                            data-market-expanded={expanded || undefined}
                                             className={isLiveMode ? 'h-[47px] shrink-0' : ''}
                                             layout
                                             initial={{ opacity: 0, y: 20 }}
@@ -870,8 +867,7 @@ function StreamerWorkbench({
                                             transition={{ duration: 0.3, delay: index * 0.03, type: "spring", stiffness: 300, damping: 25 }}
                                         >
                                             <StreamerRow index={index} entry={entry} onUpdate={onUpdate} ref={(el) => (rowInputRefs.current[index] = el)} onEnter={() => handleNextFocus(index)} onPrev={() => handlePrevFocus(index)} onPreview={setPreviewImage} onOpenPicker={isLiveMode ? openHardwarePicker : undefined}
-                                                marketHistory={marketItem ? { panelId, expanded, toggle: () => setMarketRowId(expanded ? null : entry.id) } : undefined} />
-                                            {expanded && marketItem && <RadioProductHistory key={marketItem.id} id={panelId} item={marketItem} />}
+                                                onOpenMarket={marketItem ? (title, trigger) => setMarketSelection({ item: marketItem, title, trigger }) : undefined} />
                                         </motion.div>
                                     );
                                 })}
@@ -1119,6 +1115,7 @@ function StreamerWorkbench({
                 )}
                 </div>
             </div>
+            {marketSelection && <RadioMarketDialog id={`${radioId}-market`} selection={marketSelection} onClose={() => setMarketSelection(null)} />}
             {/* Image Preview Modal */}
                 {previewImage && (
                     <div className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200" onClick={() => setPreviewImage(null)}>

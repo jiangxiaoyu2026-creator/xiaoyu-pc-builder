@@ -181,10 +181,10 @@ interface StreamerRowProps {
     onPrev: () => void;
     onPreview: (image: string) => void;
     onOpenPicker?: (entry: BuildEntry, anchorElement: HTMLElement) => void;
-    marketHistory?: { panelId: string; expanded: boolean; toggle: () => void };
+    onOpenMarket?: (title: string, trigger: HTMLButtonElement) => void;
 }
 
-export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>(({ entry, index, onUpdate, onEnter, onPrev, onPreview, onOpenPicker, marketHistory }, ref) => {
+export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>(({ entry, index, onUpdate, onEnter, onPrev, onPreview, onOpenPicker, onOpenMarket }, ref) => {
     const { theme, isLiveMode, liveStyle, liveStyleConfig } = React.useContext(ThemeContext);
     const isMarioLiveStyle = liveStyle === 'pixel';
     const isGundamLiveStyle = liveStyle === 'gundam';
@@ -509,7 +509,7 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
                 </span>
             </div>
 
-            <div data-has-market={marketHistory ? true : undefined} className={`relative ${isRadio ? 'live-radio-model-field' : ''} ${isMarioLiveStyle ? 'live-mario-model-field' : ''} ${isGundamLiveStyle ? 'live-gundam-model-field' : ''} ${isRogLiveStyle ? 'live-rog-model-chamber' : ''}`}>
+            <div data-has-market={onOpenMarket ? true : undefined} className={`relative ${isRadio ? 'live-radio-model-field' : ''} ${isMarioLiveStyle ? 'live-mario-model-field' : ''} ${isGundamLiveStyle ? 'live-gundam-model-field' : ''} ${isRogLiveStyle ? 'live-rog-model-chamber' : ''}`}>
                 <input ref={inputRef} type="text" data-radio-readout={radioBrand ? true : undefined} className={`w-full bg-transparent border-none p-0 ${isLiveMode ? liveStyleConfig.modelText + (isMarioLiveStyle ? ' text-[15px]' : ' text-[20px]') : 'text-slate-800 dark:text-slate-200 text-[15px]'} font-semibold tracking-wide ${isLiveMode ? 'placeholder-white/20' : 'placeholder-slate-300 dark:placeholder-slate-600'} focus:ring-0 focus:outline-none ${isLiveMode ? (hasRowContent ? 'pr-16' : 'pr-8') : (entry.item ? 'pr-14' : '')} ${isMarioLiveStyle ? `live-mario-model-input ${entry.item && !isModelInputFocused ? 'is-visualized' : ''}` : ''}`} placeholder={isLiveMode ? `${CATEGORY_MAP[entry.category]}...` : (entry.category === 'accessory' ? "输入配件名称..." : `输入/搜索 ${CATEGORY_MAP[entry.category]}...`)} value={query} onChange={e => { handleCustomInput(e.target.value); setShowSuggestions(true); setHighlightIndex(0); }} onFocus={() => { setIsModelInputFocused(true); setShowSuggestions(true); loadCategoryProducts(); }} onBlur={() => { setIsModelInputFocused(false); setTimeout(() => setShowSuggestions(false), 200); }} onKeyDown={handleKeyDown} />
                 {radioBrand && entry.item && (
                     <div className="live-radio-model-readout" aria-hidden="true">
@@ -517,10 +517,9 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
                         <span className="live-radio-model-name">{radioModelName(entry.item)}</span>
                     </div>
                 )}
-                {marketHistory && (
-                    <button type="button" className="live-radio-market-button" aria-expanded={marketHistory.expanded}
-                        aria-controls={marketHistory.expanded ? marketHistory.panelId : undefined} aria-label={`${selectedName}的价格行情`}
-                        onClick={() => { setShowSuggestions(false); marketHistory.toggle(); }}>
+                {onOpenMarket && (
+                    <button type="button" className="live-radio-market-button" aria-haspopup="dialog" aria-label={`${selectedName}的价格行情`}
+                        onClick={event => { setShowSuggestions(false); onOpenMarket(selectedName, event.currentTarget); }}>
                         <TrendingUp size={13} aria-hidden="true" />行情
                     </button>
                 )}
