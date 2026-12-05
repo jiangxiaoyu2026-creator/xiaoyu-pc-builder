@@ -1,4 +1,4 @@
-import { useId, useState, type ComponentType } from 'react';
+import { useId, useState, type ComponentType, type CSSProperties } from 'react';
 import type { FpsMetrics, Resolution } from '../../data/gameFpsData';
 
 const resolutions = [
@@ -70,40 +70,71 @@ type Props = {
 export function RadioGamePerformance({ games, loading, models, height, setHeight, simulation, keyArt, GameIcon }: Props) {
     const id = useId();
     const [selection, setSelection] = useState('');
+    const [failedArt, setFailedArt] = useState('');
     const resolution = resolutions.find(item => item.height === height)?.key ?? '1080p';
     const firstWithSamples = games.find(game => Object.keys(game.estimates || {}).length > 0);
     const selected = games.find(game => game.name === selection) || firstWithSamples || games[0];
     const tiers = selected?.estimates || {};
     const current = tiers[resolution];
+    const maxFps = Math.max(0, ...Object.values(tiers).map(tier => tier.fps));
     const change = resolutionChange(tiers, resolution);
-    const maxFps = Math.max(1, ...Object.values(tiers).map(row => Math.max(row.fps, row.lowFps ?? 0)));
-    const hasAnyTier = Object.keys(tiers).length > 0;
+    const hasArt = Boolean(selected && keyArt[selected.name] && selected.name !== failedArt);
     const score = simulation?.totalLuScore;
     const draw = simulation?.totalPowerDraw;
     const power = simulation?.recommendedPower;
-    const detailNote = !current ? (hasAnyTier ? '当前分辨率暂无基准数据。' : '该游戏暂无这套硬件的帧率数据。')
+    const detailNote = !current ? (Object.keys(tiers).length ? '当前分辨率暂无基准数据。' : '该游戏暂无这套硬件的帧率数据。')
         : current.source === 'cpu' ? '当前读数仅依据处理器基准。'
         : current.source === 'gpu' ? '当前读数仅依据显卡基准。'
-        : '当前读数取处理器与显卡分项基准的较低值。';
+        : null;
 
     return (
         <section className="radio-performance" aria-label="游戏性能">
-            <header className="radio-perf-toolbar">
-                <div><h3>游戏帧率预估</h3>{models.length > 0 && <p>{models.join(' / ')}</p>}</div>
-                <div className="radio-resolution" role="group" aria-label="帧率预估分辨率">
-                    {resolutions.map(item => <button key={item.key} type="button" aria-pressed={item.key === resolution}
-                        onClick={() => setHeight(item.height)}>{item.key === '1440p' ? '2K' : item.key}</button>)}
-                </div>
-            </header>
-
             {!models.length || loading || !firstWithSamples || !selected ? (
                 <p className="radio-fps-state" role="status">
                     {!models.length ? '选入处理器或显卡，即可查看游戏帧率。' : loading ? '正在读取帧率数据…' : '当前配置暂无可匹配的游戏帧率数据。'}
                 </p>
             ) : (
-                <div className="radio-perf-workspace">
-                    <section className="radio-perf-library" aria-label="选择比较游戏">
-                        <div className="radio-perf-list-head"><strong>游戏</strong><span>平均 FPS</span></div>
+                <>
+                    <article className="radio-poster" id={id} aria-label={selected.name + '三档分辨率帧率预估'} data-has-art={hasArt}>
+                        {hasArt ? (
+                            <img className="radio-perf-keyart" key={selected.name} src={keyArt[selected.name]} alt=""
+                                onError={() => setFailedArt(selected.name)} />
+                        ) : (
+                            <span className="radio-poster-emblem" aria-hidden="true">
+                                <GameIcon name={selected.name} className="radio-poster-game-icon" />
+                            </span>
+                        )}
+                        <header className="radio-poster-copy">
+                            <span className="radio-poster-label">游戏帧率预估</span>
+                            <h3>{selected.name}</h3>
+                            <p className="radio-poster-models">{models.join(' / ')}</p>
+                        </header>
+                        <div className="radio-poster-tiers" role="group" aria-label="选择游戏速查分辨率">
+                            {resolutions.map(({ key, height: tierHeight }) => {
+                                const row = tiers[key];
+                                return (
+                                    <button key={key} type="button" className="radio-poster-tier" aria-pressed={resolution === key}
+                                        data-has-fps={Boolean(row)} aria-controls={id + '-library'}
+                                        style={row && maxFps > 0 ? { '--fps-width': `${row.fps / maxFps * 100}%` } as CSSProperties : undefined}
+                                        onClick={() => setHeight(tierHeight)}>
+                                        <span className="radio-tier-label">{key === '1440p' ? '2K' : key}</span>
+                                        <span className="radio-tier-reading"><strong>{row?.fps ?? '—'}</strong><small>平均 FPS</small></span>
+                                        <span className="radio-tier-low"><b>{row?.lowFps ?? '—'}</b><small>1% Low</small></span>
+                                        {row && row.source !== 'both' && <small className="radio-tier-source">{row.source === 'gpu' ? '仅显卡' : '仅处理器'}</small>}
+                                        {row && <i className="radio-tier-meter" aria-hidden="true"><b /></i>}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </article>
+
+                    {(change || detailNote) && <div className="radio-reading-note">
+                        {change && <p className="radio-perf-change">{change}</p>}
+                        {detailNote && <p className="radio-perf-basis">{detailNote}</p>}
+                    </div>}
+
+                    <section className="radio-perf-library" id={id + '-library'} aria-label="游戏速查">
+                        <header className="radio-perf-list-head"><h4>游戏速查</h4><span>{resolution === '1440p' ? '2K' : resolution} · 平均 FPS</span></header>
                         <div className="radio-perf-game-list">
                             {games.map(game => {
                                 const estimate = game.estimates?.[resolution];
@@ -120,49 +151,7 @@ export function RadioGamePerformance({ games, loading, models, height, setHeight
                             })}
                         </div>
                     </section>
-
-                    <article className="radio-perf-detail" id={id} aria-label={selected.name + '帧率详情'}>
-                        <div className="radio-perf-display">
-                            {keyArt[selected.name] && (
-                                <img key={selected.name} className="radio-perf-keyart" src={keyArt[selected.name]} alt=""
-                                    onError={event => { event.currentTarget.hidden = true; }} />
-                            )}
-                            <header className="radio-perf-detail-head">
-                                <span aria-hidden="true"><GameIcon name={selected.name} className="radio-detail-icon" /></span>
-                                <h3>{selected.name}</h3>
-                                <span className="radio-perf-selected-resolution">{resolution}</span>
-                            </header>
-                            <div className="radio-perf-headlines">
-                                <div><span>平均帧率</span><strong>{current?.fps ?? '—'}</strong><small>FPS</small></div>
-                                <div><span>1% Low · 低帧</span><strong>{current?.lowFps ?? '—'}</strong><small>FPS</small></div>
-                            </div>
-                        </div>
-
-                        <section className="radio-perf-matrix" aria-label="分辨率对比">
-                            <h4>分辨率对比</h4>
-                            <table className="radio-perf-comparison">
-                                <thead><tr><th scope="col">分辨率</th><th scope="col">平均 FPS</th><th scope="col">1% Low</th></tr></thead>
-                                <tbody>{resolutions.map(({ key }) => {
-                                    const row = tiers[key];
-                                    return (
-                                        <tr key={key} data-current={key === resolution}>
-                                            <th scope="row">{key}{row && row.source !== 'both' &&
-                                                <small>{row.source === 'gpu' ? '仅显卡' : '仅处理器'}</small>}</th>
-                                            {[row?.fps, row?.lowFps].map((value, index) => (
-                                                <td key={index}>
-                                                    <span className="radio-perf-value">{value ?? '—'}</span>
-                                                    <i className="radio-perf-bar" aria-hidden="true"><b style={{width: ((value ?? 0) / maxFps * 100) + '%'}} /></i>
-                                                </td>
-                                            ))}
-                                        </tr>
-                                    );
-                                })}</tbody>
-                            </table>
-                            {change && <p className="radio-perf-change">{change}</p>}
-                        </section>
-                        <p className="radio-perf-basis">{detailNote}</p>
-                    </article>
-                </div>
+                </>
             )}
 
             <dl className="radio-stats">
