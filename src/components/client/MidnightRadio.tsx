@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { ArrowUpRight, Check, ChevronDown } from 'lucide-react';
 
 type View = 'build' | 'performance';
@@ -9,6 +10,22 @@ export function RadioCover({ price, originalPrice, discount, discounts, onDiscou
     discounts: { value: number; label: string }[];
     onDiscountChange: (value: number) => void;
 }) {
+    const headline = useRef<HTMLSpanElement>(null);
+    useLayoutEffect(() => {
+        const word = headline.current;
+        const title = word?.parentElement;
+        if (!word || !title) return;
+        // Match the printed wordmark width with the condensed fonts available on each OS.
+        const fit = () => {
+            if (word.offsetWidth && title.clientWidth)
+                word.style.setProperty('--radio-word-scale', String(title.clientWidth * .84 / word.offsetWidth));
+        };
+        fit();
+        const observer = new ResizeObserver(fit);
+        observer.observe(title);
+        observer.observe(word);
+        return () => observer.disconnect();
+    }, []);
     const currency = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 0 });
     const standard = Math.floor(originalPrice);
     const final = Math.floor(price);
@@ -16,7 +33,7 @@ export function RadioCover({ price, originalPrice, discount, discounts, onDiscou
         <header className="live-radio-cover">
             <div className="live-radio-cover-top">
                 <div className="live-radio-signature"><b>GTA6</b><span>午夜电台</span></div>
-                <h2 aria-label="Midnight FM"><span>MIDNIGHT</span><em>FM</em></h2>
+                <h2 aria-label="Midnight FM"><span ref={headline}>MIDNIGHT</span><em>FM</em></h2>
                 <div className="live-radio-dial" aria-hidden="true">
                     <div className="live-radio-ticks"><i /></div>
                     <div className="live-radio-scale"><span>88</span><span>92</span><span>96</span><span>100</span><span>104</span><span>108 MHz</span></div>
