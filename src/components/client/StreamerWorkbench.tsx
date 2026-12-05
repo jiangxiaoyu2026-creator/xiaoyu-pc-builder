@@ -19,6 +19,7 @@ import { areMemoryIncompatible, areSocketIncompatible, getBuildItem } from '../.
 import rogAnniversaryBadge from '../../../reference/rog-official-2026-07-21/edition-20-landing/940ed1ebac046154.svg';
 import rogEye from '../../../reference/rog-official-2026-07-21/edition-20-landing/e4deb6948830b6e6.png';
 import rogMotherboardArmor from '../../../reference/rog-official-2026-07-21/deconstructed/motherboard-armor-cluster.png';
+import { RadioBuildControls, RadioCover, RadioPanelHeader } from './MidnightRadio';
 import './sunsetCoast.css';
 import { RogLabBoardStack, RogLabCircuitLayer, RogLabTotalBus } from './RogLabVisuals';
 // --------------------
@@ -72,7 +73,7 @@ const LIVE_STYLE_SWATCHES: Record<LiveStyleKey, string> = {
     pink: 'linear-gradient(135deg, #071112 0 44%, #bfe9ee 45% 58%, #d9b872 59% 79%, #d91d3f 80%)',
     orange: 'linear-gradient(135deg, #fffaf0 0 45%, #f59e0b 46% 72%, #7c2d12 73%)',
     violet: 'linear-gradient(135deg, #ffffff, #7c3aed, #d946ef)',
-    sunsetCoast: 'linear-gradient(150deg, #452938 0 32%, #e87867 33% 49%, #f5d7a7 50% 70%, #176762 71%)',
+    sunsetCoast: 'linear-gradient(140deg, #231c39 0 48%, #b397e0 49% 64%, #ef603d 65% 80%, #f6f2e9 81%)',
     redline: 'linear-gradient(135deg, #fcfcfb 0 45%, #1f2937 46% 70%, #b4232c 71%)',
 };
 
@@ -208,6 +209,8 @@ function StreamerWorkbench({
     onOpenLibrary: () => void
 
 }) {
+    const [radioTab, setRadioTab] = useState<'build' | 'performance'>('build');
+    const radioId = React.useId();
     const [activeTab, setActiveTab] = useState<'builder' | 'recycle' | 'leaderboard'>('builder');
     const [pricingStrategy, setPricingStrategy] = useState<import('../../types/adminTypes').PricingStrategy | null>(null);
     const [strategies, setStrategies] = useState<{ value: number; label: string }[]>([]);
@@ -535,11 +538,14 @@ function StreamerWorkbench({
     const liveCheckRadius = isPixelLiveStyle ? 'rounded-none' : 'rounded-[3px]';
     const liveBadgeRadius = isPixelLiveStyle ? 'rounded-none' : 'rounded-[4px]';
 
+    const performanceSidebar = <StreamerPerformanceSidebar buildList={visibleBuildList} pricingProps={{ pricing, discountRate, setDiscountRate, strategies, serviceFeeRate, clearBuild, handleSave, handleGeneratePoster, isGeneratingPoster, handleShareTrigger, isSharing }} />;
+
     return (
         <div
             className={isLiveMode ? 'relative isolate mx-auto shrink-0' : 'w-full'}
             data-live-layout={isLiveMode ? liveStyle : undefined}
-            style={isLiveMode ? LIVE_CONFIG_SHEET_FRAME_STYLE : undefined}
+            data-radio-view={isCoastLiveStyle ? radioTab : undefined}
+            style={isLiveMode && !isCoastLiveStyle ? LIVE_CONFIG_SHEET_FRAME_STYLE : undefined}
         >
         {isLiveMode && liveStyleConfig.frameMotion !== 'none' && !isMarioLiveStyle && (
             <div aria-hidden="true" className="live-outside-art" data-live-theme={liveStyle} />
@@ -567,7 +573,7 @@ function StreamerWorkbench({
                 <img className="live-rog-outside-badge" src={rogAnniversaryBadge} alt="" />
             </div>
         )}
-        <div className={`${theme.cardBg} ${liveShellClass} ${isMarioLiveStyle ? 'live-mario-sheet-shell' : ''} ${isGundamLiveStyle ? 'live-gundam-sheet-shell' : ''} ${isMessiLiveStyle ? 'live-messi-sheet-shell' : ''} ${isRogLiveStyle ? 'live-rog-sheet-shell' : ''} relative z-[1] overflow-hidden transition-colors duration-300`} style={isLiveMode ? LIVE_CONFIG_SHEET_SHELL_STYLE : undefined}>
+        <div className={`${theme.cardBg} ${liveShellClass} ${isCoastLiveStyle ? 'live-radio-shell' : ''} ${isMarioLiveStyle ? 'live-mario-sheet-shell' : ''} ${isGundamLiveStyle ? 'live-gundam-sheet-shell' : ''} ${isMessiLiveStyle ? 'live-messi-sheet-shell' : ''} ${isRogLiveStyle ? 'live-rog-sheet-shell' : ''} relative z-[1] overflow-hidden transition-colors duration-300`} style={isLiveMode && !isCoastLiveStyle ? LIVE_CONFIG_SHEET_SHELL_STYLE : undefined}>
             {isLiveMode && isRogLiveStyle && (
                 <div className="live-rog-frame-assembly" aria-hidden="true">
                     <i className="live-rog-frame-corner live-rog-frame-corner--tl" />
@@ -603,7 +609,7 @@ function StreamerWorkbench({
             {/* Permission Overlay */}
             {!hasPermission && <StreamerPermissionWall />}
 
-            <div className={`${isLiveMode ? 'flex flex-1 min-h-0 flex-col' : ''} ${!hasPermission ? 'filter blur-[2px] opacity-60 pointer-events-none select-none' : ''}`}>
+            <div className={`${isLiveMode ? 'flex flex-1 min-h-0 flex-col' : ''} ${isCoastLiveStyle ? 'live-radio-stage' : ''} ${!hasPermission ? 'filter blur-[2px] opacity-60 pointer-events-none select-none' : ''}`}>
                 <GhostCursor x={ghostPos.x} y={ghostPos.y} active={isAiTyping} status={ghostStatus} />
                 {isAiTyping && (
                     <div className={`absolute top-0 left-0 right-0 h-1 ${theme.bgLight} z-50`}>
@@ -676,17 +682,11 @@ function StreamerWorkbench({
                 </div>
 
                 {isCoastLiveStyle && (
-                    <header className="live-coast-masthead">
-                        <div className="live-coast-panorama" aria-hidden="true" />
-                        <div className="live-coast-title">
-                            <span className="live-coast-imprint"><b>DIYXX</b><span>直播配单</span></span>
-                            <h2>GTA6</h2>
-                            <span className="live-coast-subtitle">落日海岸</span>
-                        </div>
-                    </header>
+                    <RadioCover price={pricing.finalPrice || 0} originalPrice={pricing.standardPrice || 0}
+                        discount={discountRate} discounts={strategies} onDiscountChange={setDiscountRate} />
                 )}
                 {/* === Layout Container === */}
-                <div className={`flex flex-col md:flex-row flex-1 min-h-0 ${isLiveMode ? liveStyleConfig.wrapperBg : ''} ${isMarioLiveStyle ? 'live-mario-open-layout' : ''} ${isGundamLiveStyle ? 'live-gundam-open-layout' : ''} ${isMessiLiveStyle ? 'live-messi-open-layout' : ''} ${isRogLiveStyle ? 'live-rog-open-layout' : ''}`}>
+                <div className={`flex flex-col md:flex-row flex-1 min-h-0 ${isCoastLiveStyle ? 'live-radio-body' : ''} ${isLiveMode ? liveStyleConfig.wrapperBg : ''} ${isMarioLiveStyle ? 'live-mario-open-layout' : ''} ${isGundamLiveStyle ? 'live-gundam-open-layout' : ''} ${isMessiLiveStyle ? 'live-messi-open-layout' : ''} ${isRogLiveStyle ? 'live-rog-open-layout' : ''}`}>
                     {/* === Sidebar Navigation === */}
                     {!isLiveMode && (
                         <div className="flex flex-row md:flex-col gap-1.5 p-2.5 md:p-3 border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-800/20 md:w-[150px] lg:w-[172px] shrink-0 overflow-x-auto hide-scrollbar">
@@ -731,9 +731,14 @@ function StreamerWorkbench({
 
                 {activeTab === 'builder' ? (
                     <>
-                    <div className={`flex ${isLiveMode ? 'flex-row h-full' : 'flex-col xl:flex-row'} ${isMarioLiveStyle ? 'relative z-[1]' : ''}`}>
+                    <div className={`flex ${isLiveMode ? 'flex-row h-full' : 'flex-col xl:flex-row'} ${isCoastLiveStyle ? 'live-radio-panel' : ''} ${isMarioLiveStyle ? 'relative z-[1]' : ''}`}>
+                    {isCoastLiveStyle && <RadioPanelHeader id={radioId} tab={radioTab} onTabChange={setRadioTab} onOpenLibrary={onOpenLibrary} />}
                     {/* === Left: Config Table === */}
-                    <div data-hardware-picker-boundary className={`flex-1 min-w-0 ${isMarioLiveStyle ? 'live-mario-table-shell' : ''} ${isGundamLiveStyle ? 'live-gundam-table-shell' : ''} ${isRogLiveStyle ? 'live-rog-table-shell' : ''} ${isLiveMode ? liveTableShellClass : 'max-w-[1550px]'}`}>
+                    <div data-hardware-picker-boundary role={isCoastLiveStyle ? 'tabpanel' : undefined}
+                        id={isCoastLiveStyle ? `${radioId}-build` : undefined}
+                        aria-labelledby={isCoastLiveStyle ? `${radioId}-build-tab` : undefined}
+                        hidden={isCoastLiveStyle && radioTab !== 'build'}
+                        className={`flex-1 min-w-0 ${isMarioLiveStyle ? 'live-mario-table-shell' : ''} ${isGundamLiveStyle ? 'live-gundam-table-shell' : ''} ${isRogLiveStyle ? 'live-rog-table-shell' : ''} ${isLiveMode ? liveTableShellClass : 'max-w-[1550px]'}`}>
                         {isRogLiveStyle && (
                             <>
                                 <RogLabCircuitLayer className="live-rog-table-circuit" />
@@ -760,12 +765,15 @@ function StreamerWorkbench({
                                 <div className={`pointer-events-none absolute inset-x-14 bottom-[4px] z-20 h-[2px] ${liveStyleConfig.fpsBarColor} ${liveFrameBottomLineOpacity}`}></div>
                             </>
                         )}
-                        {isLiveMode && (
-                            <div className={`px-4 py-2 ${liveStyleConfig.headerBg} border-b ${liveStyleConfig.border} ${isMarioLiveStyle ? 'live-mario-config-header' : ''} ${isGundamLiveStyle ? 'live-gundam-config-header' : ''} ${isMessiLiveStyle ? 'live-messi-config-header' : ''} ${isRogLiveStyle ? 'live-rog-config-header' : ''} ${isCoastLiveStyle ? 'live-coast-controls' : ''}`}>
+                        {isCoastLiveStyle && <RadioBuildControls budget={liveMeta.budget} customer={liveMeta.customerName}
+                            scenarios={LIVE_SCENARIO_ROWS.flat()} selected={liveMeta.scenarios} onScenario={toggleScenario}
+                            onBudget={budget => updateLiveMeta({ budget })} onCustomer={customerName => updateLiveMeta({ customerName })} />}
+                        {isLiveMode && !isCoastLiveStyle && (
+                            <div className={`px-4 py-2 ${liveStyleConfig.headerBg} border-b ${liveStyleConfig.border} ${isMarioLiveStyle ? 'live-mario-config-header' : ''} ${isGundamLiveStyle ? 'live-gundam-config-header' : ''} ${isMessiLiveStyle ? 'live-messi-config-header' : ''} ${isRogLiveStyle ? 'live-rog-config-header' : ''}`}>
                                 <div className="flex items-center justify-start gap-5">
                                     <div className="flex flex-wrap items-center gap-3 min-w-0 shrink-0">
                                         <div className={`text-3xl font-black tracking-tight ${isMarioLiveStyle ? 'live-mario-brand' : liveStyleConfig.modelText} ${isGundamLiveStyle ? 'live-gundam-brand' : ''} ${isMessiLiveStyle ? 'live-messi-brand' : ''} ${isRogLiveStyle ? 'live-rog-brand' : ''}`}>
-                                            {isMarioLiveStyle ? <span aria-label="DIYXX">DIYXX</span> : isGundamLiveStyle ? <span>DIYXX</span> : isMessiLiveStyle ? <span>DIYXX</span> : isRogLiveStyle ? <><span className="live-rog-diyxx">DIYXX</span><span className="live-rog-wordmark"><strong>ROG</strong><small>REPUBLIC OF GAMERS</small></span><span className="live-rog-header-20"><img src={rogAnniversaryBadge} alt="ROG 20 周年" /></span></> : isCoastLiveStyle ? '配置清单' : 'DIYXX'}
+                                            {isMarioLiveStyle ? <span aria-label="DIYXX">DIYXX</span> : isGundamLiveStyle ? <span>DIYXX</span> : isMessiLiveStyle ? <span>DIYXX</span> : isRogLiveStyle ? <><span className="live-rog-diyxx">DIYXX</span><span className="live-rog-wordmark"><strong>ROG</strong><small>REPUBLIC OF GAMERS</small></span><span className="live-rog-header-20"><img src={rogAnniversaryBadge} alt="ROG 20 周年" /></span></> : 'DIYXX'}
                                             {isMarioLiveStyle && <span className="live-mario-world-mark">WORLD 1-1</span>}
                                             {isMessiLiveStyle && (
                                                 <span className="live-messi-champion-mark">
@@ -835,7 +843,7 @@ function StreamerWorkbench({
                         )}
                         <div className={`${isLiveMode ? 'flex-1 min-h-0 overflow-hidden' : 'overflow-x-auto'} ${isMarioLiveStyle ? 'live-mario-table-content' : ''} ${isGundamLiveStyle ? 'live-gundam-table-content' : ''} ${isRogLiveStyle ? 'live-rog-table-content' : ''}`}>
                             <div className={`${isLiveMode ? 'w-full h-full flex flex-col' : 'min-w-[600px]'}`}>
-                                <div className={`grid ${isLiveMode ? 'grid-cols-[72px_minmax(0,1fr)_44px_76px]' : 'grid-cols-[68px_minmax(0,1fr)_56px_64px_18px]'} gap-2 px-3 py-1.5 ${isLiveMode ? liveStyleConfig.headerBg : theme.tableHeaderBg + ' border-b ' + theme.borderColor} text-xs font-bold ${isLiveMode ? liveStyleConfig.mutedText : theme.primary} uppercase tracking-widest transition-colors duration-300 shrink-0 ${isMarioLiveStyle ? 'live-mario-column-header' : ''} ${isGundamLiveStyle ? 'live-gundam-column-header' : ''} ${isMessiLiveStyle ? 'live-messi-column-header' : ''} ${isRogLiveStyle ? 'live-rog-column-header' : ''} ${isCoastLiveStyle ? 'live-coast-columns' : ''}`}>
+                                <div className={`grid ${isLiveMode ? 'grid-cols-[72px_minmax(0,1fr)_44px_76px]' : 'grid-cols-[68px_minmax(0,1fr)_56px_64px_18px]'} gap-2 px-3 py-1.5 ${isLiveMode ? liveStyleConfig.headerBg : theme.tableHeaderBg + ' border-b ' + theme.borderColor} text-xs font-bold ${isLiveMode ? liveStyleConfig.mutedText : theme.primary} uppercase tracking-widest transition-colors duration-300 shrink-0 ${isMarioLiveStyle ? 'live-mario-column-header' : ''} ${isGundamLiveStyle ? 'live-gundam-column-header' : ''} ${isMessiLiveStyle ? 'live-messi-column-header' : ''} ${isRogLiveStyle ? 'live-rog-column-header' : ''} ${isCoastLiveStyle ? 'live-radio-columns' : ''}`}>
                                     <div>类别</div>
                                     <div>硬件型号 {isLiveMode ? '' : '(智能搜索 / 自定义)'}</div>
                                     <div className="text-center">数量</div>
@@ -861,7 +869,7 @@ function StreamerWorkbench({
                             </AnimatePresence>
                         </div>
                         {isLiveMode && (
-                            <div className={`px-4 py-2.5 border-t ${liveStyleConfig.border} ${liveStyleConfig.headerBg} ${liveStyleConfig.modelText} flex items-center justify-between gap-3 shrink-0 ${isMarioLiveStyle ? 'live-mario-service-footer' : ''} ${isGundamLiveStyle ? 'live-gundam-service-footer' : ''} ${isMessiLiveStyle ? 'live-messi-service-footer' : ''} ${isRogLiveStyle ? 'live-rog-service-footer' : ''} ${isCoastLiveStyle ? 'live-coast-services' : ''}`}>
+                            <div className={`px-4 py-2.5 border-t ${liveStyleConfig.border} ${liveStyleConfig.headerBg} ${liveStyleConfig.modelText} flex items-center justify-between gap-3 shrink-0 ${isMarioLiveStyle ? 'live-mario-service-footer' : ''} ${isGundamLiveStyle ? 'live-gundam-service-footer' : ''} ${isMessiLiveStyle ? 'live-messi-service-footer' : ''} ${isRogLiveStyle ? 'live-rog-service-footer' : ''} ${isCoastLiveStyle ? 'live-radio-services' : ''}`}>
                                 {isMarioLiveStyle && (
                                     <div aria-hidden="true" className="live-mario-bottom-chase">
                                         <div className="live-mario-bottom-target-track">
@@ -913,7 +921,7 @@ function StreamerWorkbench({
                                         );
                                     })}
                                 </div>
-                                <div className={`shrink-0 pl-3 pr-6 ${isMarioLiveStyle ? 'live-mario-total-zone' : ''} ${isGundamLiveStyle ? 'live-gundam-total-zone' : ''} ${isMessiLiveStyle ? 'live-messi-total-zone' : ''} ${isRogLiveStyle ? 'live-rog-total-zone' : ''}`}>
+                                {!isCoastLiveStyle && <div className={`shrink-0 pl-3 pr-6 ${isMarioLiveStyle ? 'live-mario-total-zone' : ''} ${isGundamLiveStyle ? 'live-gundam-total-zone' : ''} ${isMessiLiveStyle ? 'live-messi-total-zone' : ''} ${isRogLiveStyle ? 'live-rog-total-zone' : ''}`}>
                                     {isRogLiveStyle && <RogLabTotalBus />}
                                     <div className="flex items-baseline justify-end gap-2 leading-none">
                                         <span className={`text-[17px] font-black ${liveStyleConfig.modelText}`}>合计</span>
@@ -922,7 +930,7 @@ function StreamerWorkbench({
                                         </span>
                                         {isMarioLiveStyle && marioTotalFxKey > 0 && <span key={marioTotalFxKey} className="live-mario-total-coin" aria-hidden="true">★</span>}
                                     </div>
-                                </div>
+                                </div>}
                             </div>
                         )}
                     </div>
@@ -1080,7 +1088,12 @@ function StreamerWorkbench({
                     </div>
 
                     {/* === Right: Performance Sidebar === */}
-                    <StreamerPerformanceSidebar buildList={visibleBuildList} pricingProps={{ pricing, discountRate, setDiscountRate, strategies, serviceFeeRate, clearBuild, handleSave, handleGeneratePoster, isGeneratingPoster, handleShareTrigger, isSharing }} />
+                    {isCoastLiveStyle ? (
+                        <div className="live-radio-performance-view" role="tabpanel" id={`${radioId}-performance`}
+                            aria-labelledby={`${radioId}-performance-tab`} hidden={radioTab !== 'performance'}>
+                            {performanceSidebar}
+                        </div>
+                    ) : performanceSidebar}
                     </div>
                 </>
                 ) : activeTab === 'leaderboard' ? (
@@ -1117,7 +1130,7 @@ function StreamerWorkbench({
             </div >
         </div>
         {isLiveMode && (
-            <div className={`mt-3 flex items-center justify-between gap-3 ${isGundamLiveStyle ? 'live-gundam-action-strip' : ''}`}>
+            <div className={`mt-3 flex items-center justify-between gap-3 ${isCoastLiveStyle ? 'live-radio-actions' : ''} ${isGundamLiveStyle ? 'live-gundam-action-strip' : ''}`}>
                 <div className={`flex min-w-0 flex-1 items-start gap-1.5 overflow-x-auto px-1 pb-1 hide-scrollbar ${isGundamLiveStyle ? 'live-gundam-style-picker' : ''}`}>
                     {VISIBLE_LIVE_STYLES.map((s, themeIndex) => {
                         const isActive = liveStyle === s;

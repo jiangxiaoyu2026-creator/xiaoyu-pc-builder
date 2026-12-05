@@ -1,0 +1,90 @@
+import { ArrowUpRight, Check, ChevronDown } from 'lucide-react';
+
+type View = 'build' | 'performance';
+
+export function RadioCover({ price, originalPrice, discount, discounts, onDiscountChange }: {
+    price: number;
+    originalPrice: number;
+    discount: number;
+    discounts: { value: number; label: string }[];
+    onDiscountChange: (value: number) => void;
+}) {
+    const currency = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 0 });
+    const standard = Math.floor(originalPrice);
+    const final = Math.floor(price);
+    return (
+        <header className="live-radio-cover">
+            <div className="live-radio-cover-top">
+                <div className="live-radio-signature"><b>GTA6</b><span>午夜电台</span></div>
+                <h2 aria-label="Midnight FM"><span>MIDNIGHT</span><em>FM</em></h2>
+                <div className="live-radio-dial" aria-hidden="true">
+                    <div className="live-radio-ticks"><i /></div>
+                    <div className="live-radio-scale"><span>88</span><span>92</span><span>96</span><span>100</span><span>104</span><span>108 MHz</span></div>
+                </div>
+            </div>
+            <div className="live-radio-quote">
+                <div className="live-radio-quote-caption"><span />整机报价</div>
+                <div className="live-radio-quote-value"><span>¥</span>{currency.format(final)}</div>
+                <div className="live-radio-quote-details">
+                    <label>
+                        <select aria-label="报价方案" value={discount} onChange={event => onDiscountChange(Number(event.target.value))}>
+                            {discounts.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                            {!discounts.some(option => option.value === discount) && <option value={discount}>{discount === 1 ? '标准报价' : `${Number((discount * 10).toFixed(2))} 折`}</option>}
+                        </select>
+                        <ChevronDown size={13} aria-hidden="true" />
+                    </label>
+                    {discount < 1 && standard > final && <span>原价 <s>¥{currency.format(standard)}</s></span>}
+                </div>
+            </div>
+        </header>
+    );
+}
+
+export function RadioPanelHeader({ tab, onTabChange, onOpenLibrary, id }: {
+    tab: View; onTabChange: (view: View) => void; onOpenLibrary: () => void; id: string;
+}) {
+    const views = [{ key: 'build', label: '装机清单' }, { key: 'performance', label: '游戏性能' }] as const;
+    return (
+        <div className="live-radio-panel-head">
+            <div className="live-radio-imprint">
+                <div><b>DIYXX</b><span>主播工作台</span></div>
+                <button type="button" onClick={onOpenLibrary}>载入配置 <ArrowUpRight size={16} aria-hidden="true" /></button>
+            </div>
+            <div className="live-radio-tabs" role="tablist" aria-label="工作台视图">
+                {views.map(({ key, label }) => (
+                    <button key={key} type="button" id={`${id}-${key}-tab`} role="tab" aria-selected={tab === key}
+                        aria-controls={`${id}-${key}`} tabIndex={tab === key ? 0 : -1}
+                        onClick={() => onTabChange(key)}
+                        onKeyDown={event => {
+                            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                            event.preventDefault();
+                            const next = event.key === 'Home' ? 'build' : event.key === 'End' ? 'performance' : key === 'build' ? 'performance' : 'build';
+                            onTabChange(next);
+                            document.getElementById(`${id}-${next}-tab`)?.focus();
+                        }}>
+                        {label}
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+export function RadioBuildControls({ budget, customer, selected, scenarios, onBudget, onCustomer, onScenario }: {
+    budget: string; customer: string; selected: string[]; scenarios: string[];
+    onBudget: (value: string) => void; onCustomer: (value: string) => void; onScenario: (value: string) => void;
+}) {
+    return (
+        <div className="live-radio-controls">
+            <div className="live-radio-inputs">
+                <label><span>姓名</span><input aria-label="姓名" placeholder="填写姓名" value={customer} onChange={event => onCustomer(event.target.value)} /></label>
+                <label><span>预算</span><span className="live-radio-budget"><b>¥</b><input aria-label="预算" inputMode="decimal" placeholder="填写金额" value={budget} onChange={event => onBudget(event.target.value)} /></span></label>
+            </div>
+            <div className="live-radio-scenarios" role="group" aria-label="装机用途">
+                {scenarios.map(name => <button type="button" key={name} aria-pressed={selected.includes(name)} onClick={() => onScenario(name)}>
+                    {selected.includes(name) && <Check size={12} strokeWidth={3} aria-hidden="true" />}{name}
+                </button>)}
+            </div>
+        </div>
+    );
+}

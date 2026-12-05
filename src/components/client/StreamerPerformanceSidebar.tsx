@@ -3,7 +3,7 @@ import { motion, useMotionValue, useTransform, animate as fmAnimate } from 'fram
 import { Activity, Zap, Gamepad2, RefreshCw, ChevronDown } from 'lucide-react';
 import { BuildEntry, HardwareItem } from '../../types/clientTypes';
 import { ThemeContext } from './StreamerThemeContext';
-import { getIconByCategory } from './Shared';
+import './midnightPerformance.css';
 import { Resolution } from '../../data/gameFpsData';
 import rogCrosshairBoard from '../../../reference/rog-official-2026-07-21/edition-20-landing/56febf6a1bcaaaa0.png';
 import { RogLabCircuitLayer, RogLabScanFrame } from './RogLabVisuals';
@@ -153,7 +153,7 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
         errors: string[];
         warnings: string[];
     } | null>(null);
-    const [fpsData, setFpsData] = useState<any[]>([]);
+    const [fpsData, setFpsData] = useState<{ name: string; fps: number; lowFps?: number }[]>([]);
     const [sidebarResolution, setSidebarResolution] = useState<number>(1080);
     const [resolutionFxKey, setResolutionFxKey] = useState(0);
     const [discountFxKey, setDiscountFxKey] = useState(0);
@@ -174,22 +174,25 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
 
     // Simulator: validate build for Lu Master score & power
     useEffect(() => {
-        if (itemIds.length === 0) { setSimResult(null); return; }
+        let current = true;
+        setSimResult(null);
+        if (itemIds.length === 0) return;
 
-        import('../../services/api').then(({ ApiService }) => {
-            ApiService.post('/simulator/validate', { item_ids: itemIds })
-                .then((data: any) => {
-                    setSimResult({
-                        totalLuScore: data.total_lu_score,
-                        totalPowerDraw: data.total_power_draw,
-                        recommendedPower: data.recommended_power,
-                        isValid: data.is_valid,
-                        errors: data.errors || [],
-                        warnings: data.warnings || [],
-                    });
-                })
-                .catch(console.error);
-        });
+        import('../../services/api')
+            .then(({ ApiService }) => ApiService.post('/simulator/validate', { item_ids: itemIds }))
+            .then((data: any) => {
+                if (!current) return;
+                setSimResult({
+                    totalLuScore: data.total_lu_score,
+                    totalPowerDraw: data.total_power_draw,
+                    recommendedPower: data.recommended_power,
+                    isValid: data.is_valid,
+                    errors: data.errors || [],
+                    warnings: data.warnings || [],
+                });
+            })
+            .catch(console.error);
+        return () => { current = false; };
     }, [itemIdsKey]);
 
     const cpuItem = buildList.find(b => b.category === 'cpu')?.item;
@@ -199,19 +202,18 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
 
     // Simulator: FPS estimation using lazy loaded gamesFpsData
     useEffect(() => {
-        if (!cpuItem && !gpuItem) {
-            import('../../data/gameFpsData').then(({ gamesList }) => {
-                setFpsData(gamesList.map((gameName: string) => ({ name: gameName, fps: 0 })));
-            });
-            setLoadingFps(false);
-            return;
-        }
-
+        let current = true;
         setLoadingFps(true);
         const resMap: Record<number, Resolution> = { 1080: '1080p', 1440: '1440p', 2160: '4K' };
         const resKey = resMap[sidebarResolution] || '1080p';
 
-        import('../../data/gameFpsData').then(({ gamesFpsData }) => {
+        import('../../data/gameFpsData').then(({ gamesFpsData, gamesList }) => {
+            if (!current) return;
+            if (!cpuItem && !gpuItem) {
+                setFpsData(gamesList.map((name: string) => ({ name, fps: 0 })));
+                setLoadingFps(false);
+                return;
+            }
             // Match CPU/GPU model names to keys in gamesFpsData
             const findKey = (item: HardwareItem | null | undefined, type: 'cpu' | 'gpu') => {
                 if (!item) return null;
@@ -304,7 +306,13 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
 
             setFpsData(results);
             setLoadingFps(false);
+        }).catch(() => {
+            if (current) {
+                setFpsData([]);
+                setLoadingFps(false);
+            }
         });
+        return () => { current = false; };
     }, [cpuItemId, gpuItemId, sidebarResolution]);
 
     const displayFpsData = isLiveMode ? fpsData.slice(0, 10) : fpsData.slice(0, 12);
@@ -329,26 +337,97 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
     }, [productImagesKey]);
 
     useEffect(() => {
-        if (!isLiveMode || productImages.length <= 1) return;
+        if (!isLiveMode || isCoastLiveStyle || productImages.length <= 1) return;
         const timer = window.setInterval(() => {
             setProductImageIndex(index => (index + 1) % productImages.length);
         }, 3200);
         return () => window.clearInterval(timer);
-    }, [isLiveMode, productImages.length, productImagesKey]);
+    }, [isLiveMode, isCoastLiveStyle, productImages.length, productImagesKey]);
 
     const activeProductImage = productImages[productImageIndex];
+
+    if (isCoastLiveStyle) {
+        const score = simResult?.totalLuScore;
+        const watts = simResult?.totalPowerDraw;
+        const power = simResult?.recommendedPower;
+        const maxFps = Math.max(100, Math.ceil(Math.max(0, ...displayFpsData.map(item => item.fps)) / 100) * 100);
+        const models = [cpuItem?.model, gpuItem?.model].filter(Boolean);
+        const hasEstimates = displayFpsData.some(item => item.fps > 0);
+        return (
+            <section className="radio-performance" aria-label="游戏性能">
+                <dl className="radio-stats">
+                    <div>
+                        <dt>预估鲁大师跑分</dt>
+                        <dd>{score && score > 0 ? <>{Math.round(score / 1000) / 10}<small>万</small></> : '—'}</dd>
+                    </div>
+                    <div>
+                        <dt>整机预估功耗</dt>
+                        <dd>{watts && watts > 0 ? <>{Math.round(watts)}<small>W</small></> : '—'}</dd>
+                    </div>
+                    <div>
+                        <dt>建议电源额定功率</dt>
+                        <dd>{power && power > 0 ? <>{Math.round(power)}<small>W</small></> : '—'}</dd>
+                    </div>
+                </dl>
+
+                <div className="radio-fps-heading">
+                    <div>
+                        <h3>帧率预估</h3>
+                        {models.length > 0 && <p>{models.join(' / ')}</p>}
+                    </div>
+                    <div className="radio-resolution" role="group" aria-label="帧率预估分辨率">
+                        {[1080, 1440, 2160].map(res => (
+                            <button key={res} type="button" aria-pressed={res === sidebarResolution}
+                                onClick={() => changeSidebarResolution(res)}>
+                                {res === 1080 ? '1K' : res === 1440 ? '2K' : '4K'}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+                {models.length === 0 || loadingFps || !hasEstimates ? (
+                    <p className="radio-fps-state" role="status">
+                        {models.length === 0 ? '选入处理器或显卡，即可查看游戏帧率。' : loadingFps ? '正在计算帧率…' : '当前配置暂无帧率数据。'}
+                    </p>
+                ) : (
+                    <div className="radio-fps-list">
+                        <table className="radio-fps-table">
+                            <caption className="sr-only">预估游戏帧率，单位为 FPS</caption>
+                            <thead><tr>
+                                <th scope="col">游戏</th>
+                                <th scope="col" className="radio-fps-scale">0 <span>{maxFps} FPS</span></th>
+                                <th scope="col">平均 FPS</th>
+                                <th scope="col">1% LOW</th>
+                            </tr></thead>
+                            <tbody>{displayFpsData.map(item => (
+                                <tr className="radio-fps-row" key={item.name}>
+                                    <th scope="row"><span className="radio-fps-name"><GameFpsIcon name={item.name} className="radio-game-icon" />{item.name}</span></th>
+                                    <td className="radio-fps-meter-cell">
+                                        <div className="radio-fps-meter" aria-hidden="true">
+                                            <span style={{width: `${item.fps / maxFps * 100}%`}} />
+                                        </div>
+                                    </td>
+                                    <td className="radio-fps-average">{item.fps || '—'}</td>
+                                    <td>{item.lowFps || '—'}</td>
+                                </tr>
+                            ))}</tbody>
+                        </table>
+                    </div>
+                )}
+            </section>
+        );
+    }
 
     // Format current time
     const now = new Date();
     const timeString = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
     return (
-        <div className={`${isLiveMode ? 'flex' : 'hidden xl:flex'} flex-col shrink-0 border-l ${isMarioLiveStyle ? 'live-mario-sidebar' : ''} ${isGundamLiveStyle ? 'live-gundam-sidebar' : ''} ${isMessiLiveStyle ? 'live-messi-sidebar' : ''} ${isRogLiveStyle ? 'live-rog-sidebar' : ''} ${isCoastLiveStyle ? 'live-coast-sidebar' : ''} ${isLiveMode ? `h-full w-[240px] gap-2 p-2 ${liveStyleConfig.sectionBg} ${liveStyleConfig.stampBorder} ${isPixelLiveStyle ? 'border-l-4 shadow-[6px_0_0_#050505]' : 'border-l-2 shadow-2xl'} overflow-hidden` : 'w-[260px] gap-2.5 p-3 border-slate-200 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-800/20 xl:sticky xl:top-0 xl:max-h-screen overflow-y-auto hide-scrollbar'}`}>
+        <div className={`${isLiveMode ? 'flex' : 'hidden xl:flex'} flex-col shrink-0 border-l ${isMarioLiveStyle ? 'live-mario-sidebar' : ''} ${isGundamLiveStyle ? 'live-gundam-sidebar' : ''} ${isMessiLiveStyle ? 'live-messi-sidebar' : ''} ${isRogLiveStyle ? 'live-rog-sidebar' : ''} ${isLiveMode ? `h-full w-[240px] gap-2 p-2 ${liveStyleConfig.sectionBg} ${liveStyleConfig.stampBorder} ${isPixelLiveStyle ? 'border-l-4 shadow-[6px_0_0_#050505]' : 'border-l-2 shadow-2xl'} overflow-hidden` : 'w-[260px] gap-2.5 p-3 border-slate-200 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-800/20 xl:sticky xl:top-0 xl:max-h-screen overflow-y-auto hide-scrollbar'}`}>
 
             {/* In Live Mode: Special Layout Order */}
             {isLiveMode ? (
                 <>
                     {/* 1. Product Image Stamp */}
-                    <div className={`${activeProductImage ? `bg-white ${liveStyleConfig.stampBorder} border-4` : placeholderBoxClassName} ${isPixelLiveStyle ? 'rounded-none' : 'rounded-lg'} p-2 relative shadow-lg overflow-hidden mb-1 flex items-center justify-center min-h-[120px] ${isMarioLiveStyle ? `live-mario-product-stage ${activeProductImage ? 'is-filled' : 'is-empty'}` : ''} ${isGundamLiveStyle ? 'live-gundam-product-stage' : ''} ${isMessiLiveStyle ? 'live-messi-product-stage' : ''} ${isRogLiveStyle ? 'live-rog-product-stage' : ''} ${isCoastLiveStyle ? 'live-coast-product' : ''}`}>
+                    <div className={`${activeProductImage ? `bg-white ${liveStyleConfig.stampBorder} border-4` : placeholderBoxClassName} ${isPixelLiveStyle ? 'rounded-none' : 'rounded-lg'} p-2 relative shadow-lg overflow-hidden mb-1 flex items-center justify-center min-h-[120px] ${isMarioLiveStyle ? `live-mario-product-stage ${activeProductImage ? 'is-filled' : 'is-empty'}` : ''} ${isGundamLiveStyle ? 'live-gundam-product-stage' : ''} ${isMessiLiveStyle ? 'live-messi-product-stage' : ''} ${isRogLiveStyle ? 'live-rog-product-stage' : ''}`}>
                         {isRogLiveStyle && <RogLabCircuitLayer compact className="live-rog-product-circuit" />}
                         {isRogLiveStyle && <RogLabScanFrame />}
                         {isRogLiveStyle && <><span className="live-rog-product-glass" aria-hidden="true" /><span className="live-rog-product-connector" aria-hidden="true" /></>}
@@ -356,11 +435,7 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
                         <div className={`absolute inset-2 border border-dashed ${activeProductImage ? liveStyleConfig.border : placeholderDashClassName} pointer-events-none ${isPixelLiveStyle ? 'rounded-none' : 'rounded-md'} ${activeProductImage ? 'opacity-30' : ''}`}></div>
 
                         {isMarioLiveStyle && <span className="live-mario-item-box-title">当前装备 · {selectedHardwareCount}</span>}
-                        {isCoastLiveStyle && (!activeProductImage || !activeProductImage.hasProductImage) ? (
-                            <span className="live-coast-product-icon" aria-hidden="true">
-                                {getIconByCategory(activeProductImage?.category ?? '')}
-                            </span>
-                        ) : activeProductImage ? (
+                        {activeProductImage ? (
                             <>
                                 <motion.img
                                     key={activeProductImage.entryId}
@@ -419,12 +494,6 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
                                 </div>
                             </div>
                         )}
-                        {isCoastLiveStyle && (
-                            <div className="live-coast-product-caption">
-                                <span>硬件预览</span>
-                                <strong>{activeProductImage?.label || '等待选择硬件'}</strong>
-                            </div>
-                        )}
                         {productImages.length > 1 && (
                             <div className={`absolute bottom-2 left-1/2 -translate-x-1/2 z-20 flex gap-1 ${isMarioLiveStyle ? 'live-mario-product-dots' : ''}`}>
                                 {productImages.map((image, index) => (
@@ -479,9 +548,9 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
                     </div>
 
                     {/* 3. FPS single column */}
-                        <div className={`${liveStyleConfig.panelBg} border ${liveStyleConfig.border} ${isPixelLiveStyle ? 'rounded-none border-2 shadow-[3px_3px_0_#050505]' : 'shadow-sm rounded-lg'} p-2 relative flex-1 flex flex-col min-h-[330px] ${isMarioLiveStyle ? 'live-mario-fps-panel' : ''} ${isGundamLiveStyle ? 'live-gundam-fps-panel' : ''} ${isMessiLiveStyle ? 'live-messi-fps-panel' : ''} ${isRogLiveStyle ? 'live-rog-fps-panel' : ''} ${isCoastLiveStyle ? 'live-coast-fps' : ''}`}>
+                        <div className={`${liveStyleConfig.panelBg} border ${liveStyleConfig.border} ${isPixelLiveStyle ? 'rounded-none border-2 shadow-[3px_3px_0_#050505]' : 'shadow-sm rounded-lg'} p-2 relative flex-1 flex flex-col min-h-[330px] ${isMarioLiveStyle ? 'live-mario-fps-panel' : ''} ${isGundamLiveStyle ? 'live-gundam-fps-panel' : ''} ${isMessiLiveStyle ? 'live-messi-fps-panel' : ''} ${isRogLiveStyle ? 'live-rog-fps-panel' : ''}`}>
                         <div className="flex items-center justify-between mb-2 relative z-10">
-                            <div className={`text-[12px] font-black tracking-widest ${liveStyleConfig.accentText}`}>{isGundamLiveStyle ? 'FPS' : isMessiLiveStyle ? '冠军赛场 FPS' : isRogLiveStyle ? 'ROG BENCHMARK FPS' : isCoastLiveStyle ? '预估帧率' : '游戏实测FPS'}</div>
+                            <div className={`text-[12px] font-black tracking-widest ${liveStyleConfig.accentText}`}>{isGundamLiveStyle ? 'FPS' : isMessiLiveStyle ? '冠军赛场 FPS' : isRogLiveStyle ? 'ROG BENCHMARK FPS' : '游戏实测FPS'}</div>
                             <div className={`grid grid-cols-3 gap-1 w-[122px] ${liveControlBg} border p-0.5 ${isPixelLiveStyle ? 'rounded-none' : 'rounded-lg'} shadow-sm ${isMarioLiveStyle ? 'live-mario-resolution-switch' : ''} ${isGundamLiveStyle ? 'live-gundam-resolution-switch' : ''}`} title="切换分辨率">
                                 {[1080, 1440, 2160].map(res => (
                                     <button
@@ -513,7 +582,7 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
                                             </div>
                                         </div>
                                         <div className={`font-display font-black text-sm ${item.fps === 0 ? `${liveStyleConfig.modelText} opacity-70` : liveStyleConfig.modelText} shrink-0 w-[42px] text-right`}>
-                                            {isCoastLiveStyle && !item.fps ? '—' : item.fps}<span className="text-[9px] ml-0.5">FPS</span>
+                                            {item.fps}<span className="text-[9px] ml-0.5">FPS</span>
                                         </div>
                                     </div>
                                 ))
@@ -528,7 +597,7 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
 
                     {/* 4. Pricing at bottom */}
                     {pricingProps && (
-                        <div className={`${liveStyleConfig.panelBg} border ${liveStyleConfig.border} ${isPixelLiveStyle ? 'rounded-none border-2 shadow-[3px_3px_0_#050505]' : 'rounded-lg shadow-sm'} p-2.5 relative mt-auto shrink-0 flex flex-col gap-1.5 ${isMarioLiveStyle ? 'live-mario-pricing-panel' : ''} ${isGundamLiveStyle ? 'live-gundam-pricing-panel' : ''} ${isMessiLiveStyle ? 'live-messi-pricing-panel' : ''} ${isRogLiveStyle ? 'live-rog-pricing-panel' : ''} ${isCoastLiveStyle ? 'live-coast-pricing' : ''}`}>
+                        <div className={`${liveStyleConfig.panelBg} border ${liveStyleConfig.border} ${isPixelLiveStyle ? 'rounded-none border-2 shadow-[3px_3px_0_#050505]' : 'rounded-lg shadow-sm'} p-2.5 relative mt-auto shrink-0 flex flex-col gap-1.5 ${isMarioLiveStyle ? 'live-mario-pricing-panel' : ''} ${isGundamLiveStyle ? 'live-gundam-pricing-panel' : ''} ${isMessiLiveStyle ? 'live-messi-pricing-panel' : ''} ${isRogLiveStyle ? 'live-rog-pricing-panel' : ''}`}>
                             {isMarioLiveStyle && <img className="live-mario-pricing-castle" src="/assets/themes/mario-game/castle.svg" alt="" aria-hidden="true" />}
                             <div className={`flex items-center justify-between gap-2 ${isMarioLiveStyle ? 'live-mario-pricing-header' : ''}`}>
                                 <div className={`text-[12px] font-black ${liveStyleConfig.modelText} ${isMarioLiveStyle ? 'live-mario-pricing-title' : ''} ${isGundamLiveStyle ? 'live-gundam-pricing-title' : ''} ${isMessiLiveStyle ? 'live-messi-pricing-title' : ''} ${isRogLiveStyle ? 'live-rog-pricing-title' : ''}`}>

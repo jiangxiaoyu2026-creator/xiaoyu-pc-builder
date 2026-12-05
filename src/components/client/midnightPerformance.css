@@ -1,0 +1,146 @@
+.radio-performance {
+    --meter-ink: var(--radio-ink);
+    --meter-muted: #665e63;
+    --meter-paper: var(--radio-paper);
+    --meter-rule: var(--radio-line);
+    --meter-signal: #d64535;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    height: 100%;
+    padding: 12px 0 0;
+    color: var(--meter-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.radio-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    padding: 4px 0 18px;
+    border-bottom: 2px solid var(--meter-ink);
+}
+
+.radio-stats > div { padding: 0 15px; border-left: 1px solid var(--meter-rule); }
+.radio-stats > div:first-child { padding-left: 0; border: none; }
+.radio-stats dt, .radio-fps-table thead th {
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: .04em;
+    color: var(--meter-muted);
+}
+.radio-stats dd {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    margin: 3px 0 0;
+    font: 700 clamp(35px, 3.3vw, 53px)/1 "Helvetica Neue", Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.07em;
+}
+.radio-stats small {
+    font-family: system-ui, sans-serif;
+    font-size: 13px;
+    font-weight: 650;
+    letter-spacing: 0;
+}
+
+.radio-fps-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 20px;
+    margin: 20px 0 9px;
+}
+.radio-fps-heading h3 { margin: 0; color: var(--meter-ink); font-size: 22px; font-weight: 800; line-height: 1.1; }
+.radio-fps-heading p { margin: 6px 0 0; color: var(--meter-muted); font-size: 11px; font-weight: 550; }
+.radio-resolution { display: flex; flex: none; border: 1px solid var(--meter-ink); }
+.radio-resolution button {
+    min-width: 33px;
+    min-height: 30px;
+    padding: 0 8px;
+    border: 0;
+    border-left: 1px solid var(--meter-ink);
+    border-radius: 0;
+    background: transparent;
+    color: var(--meter-ink);
+    font: 700 12px/1.2 ui-monospace, monospace;
+}
+.radio-resolution button:first-child { border-left: 0; }
+.radio-resolution button:hover { background: #e6ded7; }
+.radio-resolution button[aria-pressed="true"] { background: var(--meter-ink); color: #fff8ee; }
+.radio-resolution button:focus-visible { position: relative; outline: 2px solid var(--meter-signal); outline-offset: 2px; z-index: 1; }
+
+.radio-fps-list {
+    min-height: 0;
+    overflow: auto;
+    flex: 1;
+    scrollbar-width: thin;
+    scrollbar-color: #a99ca0 transparent;
+}
+.radio-fps-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+    table-layout: fixed;
+    height: 100%;
+    text-align: left;
+    color: var(--meter-ink);
+}
+.radio-fps-table thead th {
+    position: sticky;
+    height: 28px;
+    top: 0;
+    z-index: 1;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--meter-ink);
+    background: var(--meter-paper);
+    white-space: nowrap;
+}
+.radio-fps-table th:first-child { width: 37%; }
+.radio-fps-table thead .radio-fps-scale { padding-right: 5%; font: 10px/1 ui-monospace, monospace; }
+.radio-fps-scale span { float: right; }
+.radio-fps-table :is(th, td):nth-last-child(-n+2) { width: 11%; text-align: right; }
+.radio-fps-row > * { height: 38px; padding: 4px 0; border-bottom: 1px solid var(--meter-rule); }
+.radio-fps-row th { padding-right: 7px; }
+.radio-fps-name { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; }
+.radio-game-icon { height: 23px; width: 23px; object-fit: cover; flex: none; border-radius: 2px; }
+.radio-fps-row .radio-fps-meter-cell { padding-right: 5%; }
+.radio-fps-meter {
+    position: relative;
+    height: 6px;
+    background-color: #ddd7ce;
+}
+.radio-fps-meter span {
+    display: block;
+    height: 100%;
+    background: repeating-linear-gradient(90deg, var(--meter-signal) 0 5px, transparent 5px 6px);
+    transition: width .32s ease-out;
+}
+.radio-fps-row td:last-child, .radio-fps-average { font-family: ui-monospace, monospace; }
+.radio-fps-average { font-size: 19px; font-weight: 750; letter-spacing: -.05em; }
+.radio-fps-row td:last-child { color: var(--meter-muted); font-size: 13px; }
+.radio-fps-state { padding: 26px 0; border-top: 1px solid var(--meter-rule); color: var(--meter-muted); font-size: 14px; }
+
+@container radio-workbench (max-width: 700px) {
+    .radio-performance { height: auto; padding-top: 9px; }
+    .radio-stats { padding-bottom: 13px; }
+    .radio-stats > div { padding: 0 8px; }
+    .radio-stats dt { font-size: 10px; letter-spacing: 0; }
+    .radio-stats dd { font-size: clamp(29px, 7.6vw, 39px); gap: 3px; }
+    .radio-stats small { font-size: 11px; }
+    .radio-fps-heading { margin: 18px 0 8px; }
+    .radio-fps-heading p { font-size: 10px; }
+    .radio-fps-list { overflow: visible; }
+    .radio-fps-table { height: auto; }
+    .radio-fps-table th:first-child { width: 46%; }
+    .radio-fps-table :is(th, td):nth-last-child(-n+2) { width: 15%; }
+    .radio-fps-table thead th { position: static; font-size: 9px; }
+    .radio-fps-row > * { height: 37px; }
+    .radio-fps-name { font-size: 12px; gap: 6px; }
+    .radio-game-icon { width: 20px; height: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .radio-fps-meter span { transition: none; }
+}
