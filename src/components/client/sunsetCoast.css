@@ -20,7 +20,7 @@
 .live-radio-panel {
     min-width: 0;
     min-height: 0;
-    height: 702px;
+    height: 754px;
     padding: 0 clamp(18px, 4.1cqw, 32px);
     flex-direction: column;
     color: var(--radio-ink);
@@ -103,25 +103,35 @@
 .live-radio-scale { display: flex; justify-content: space-between; font: 650 9px/1.2 ui-monospace, monospace; }
 .live-radio-quote {
     flex: none;
-    min-height: 58px;
-    padding: 7px 0 10px;
+    padding: 8px 0 10px;
     border-top: 2px solid #39303a;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px 14px;
+    font-variant-numeric: tabular-nums;
 }
-.live-radio-total { display: flex; align-items: baseline; justify-content: flex-end; gap: 10px; white-space: nowrap; }
-.live-radio-quote-caption { color: var(--radio-ink); font-size: 17px; font-weight: 750; }
+.live-radio-quote-details {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+    align-items: center;
+    gap: 12px;
+}
+.live-radio-original, .live-radio-savings { display: flex; align-items: baseline; gap: 7px; white-space: nowrap; }
+.live-radio-original { justify-self: start; color: #5c5359; }
+.live-radio-savings { justify-self: center; color: #665c61; }
+.live-radio-savings[data-discounted='true'] { color: var(--radio-accent); }
+.live-radio-original > span, .live-radio-savings > span { font-size: 14px; font-weight: 680; }
+.live-radio-original strong, .live-radio-savings strong { font-family: 'Helvetica Neue', Arial, sans-serif; line-height: 1.2; letter-spacing: -.035em; }
+.live-radio-original strong { font-size: 22px; font-weight: 650; }
+.live-radio-savings strong { font-size: 27px; font-weight: 750; }
+.live-radio-total { display: grid; justify-items: center; gap: 1px; margin-top: 5px; white-space: nowrap; }
+.live-radio-quote-caption { display: flex; align-items: center; gap: 8px; color: #57494b; font-size: 13px; line-height: 1.25; font-weight: 700; }
+.live-radio-quote-caption::before, .live-radio-quote-caption::after { content: ''; width: 32px; height: 1px; background: var(--radio-line); }
 .live-radio-quote-value {
     color: var(--radio-ink);
-    font: 740 33px/1 'Helvetica Neue', Arial, sans-serif;
+    font: 760 40px/1 'Helvetica Neue', Arial, sans-serif;
     letter-spacing: -.055em;
     font-variant-numeric: tabular-nums;
 }
 .live-radio-quote-value > span { margin-right: 3px; color: var(--radio-accent); font-size: .6em; }
-.live-radio-quote-details { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 14px; font-size: 12px; }
-.live-radio-quote-details label { display: inline-flex; align-items: center; position: relative; gap: 7px; font-weight: 650; }
+.live-radio-quote-details label { display: inline-flex; justify-self: end; align-items: center; position: relative; gap: 7px; font-size: 12px; font-weight: 650; }
 .live-radio-quote-details select {
     appearance: none;
     padding: 4px 23px 4px 8px;
@@ -133,8 +143,6 @@
     cursor: pointer;
 }
 .live-radio-quote-details label > svg { pointer-events: none; position: absolute; right: 6px; }
-.live-radio-discount-note { display: flex; gap: 8px; font-size: 11px; color: #675f64; }
-.live-radio-discount-note span:last-child { color: var(--radio-accent); font-weight: 650; }
 
 .live-radio-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 39px; flex: none; border-bottom: 1px solid var(--radio-line); }
 .live-radio-imprint, .live-radio-imprint > div, .live-radio-imprint button { display: flex; align-items: center; }
@@ -248,7 +256,6 @@
     .live-radio-quote-caption { font-size: 14px; }
     .live-radio-quote-details { font-size: 11px; flex-direction: column; align-items: flex-start; }
     .live-radio-quote-details label { gap: 4px; }
-    .live-radio-discount-note { gap: 5px; font-size: 10px; }
     .live-radio-panel .live-radio-columns { grid-template-columns: 46px minmax(0,1fr) auto; gap: 4px; }
     .live-radio-columns > :nth-child(3) { display: none; }
     .live-radio-panel .live-config-rows > * { min-height: 62px; }

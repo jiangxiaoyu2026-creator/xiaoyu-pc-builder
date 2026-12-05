@@ -27,9 +27,16 @@ export function RadioQuote({ price, originalPrice, discount, discounts, onDiscou
     const currency = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 0 });
     const standard = Math.floor(originalPrice);
     const final = Math.floor(price);
+    const savings = Math.max(0, standard - final);
     return (
         <footer className="live-radio-quote" aria-label="配置报价结算">
             <div className="live-radio-quote-details">
+                <div className="live-radio-original">
+                    <span>折前价</span><strong>¥{currency.format(standard)}</strong>
+                </div>
+                <div className="live-radio-savings" data-discounted={savings > 0}>
+                    <span>已省</span><strong>¥{currency.format(savings)}</strong>
+                </div>
                 <label><span>优惠方案</span>
                     <select aria-label="优惠方案" value={discount} onChange={event => onDiscountChange(Number(event.target.value))}>
                         {discounts.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
@@ -37,13 +44,9 @@ export function RadioQuote({ price, originalPrice, discount, discounts, onDiscou
                     </select>
                     <ChevronDown size={13} aria-hidden="true" />
                 </label>
-                {discount < 1 && standard > final && <div className="live-radio-discount-note">
-                    <span>原价 <s>¥{currency.format(standard)}</s></span>
-                    <span>已省 ¥{currency.format(standard - final)}</span>
-                </div>}
             </div>
             <div className="live-radio-total">
-                <span className="live-radio-quote-caption">合计</span>
+                <span className="live-radio-quote-caption">折后价</span>
                 <strong className="live-radio-quote-value"><span>¥</span>{currency.format(final)}</strong>
             </div>
         </footer>
