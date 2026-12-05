@@ -4,11 +4,12 @@
     --radio-paper: #f8f6f0;
     --radio-muted: #716a70;
     --radio-line: #d9d4ce;
+    --radio-market-top: clamp(16px, calc(35dvh - 220px), 138px);
     position: fixed;
-    inset: 0;
-    margin: auto;
+    inset: var(--radio-market-top) 0 auto;
+    margin: 0 auto;
     width: min(808px, calc(100vw - 48px));
-    max-height: calc(100dvh - 48px);
+    max-height: calc(100dvh - var(--radio-market-top) - 20px);
     padding: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -33,6 +34,31 @@
 }
 .radio-market-heading p { margin: 0 0 5px; color: #efb693; font-size: 13px; font-weight: 680; }
 .radio-market-heading h2 { margin: 0; font-size: 25px; font-weight: 710; line-height: 1.25; overflow-wrap: anywhere; }
+.radio-market-specs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 0;
+    margin: 7px 0 0;
+    padding: 0;
+    list-style: none;
+    color: #e1d6d0;
+    font-size: 14px;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+}
+.radio-market-specs li + li {
+    display: inline-flex;
+    align-items: center;
+}
+.radio-market-specs li + li::before {
+    content: '';
+    width: 3px;
+    height: 3px;
+    margin: 0 9px;
+    background: #b99b90;
+    border-radius: 50%;
+}
 .radio-market-close {
     display: grid;
     place-items: center;

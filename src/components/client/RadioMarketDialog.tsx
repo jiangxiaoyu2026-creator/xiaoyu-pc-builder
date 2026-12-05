@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import { CATEGORY_MAP } from '../../data/clientData';
 import type { HardwareItem } from '../../types/clientTypes';
 import { RadioProductHistory } from './RadioProductHistory';
+import { radioMarketSpecs } from './radioMarketSpecs';
 import './radioMarketDialog.css';
 
 export interface RadioMarketSelection {
@@ -20,6 +21,7 @@ export function RadioMarketDialog({ selection, id, onClose }: {
 }) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const { item, title, trigger } = selection;
+    const specs = radioMarketSpecs(item);
 
     useLayoutEffect(() => {
         const dialog = dialogRef.current!;
@@ -50,6 +52,11 @@ export function RadioMarketDialog({ selection, id, onClose }: {
                     <div>
                         <p id={`${id}-type`}>{CATEGORY_MAP[item.category]}行情</p>
                         <h2 id={`${id}-title`}>{title}</h2>
+                        {specs.length > 0 && (
+                            <ul className="radio-market-specs" aria-label="产品参数">
+                                {specs.map(spec => <li key={spec}>{spec}</li>)}
+                            </ul>
+                        )}
                     </div>
                     <button type="button" className="radio-market-close" aria-label="关闭行情" onClick={onClose}>
                         <X size={18} aria-hidden="true" />
