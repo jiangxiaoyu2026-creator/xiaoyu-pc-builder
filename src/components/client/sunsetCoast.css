@@ -144,6 +144,22 @@
 }
 .live-radio-quote-details label > svg { pointer-events: none; position: absolute; right: 6px; }
 
+[data-radio-view='build'] .live-radio-quote {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 10px;
+    padding-block: 10px;
+    white-space: nowrap;
+}
+[data-radio-view='build'] .live-radio-quote-details { display: contents; }
+[data-radio-view='build'] .live-radio-quote-details label { grid-area: 1 / 1; max-width: 100%; }
+[data-radio-view='build'] .live-radio-quote-details select { min-width: 0; text-overflow: ellipsis; }
+[data-radio-view='build'] .live-radio-total { grid-area: 1 / 2; display: flex; align-items: baseline; gap: 8px; margin: 0; }
+[data-radio-view='build'] .live-radio-quote-caption::before,
+[data-radio-view='build'] .live-radio-quote-caption::after { content: none; }
+[data-radio-view='build'] .live-radio-savings { grid-area: 1 / 3; }
+
 .live-radio-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 39px; flex: none; border-bottom: 1px solid var(--radio-line); }
 .live-radio-imprint, .live-radio-imprint > div, .live-radio-imprint button { display: flex; align-items: center; }
 .live-radio-imprint { gap: 20px; }
@@ -212,8 +228,10 @@
 .live-radio-panel .live-config-rows .group:not(:hover, :focus-within) button[title*='清空'] { opacity: 0; }
 .live-radio-panel .live-config-rows input.text-right { font: 700 17px/1.15 'Helvetica Neue', Arial, sans-serif; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .live-radio-panel .live-config-rows button:hover { color: var(--radio-accent); }
-.live-radio-services { min-height: 25px; flex: none; padding: 3px 0; background: transparent; border-top: 1px solid #ada5a6; }
-.live-radio-services > div { flex-wrap: wrap; gap: 5px 11px; white-space: normal; }
+.live-radio-services { min-height: 36px; flex: none; padding: 5px 0; background: transparent; border-top: 1px solid #ada5a6; }
+.live-radio-services > div { flex-wrap: nowrap; gap: clamp(5px, 1.35cqw, 10px); white-space: nowrap; }
+.live-radio-service-total { display: inline-flex; align-items: baseline; gap: 7px; flex: none; white-space: nowrap; color: var(--radio-ink); font-size: 13px; font-weight: 650; }
+.live-radio-service-total strong { font: 680 24px/1.15 'Helvetica Neue', Arial, sans-serif; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
 .live-radio-services > div > span { font-size: 11px; font-weight: 500; color: #655e63; }
 .live-radio-services > div > span > span:first-child { width: 13px; height: 13px; border-radius: 50%; font-size: 10px; }
 [data-live-layout='sunsetCoast'] :is(button,select):focus-visible { outline: 2px solid #ba583a; outline-offset: 2px; }

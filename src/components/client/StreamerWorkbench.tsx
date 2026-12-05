@@ -19,7 +19,7 @@ import { areMemoryIncompatible, areSocketIncompatible, getBuildItem } from '../.
 import rogAnniversaryBadge from '../../../reference/rog-official-2026-07-21/edition-20-landing/940ed1ebac046154.svg';
 import rogEye from '../../../reference/rog-official-2026-07-21/edition-20-landing/e4deb6948830b6e6.png';
 import rogMotherboardArmor from '../../../reference/rog-official-2026-07-21/deconstructed/motherboard-armor-cluster.png';
-import { RadioBuildControls, RadioCover, RadioPanelHeader, RadioQuote } from './MidnightRadio';
+import { RadioBuildControls, RadioCover, RadioPanelHeader, RadioQuote, RadioServiceTotal } from './MidnightRadio';
 import './sunsetCoast.css';
 import { RogLabBoardStack, RogLabCircuitLayer, RogLabTotalBus } from './RogLabVisuals';
 // --------------------
@@ -918,7 +918,7 @@ function StreamerWorkbench({
                                         );
                                     })}
                                 </div>
-                                {!isCoastLiveStyle && <div className={`shrink-0 pl-3 pr-6 ${isMarioLiveStyle ? 'live-mario-total-zone' : ''} ${isGundamLiveStyle ? 'live-gundam-total-zone' : ''} ${isMessiLiveStyle ? 'live-messi-total-zone' : ''} ${isRogLiveStyle ? 'live-rog-total-zone' : ''}`}>
+                                {isCoastLiveStyle ? <RadioServiceTotal price={pricing.standardPrice || 0} /> : <div className={`shrink-0 pl-3 pr-6 ${isMarioLiveStyle ? 'live-mario-total-zone' : ''} ${isGundamLiveStyle ? 'live-gundam-total-zone' : ''} ${isMessiLiveStyle ? 'live-messi-total-zone' : ''} ${isRogLiveStyle ? 'live-rog-total-zone' : ''}`}>
                                     {isRogLiveStyle && <RogLabTotalBus />}
                                     <div className="flex items-baseline justify-end gap-2 leading-none">
                                         <span className={`text-[17px] font-black ${liveStyleConfig.modelText}`}>合计</span>
@@ -1091,7 +1091,7 @@ function StreamerWorkbench({
                             {performanceSidebar}
                         </div>
                     ) : performanceSidebar}
-                    {isCoastLiveStyle && <RadioQuote price={pricing.finalPrice || 0} originalPrice={pricing.standardPrice || 0}
+                    {isCoastLiveStyle && <RadioQuote view={radioTab} price={pricing.finalPrice || 0} originalPrice={pricing.standardPrice || 0}
                         serviceFeeRate={pricing.serviceFeeRate ?? serviceFeeRate}
                         discount={discountRate} discounts={strategies} onDiscountChange={setDiscountRate} />}
                     </div>

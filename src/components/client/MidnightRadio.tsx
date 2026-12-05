@@ -1,6 +1,7 @@
 import { ArrowUpRight, Check, ChevronDown } from 'lucide-react';
 
 type View = 'build' | 'performance';
+const currency = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 0 });
 
 export function RadioCover() {
     return (
@@ -17,7 +18,14 @@ export function RadioCover() {
     );
 }
 
-export function RadioQuote({ price, originalPrice, serviceFeeRate, discount, discounts, onDiscountChange }: {
+export function RadioServiceTotal({ price }: { price: number }) {
+    return <span className="live-radio-service-total">
+        <span>整机合计</span><strong>¥{currency.format(Math.floor(price))}</strong>
+    </span>;
+}
+
+export function RadioQuote({ view, price, originalPrice, serviceFeeRate, discount, discounts, onDiscountChange }: {
+    view: View;
     price: number;
     originalPrice: number;
     serviceFeeRate: number;
@@ -25,7 +33,6 @@ export function RadioQuote({ price, originalPrice, serviceFeeRate, discount, dis
     discounts: { value: number; label: string }[];
     onDiscountChange: (value: number) => void;
 }) {
-    const currency = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 0 });
     const feePercent = new Intl.NumberFormat('zh-CN', { style: 'percent', maximumFractionDigits: 4 }).format(serviceFeeRate);
     const standard = Math.floor(originalPrice);
     const final = Math.floor(price);
@@ -40,10 +47,10 @@ export function RadioQuote({ price, originalPrice, serviceFeeRate, discount, dis
                     </select>
                     <ChevronDown size={13} aria-hidden="true" />
                 </label>
-                <div className="live-radio-standard">
+                {view === 'performance' && <div className="live-radio-standard">
                     <span>整机合计<small>（含 {feePercent} 装机服务费）</small></span>
                     <strong>¥{currency.format(standard)}</strong>
-                </div>
+                </div>}
                 <div className="live-radio-savings" data-discounted={savings > 0}>
                     <span>已省</span><strong>¥{currency.format(savings)}</strong>
                 </div>
