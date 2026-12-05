@@ -20,7 +20,7 @@
 .live-radio-panel {
     min-width: 0;
     min-height: 0;
-    height: 754px;
+    height: 768px;
     padding: 0 clamp(18px, 4.1cqw, 32px);
     flex-direction: column;
     color: var(--radio-ink);
@@ -113,27 +113,25 @@
     align-items: center;
     gap: 12px;
 }
-.live-radio-fee, .live-radio-savings { display: flex; align-items: baseline; gap: 7px; white-space: nowrap; }
-.live-radio-fee { justify-self: start; align-items: center; gap: 10px; color: var(--radio-ink); }
-.live-radio-fee > span { display: grid; gap: 2px; line-height: 1.2; }
-.live-radio-fee small { color: #665c61; font-size: 11px; font-weight: 550; letter-spacing: 0; }
-.live-radio-savings { justify-self: center; color: #665c61; }
+.live-radio-standard { display: grid; justify-items: center; gap: 2px; white-space: nowrap; color: var(--radio-ink); }
+.live-radio-standard > span { font-size: 14px; line-height: 1.2; font-weight: 680; }
+.live-radio-standard small { color: #665c61; font-size: 12px; font-weight: 550; }
+.live-radio-standard strong { font: 680 26px/1 'Helvetica Neue', Arial, sans-serif; letter-spacing: -.035em; }
+.live-radio-savings { justify-self: end; display: flex; align-items: baseline; gap: 7px; white-space: nowrap; color: #665c61; }
 .live-radio-savings[data-discounted='true'] { color: var(--radio-accent); }
-.live-radio-fee > span, .live-radio-savings > span { font-size: 14px; font-weight: 680; }
-.live-radio-fee strong, .live-radio-savings strong { font-family: 'Helvetica Neue', Arial, sans-serif; line-height: 1.2; letter-spacing: -.035em; }
-.live-radio-fee strong { font-size: 27px; font-weight: 710; }
-.live-radio-savings strong { font-size: 27px; font-weight: 750; }
+.live-radio-savings > span { font-size: 14px; font-weight: 680; }
+.live-radio-savings strong { font: 750 27px/1.2 'Helvetica Neue', Arial, sans-serif; letter-spacing: -.035em; }
 .live-radio-total { display: grid; justify-items: center; gap: 1px; margin-top: 5px; white-space: nowrap; }
 .live-radio-quote-caption { display: flex; align-items: center; gap: 8px; color: #57494b; font-size: 13px; line-height: 1.25; font-weight: 700; }
 .live-radio-quote-caption::before, .live-radio-quote-caption::after { content: ''; width: 32px; height: 1px; background: var(--radio-line); }
 .live-radio-quote-value {
     color: var(--radio-ink);
-    font: 760 40px/1 'Helvetica Neue', Arial, sans-serif;
+    font: 760 44px/1 'Helvetica Neue', Arial, sans-serif;
     letter-spacing: -.055em;
     font-variant-numeric: tabular-nums;
 }
 .live-radio-quote-value > span { margin-right: 3px; color: var(--radio-accent); font-size: .6em; }
-.live-radio-quote-details label { display: inline-flex; justify-self: end; align-items: center; position: relative; gap: 7px; font-size: 12px; font-weight: 650; }
+.live-radio-quote-details label { display: inline-flex; justify-self: start; align-items: center; position: relative; gap: 7px; font-size: 12px; font-weight: 650; }
 .live-radio-quote-details select {
     appearance: none;
     padding: 4px 23px 4px 8px;
