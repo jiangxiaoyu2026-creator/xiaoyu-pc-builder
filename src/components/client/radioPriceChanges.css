@@ -1,0 +1,78 @@
+.radio-price-changes {
+    container-type: inline-size;
+    margin-top: 12px;
+    padding-top: 9px;
+    border-top: 1px solid #d9d1c9;
+    color: #302b2c;
+    font-variant-numeric: tabular-nums;
+}
+.radio-price-changes-head, .radio-price-change-row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px 12px;
+}
+.radio-price-changes-head {
+    align-items: center;
+    justify-content: space-between;
+    min-height: 25px;
+}
+.radio-price-changes-head h3 {
+    margin: 0;
+    color: #49403f;
+    font-size: 13px;
+    font-weight: 720;
+    line-height: 1.4;
+}
+.radio-price-changes-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    min-height: 28px;
+    padding: 0 2px 0 8px;
+    color: #864330;
+    font-size: 12px;
+    font-weight: 650;
+}
+.radio-price-changes-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.radio-price-changes-toggle[aria-expanded='true'] svg { transform: rotate(180deg); }
+.radio-price-changes-toggle:focus-visible, .radio-price-changes-earlier:focus-visible {
+    outline: 2px solid #a34a35;
+    outline-offset: 2px;
+}
+.radio-price-change-row {
+    flex-wrap: wrap;
+    padding-block: 4px;
+    font-size: 14px;
+    line-height: 1.35;
+}
+.radio-price-change-date, .radio-price-change-prices, .radio-price-change-delta { white-space: nowrap; }
+.radio-price-change-date { color: #6b5f5b; font-size: 12px; }
+.radio-price-change-prices { display: inline-flex; align-items: baseline; gap: 6px; }
+.radio-price-change-prices > span { color: #645851; }
+.radio-price-change-prices .radio-price-change-arrow { color: #85766a; }
+.radio-price-change-prices strong, .radio-price-change-delta { font-weight: 720; }
+.radio-price-change-delta { margin-inline-start: auto; }
+.radio-price-change-delta[data-direction='up'] { color: #995034; }
+.radio-price-change-delta[data-direction='down'] { color: #35634f; }
+.radio-price-changes-empty {
+    margin: 3px 0 0;
+    color: #685c57;
+    font-size: 13px;
+    line-height: 1.5;
+}
+.radio-price-changes-earlier {
+    max-height: 122px;
+    margin: 5px 0 0;
+    padding: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    list-style: none;
+    scrollbar-width: thin;
+}
+.radio-price-changes-earlier li { border-top: 1px solid #e6dfd7; }
+.radio-price-changes-earlier .radio-price-change-row { padding-block: 6px; }
+@container (max-width: 300px) {
+    .radio-price-change-row { column-gap: 6px; font-size: 13px; }
+    .radio-price-change-prices { gap: 3px; }
+    .radio-price-change-date { font-size: 11px; }
+}

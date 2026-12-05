@@ -3,8 +3,8 @@ export interface ProductPricePoint {
     price: number;
 }
 
-export async function fetchProductPriceHistory(productId: string, signal: AbortSignal): Promise<ProductPricePoint[]> {
-    const params = new URLSearchParams({ hardware_id: String(productId), days: '30' });
+export async function fetchProductPriceHistory(productId: string, signal: AbortSignal, days = 30): Promise<ProductPricePoint[]> {
+    const params = new URLSearchParams({ hardware_id: String(productId), days: String(days) });
     const response = await fetch(`/api/stats/product-price-history?${params}`, { signal });
     if (!response.ok) throw new Error('无法读取单品行情');
 

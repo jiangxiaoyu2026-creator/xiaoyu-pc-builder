@@ -1,0 +1,47 @@
+.radio-price-chart {
+    margin: 0;
+    min-width: 0;
+    color: #27232d;
+    font-variant-numeric: tabular-nums;
+}
+.radio-price-chart figcaption { display: flex; align-items: center; justify-content: space-between; min-height: 25px; }
+.radio-price-chart figcaption > span { font-size: 14px; line-height: 1.3; font-weight: 730; }
+.radio-price-chart figcaption small { margin-left: 5px; color: #6e6160; font-size: 11px; font-weight: 550; }
+.radio-price-chart figcaption button {
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px;
+    border: 1px solid #d4c9be; border-radius: 3px; color: #694f44; background: transparent; font-size: 12px; font-weight: 620;
+}
+.radio-price-chart figcaption button:hover { background: #ece5db; color: #803d2e; }
+.radio-price-chart .radio-history-plot { width: 100%; margin: 0; touch-action: pan-y; }
+.radio-price-chart .radio-history-plot[role='slider'] { cursor: crosshair; }
+.radio-price-chart :is(button,.radio-history-plot):focus-visible { outline: 2px solid #ad5039; outline-offset: 2px; }
+.radio-price-chart svg { display: block; }
+.radio-price-axis { fill: #726363; font: 520 11px 'Helvetica Neue', Arial, sans-serif; font-variant-numeric: tabular-nums; }
+.radio-price-rule { stroke: #d4cbc2; stroke-width: 1; stroke-dasharray: 2 4; }
+.radio-price-baseline { fill: none; stroke: #b8aba2; stroke-width: 1; }
+.radio-price-chart .radio-history-line { fill: none; stroke: #a53e29; stroke-width: 2.8; stroke-linejoin: round; stroke-linecap: round; }
+.radio-price-chart .radio-history-reveal { animation: none; transform: none; }
+.radio-price-chart .radio-history-annotation { animation: none; }
+.radio-price-chart .radio-history-annotation[data-pending='true'] { opacity: .36; }
+.radio-price-leader { fill: none; stroke: #bba99d; stroke-width: 1; }
+.radio-price-chart .radio-history-annotation circle, .radio-price-chart .radio-history-dot {
+    fill: #a6432e; stroke: #faf8f2; stroke-width: 1.6;
+}
+.radio-price-node-label {
+    fill: #6d5b53; font-size: 11px; font-weight: 650; stroke: #f8f6f0; stroke-width: 3px; paint-order: stroke;
+}
+.radio-price-node-value {
+    fill: #4a332d; font: 720 16px 'Helvetica Neue', Arial, sans-serif; font-variant-numeric: tabular-nums;
+    stroke: #f8f6f0; stroke-width: 3px; stroke-linejoin: round; paint-order: stroke;
+}
+.radio-price-tip rect, .radio-price-tip circle { fill: #a53e29; }
+.radio-price-tip circle { stroke: #fff8eb; stroke-width: 2; }
+.radio-price-tip text { fill: #fff8ed; font: 700 14px 'Helvetica Neue', Arial, sans-serif; }
+.radio-price-crosshair { fill: none; stroke: #856c61; stroke-width: 1; stroke-dasharray: 3 3; }
+.radio-price-tooltip rect { fill: #30292f; }
+.radio-price-tooltip-date { fill: #e4d7c9; font: 500 11px 'Helvetica Neue', Arial, sans-serif; font-variant-numeric: tabular-nums; }
+.radio-price-tooltip-value { fill: #fff9f0; font: 700 19px 'Helvetica Neue', Arial, sans-serif; font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+    .radio-price-chart figcaption button { display: none; }
+}

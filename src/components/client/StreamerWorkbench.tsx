@@ -867,7 +867,7 @@ function StreamerWorkbench({
                                             transition={{ duration: 0.3, delay: index * 0.03, type: "spring", stiffness: 300, damping: 25 }}
                                         >
                                             <StreamerRow index={index} entry={entry} onUpdate={onUpdate} ref={(el) => (rowInputRefs.current[index] = el)} onEnter={() => handleNextFocus(index)} onPrev={() => handlePrevFocus(index)} onPreview={setPreviewImage} onOpenPicker={isLiveMode ? openHardwarePicker : undefined}
-                                                onOpenMarket={marketItem ? (title, trigger) => setMarketSelection({ item: marketItem, title, trigger }) : undefined} />
+                                                onOpenMarket={marketItem ? (title, trigger) => setMarketSelection({ item: marketItem, title, trigger, quotedPrice: entry.customPrice ?? marketItem.price }) : undefined} />
                                         </motion.div>
                                     );
                                 })}

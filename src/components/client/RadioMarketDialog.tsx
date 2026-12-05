@@ -10,6 +10,7 @@ export interface RadioMarketSelection {
     item: HardwareItem;
     title: string;
     trigger: HTMLButtonElement;
+    quotedPrice?: number;
 }
 
 export function RadioMarketDialog({ selection, id, onClose }: {
@@ -54,7 +55,7 @@ export function RadioMarketDialog({ selection, id, onClose }: {
                         <X size={18} aria-hidden="true" />
                     </button>
                 </header>
-                <RadioProductHistory key={item.id} item={item} id={`${id}-history`} />
+                <RadioProductHistory key={item.id} item={item} quotedPrice={selection.quotedPrice} id={`${id}-history`} />
             </div>
         </dialog>, document.body
     );
