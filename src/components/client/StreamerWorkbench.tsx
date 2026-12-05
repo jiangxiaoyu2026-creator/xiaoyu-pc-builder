@@ -918,7 +918,7 @@ function StreamerWorkbench({
                                         );
                                     })}
                                 </div>
-                                {isCoastLiveStyle ? <RadioServiceTotal price={pricing.standardPrice || 0} /> : <div className={`shrink-0 pl-3 pr-6 ${isMarioLiveStyle ? 'live-mario-total-zone' : ''} ${isGundamLiveStyle ? 'live-gundam-total-zone' : ''} ${isMessiLiveStyle ? 'live-messi-total-zone' : ''} ${isRogLiveStyle ? 'live-rog-total-zone' : ''}`}>
+                                {isCoastLiveStyle ? <RadioServiceTotal price={pricing.standardPrice || 0} discount={discountRate} /> : <div className={`shrink-0 pl-3 pr-6 ${isMarioLiveStyle ? 'live-mario-total-zone' : ''} ${isGundamLiveStyle ? 'live-gundam-total-zone' : ''} ${isMessiLiveStyle ? 'live-messi-total-zone' : ''} ${isRogLiveStyle ? 'live-rog-total-zone' : ''}`}>
                                     {isRogLiveStyle && <RogLabTotalBus />}
                                     <div className="flex items-baseline justify-end gap-2 leading-none">
                                         <span className={`text-[17px] font-black ${liveStyleConfig.modelText}`}>合计</span>

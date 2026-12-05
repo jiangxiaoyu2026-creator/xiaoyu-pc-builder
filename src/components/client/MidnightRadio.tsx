@@ -18,9 +18,10 @@ export function RadioCover() {
     );
 }
 
-export function RadioServiceTotal({ price }: { price: number }) {
+export function RadioServiceTotal({ price, discount }: { price: number; discount: number }) {
+    const amount = `¥${currency.format(Math.floor(price))}`;
     return <span className="live-radio-service-total">
-        <span>整机合计</span><strong>¥{currency.format(Math.floor(price))}</strong>
+        <span>整机合计</span><strong>{price > 0 && discount < 1 ? <s>{amount}</s> : amount}</strong>
     </span>;
 }
 
