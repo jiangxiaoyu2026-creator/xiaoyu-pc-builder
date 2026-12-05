@@ -1,0 +1,71 @@
+.radio-history {
+    min-height: 108px;
+    padding: 9px 13px 8px;
+    border-inline-start: 2px solid #ab523c;
+    background: #f1ede5;
+    color: var(--radio-ink, #27232d);
+    font-variant-numeric: tabular-nums;
+}
+
+.radio-history-head,
+.radio-history-state,
+.radio-history-reading {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.radio-history-head { justify-content: space-between; flex-wrap: wrap; }
+.radio-history h4 { margin: 0; color: #493c3c; font-size: 13px; font-weight: 720; line-height: 1.35; }
+.radio-history-reading { white-space: nowrap; color: #625a5e; font-size: 11px; }
+.radio-history-reading time { font-size: 12px; }
+.radio-history-reading strong {
+    color: var(--radio-accent, #ad3d2b);
+    font: 700 20px/1 'Helvetica Neue', Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.035em;
+}
+
+.radio-history-chart {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: 8px;
+    align-items: stretch;
+    margin-top: 5px;
+}
+.radio-history-scale {
+    position: relative;
+    display: grid;
+    align-items: start;
+    color: #62595c;
+    font: 500 11px/1 'Helvetica Neue', Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+.radio-history-scale span {
+    position: relative;
+    grid-area: 1 / 1;
+    justify-self: end;
+    transform: translateY(-50%);
+    white-space: nowrap;
+}
+.radio-history-plot { height: 52px; min-width: 0; cursor: crosshair; touch-action: pan-y; }
+.radio-history-plot:focus-visible { outline: 1px solid #ad3d2b; outline-offset: 3px; }
+.radio-history-plot svg { display: block; overflow: visible; }
+.radio-history-gridline, .radio-history-line { fill: none; vector-effect: non-scaling-stroke; }
+.radio-history-gridline { stroke: #d5cbc2; stroke-width: 1; stroke-dasharray: 2 4; }
+.radio-history-line { stroke: #ad3d2b; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.radio-history-cursor { stroke: #976d58; stroke-opacity: .55; stroke-dasharray: 2 3; }
+.radio-history-dot { fill: #ad3d2b; stroke: #fbf6ed; stroke-width: 1.5; }
+.radio-history-dates {
+    grid-column: 2;
+    display: flex;
+    justify-content: space-between;
+    padding: 1px 1% 0;
+    color: #6e6365;
+    font: 500 11px/1.2 'Helvetica Neue', Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+.radio-history-dates[data-single='true'] { justify-content: center; }
+.radio-history-state { min-height: 80px; align-items: center; flex-wrap: wrap; }
+.radio-history-state p { margin: 0 0 0 auto; color: #685e61; font-size: 12px; }
+.radio-history-state button { color: #993d28; font-size: 12px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }

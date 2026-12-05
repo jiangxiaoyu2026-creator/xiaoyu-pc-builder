@@ -2,6 +2,29 @@
     min-width: 0;
 }
 
+.live-radio-model-field[data-has-market] { margin-inline-end: 52px; }
+.live-radio-market-button {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 4px);
+    transform: translateY(-50%);
+    width: 48px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: #87442f;
+    border: 1px solid #d5c8bb;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 650;
+    white-space: nowrap;
+}
+.live-radio-market-button:is(:hover, [aria-expanded='true']) { background: #f5e4d6; border-color: #b78165; }
+.live-radio-panel .live-config-rows > [data-market-expanded] { flex: 0 0 auto; }
+.live-radio-panel .live-config-rows > [data-market-expanded] > .grid { height: 39px; }
+
 .live-radio-model-field input[data-radio-readout] {
     opacity: 0;
 }

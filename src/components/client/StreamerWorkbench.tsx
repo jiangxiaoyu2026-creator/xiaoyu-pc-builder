@@ -20,6 +20,7 @@ import rogAnniversaryBadge from '../../../reference/rog-official-2026-07-21/edit
 import rogEye from '../../../reference/rog-official-2026-07-21/edition-20-landing/e4deb6948830b6e6.png';
 import rogMotherboardArmor from '../../../reference/rog-official-2026-07-21/deconstructed/motherboard-armor-cluster.png';
 import { RadioBuildControls, RadioCover, RadioPanelHeader, RadioQuote, RadioServiceTotal } from './MidnightRadio';
+import { RadioProductHistory } from './RadioProductHistory';
 import './sunsetCoast.css';
 import { RogLabBoardStack, RogLabCircuitLayer, RogLabTotalBus } from './RogLabVisuals';
 // --------------------
@@ -40,6 +41,7 @@ const STREAMER_BUILD_CATEGORY_ORDER: Category[] = [
     'accessory',
 ];
 const STREAMER_BUILD_CATEGORY_INDEX = new Map(STREAMER_BUILD_CATEGORY_ORDER.map((category, index) => [category, index]));
+const RADIO_MARKET_CATEGORIES = new Set<Category>(['cpu', 'ram', 'disk', 'gpu']);
 
 function orderStreamerBuildEntries(entries: BuildEntry[]) {
     return entries
@@ -210,6 +212,7 @@ function StreamerWorkbench({
 
 }) {
     const [radioTab, setRadioTab] = useState<'build' | 'performance'>('build');
+    const [marketRowId, setMarketRowId] = useState<string | null>(null);
     const radioId = React.useId();
     const [activeTab, setActiveTab] = useState<'builder' | 'recycle' | 'leaderboard'>('builder');
     const [pricingStrategy, setPricingStrategy] = useState<import('../../types/adminTypes').PricingStrategy | null>(null);
@@ -850,19 +853,28 @@ function StreamerWorkbench({
 
                         <div className={`live-config-rows divide-y-[1.5px] ${isLiveMode ? liveStyleConfig.divider : theme.divider} transition-colors duration-300 ${isLiveMode ? 'flex shrink-0 flex-col' : ''} ${isGundamLiveStyle ? 'live-gundam-config-rows' : ''} ${isMessiLiveStyle ? 'live-messi-config-rows' : ''} ${isRogLiveStyle ? 'live-rog-config-rows' : ''}`}>
                             <AnimatePresence mode="popLayout">
-                                {visibleBuildList.map((entry, index) => (
-                                    <motion.div
-                                        key={entry.id}
-                                        className={isLiveMode ? 'h-[47px] shrink-0' : ''}
-                                        layout
-                                        initial={{ opacity: 0, y: 20 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        exit={{ opacity: 0, x: -20 }}
-                                        transition={{ duration: 0.3, delay: index * 0.03, type: "spring", stiffness: 300, damping: 25 }}
-                                    >
-                                        <StreamerRow index={index} entry={entry} onUpdate={onUpdate} ref={(el) => (rowInputRefs.current[index] = el)} onEnter={() => handleNextFocus(index)} onPrev={() => handlePrevFocus(index)} onPreview={setPreviewImage} onOpenPicker={isLiveMode ? openHardwarePicker : undefined} />
-                                    </motion.div>
-                                ))}
+                                {visibleBuildList.map((entry, index) => {
+                                    const marketItem = isCoastLiveStyle && radioTab === 'build' && !entry.customName && entry.item?.id
+                                        && RADIO_MARKET_CATEGORIES.has(entry.item.category) ? entry.item : null;
+                                    const expanded = Boolean(marketItem && marketRowId === entry.id);
+                                    const panelId = `${radioId}-market-${entry.id}`;
+                                    return (
+                                        <motion.div
+                                            key={entry.id}
+                                            data-market-expanded={expanded || undefined}
+                                            className={isLiveMode ? 'h-[47px] shrink-0' : ''}
+                                            layout
+                                            initial={{ opacity: 0, y: 20 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={{ opacity: 0, x: -20 }}
+                                            transition={{ duration: 0.3, delay: index * 0.03, type: "spring", stiffness: 300, damping: 25 }}
+                                        >
+                                            <StreamerRow index={index} entry={entry} onUpdate={onUpdate} ref={(el) => (rowInputRefs.current[index] = el)} onEnter={() => handleNextFocus(index)} onPrev={() => handlePrevFocus(index)} onPreview={setPreviewImage} onOpenPicker={isLiveMode ? openHardwarePicker : undefined}
+                                                marketHistory={marketItem ? { panelId, expanded, toggle: () => setMarketRowId(expanded ? null : entry.id) } : undefined} />
+                                            {expanded && marketItem && <RadioProductHistory key={marketItem.id} id={panelId} item={marketItem} />}
+                                        </motion.div>
+                                    );
+                                })}
                             </AnimatePresence>
                         </div>
                         {isLiveMode && (
