@@ -4,6 +4,8 @@ import { Activity, Zap, Gamepad2, RefreshCw, ChevronDown } from 'lucide-react';
 import { BuildEntry, HardwareItem } from '../../types/clientTypes';
 import { ThemeContext } from './StreamerThemeContext';
 import './midnightPerformance.css';
+import { RadioGamePerformance, radioGameEstimates, type RadioGame } from './RadioGamePerformance';
+import { matchRadioHardware } from './matchRadioHardware';
 import { Resolution } from '../../data/gameFpsData';
 import rogCrosshairBoard from '../../../reference/rog-official-2026-07-21/edition-20-landing/56febf6a1bcaaaa0.png';
 import { RogLabCircuitLayer, RogLabScanFrame } from './RogLabVisuals';
@@ -59,6 +61,10 @@ const GAME_OFFICIAL_IMAGE_PATHS: Record<string, string> = {
     '火箭联盟': '/data/howmanyfps/2026-06-26/official-images/15-rocket-league-steam_library_hero.jpg',
     '绝地求生': '/data/howmanyfps/2026-06-26/official-images/17-playerunknowns-battlegrounds-steam_library_hero.jpg',
 };
+
+// The portrait storefront fallback is too small for the wide performance panel.
+const RADIO_GAME_KEY_ART = Object.fromEntries(Object.entries(GAME_OFFICIAL_IMAGE_PATHS)
+    .filter(([, path]) => !path.includes('fallback-cover')));
 
 const GAME_COVER_NAMES = new Set([
     '黑神话：悟空',
@@ -153,7 +159,7 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
         errors: string[];
         warnings: string[];
     } | null>(null);
-    const [fpsData, setFpsData] = useState<{ name: string; fps: number; lowFps?: number }[]>([]);
+    const [fpsData, setFpsData] = useState<(RadioGame & { fps: number; lowFps?: number })[]>([]);
     const [sidebarResolution, setSidebarResolution] = useState<number>(1080);
     const [resolutionFxKey, setResolutionFxKey] = useState(0);
     const [discountFxKey, setDiscountFxKey] = useState(0);
@@ -200,14 +206,16 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
     const cpuItemId = cpuItem?.id || '';
     const gpuItemId = gpuItem?.id || '';
 
+    const lookupResolution: Resolution = !isCoastLiveStyle && sidebarResolution === 2160 ? '4K'
+        : !isCoastLiveStyle && sidebarResolution === 1440 ? '1440p' : '1080p';
+
     // Simulator: FPS estimation using lazy loaded gamesFpsData
     useEffect(() => {
         let current = true;
         setLoadingFps(true);
-        const resMap: Record<number, Resolution> = { 1080: '1080p', 1440: '1440p', 2160: '4K' };
-        const resKey = resMap[sidebarResolution] || '1080p';
+        const resKey = lookupResolution;
 
-        import('../../data/gameFpsData').then(({ gamesFpsData, gamesList }) => {
+        import('../../data/gameFpsData').then(({ gamesFpsData, gamesList, cpuList, gpuList }) => {
             if (!current) return;
             if (!cpuItem && !gpuItem) {
                 setFpsData(gamesList.map((name: string) => ({ name, fps: 0 })));
@@ -217,6 +225,7 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
             // Match CPU/GPU model names to keys in gamesFpsData
             const findKey = (item: HardwareItem | null | undefined, type: 'cpu' | 'gpu') => {
                 if (!item) return null;
+                if (isCoastLiveStyle) return matchRadioHardware(item, type, type === 'cpu' ? cpuList : gpuList);
                 const rawModel = item.model.toUpperCase();
                 const modelStr = `${item.brand} ${item.model}`.toUpperCase().replace(/[^A-Z0-9]/g, '');
                 const modelOnly = rawModel.replace(/[^A-Z0-9]/g, '');
@@ -279,9 +288,10 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
             const cpuKey = findKey(cpuItem, 'cpu');
             const gpuKey = findKey(gpuItem, 'gpu');
 
-            const results: { name: string; fps: number; lowFps?: number }[] = [];
+            const results: (RadioGame & { fps: number; lowFps?: number })[] = [];
             const preferredGames = [
-                "黑神话：悟空", "赛博朋克 2077", "绝地求生", "无畏契约", "反恐精英 2",
+                ...(isCoastLiveStyle ? ["赛博朋克 2077", "黑神话：悟空"] : ["黑神话：悟空", "赛博朋克 2077"]),
+                "绝地求生", "无畏契约", "反恐精英 2",
                 "英雄联盟", "Apex 英雄", "荒野大镖客：救赎 2", "三角洲行动", "刀塔 2",
                 "侠盗猎车手 5", "艾尔登法环", "守望先锋 2", "使命召唤：战区 2.0", "我的世界",
                 "魔兽世界", "逃离塔科夫", "彩虹六号：围攻", "堡垒之夜", "命运 2",
@@ -291,6 +301,11 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
             for (const gameName of preferredGames) {
                 const gd = gamesFpsData[gameName];
                 if (!gd) continue;
+                if (isCoastLiveStyle) {
+                    const estimates = radioGameEstimates(gd, cpuKey, gpuKey);
+                    results.push({ name: gameName, estimates, fps: estimates[resKey]?.fps ?? 0, lowFps: estimates[resKey]?.lowFps });
+                    continue;
+                }
                 const cData = cpuKey ? gd.cpu[cpuKey]?.[resKey] : null;
                 const gData = gpuKey ? gd.gpu[gpuKey]?.[resKey] : null;
                 if (cData && gData) {
@@ -313,7 +328,7 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
             }
         });
         return () => { current = false; };
-    }, [cpuItemId, gpuItemId, sidebarResolution]);
+    }, [cpuItemId, gpuItemId, cpuItem?.model, gpuItem?.model, cpuItem?.brand, gpuItem?.brand, lookupResolution, isCoastLiveStyle]);
 
     const displayFpsData = isLiveMode ? fpsData.slice(0, 10) : fpsData.slice(0, 12);
 
@@ -347,74 +362,9 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
     const activeProductImage = productImages[productImageIndex];
 
     if (isCoastLiveStyle) {
-        const score = simResult?.totalLuScore;
-        const watts = simResult?.totalPowerDraw;
-        const power = simResult?.recommendedPower;
-        const maxFps = Math.max(100, Math.ceil(Math.max(0, ...displayFpsData.map(item => item.fps)) / 100) * 100);
-        const models = [cpuItem?.model, gpuItem?.model].filter(Boolean);
-        const hasEstimates = displayFpsData.some(item => item.fps > 0);
-        return (
-            <section className="radio-performance" aria-label="游戏性能">
-                <dl className="radio-stats">
-                    <div>
-                        <dt>预估鲁大师跑分</dt>
-                        <dd>{score && score > 0 ? <>{Math.round(score / 1000) / 10}<small>万</small></> : '—'}</dd>
-                    </div>
-                    <div>
-                        <dt>整机预估功耗</dt>
-                        <dd>{watts && watts > 0 ? <>{Math.round(watts)}<small>W</small></> : '—'}</dd>
-                    </div>
-                    <div>
-                        <dt>建议电源额定功率</dt>
-                        <dd>{power && power > 0 ? <>{Math.round(power)}<small>W</small></> : '—'}</dd>
-                    </div>
-                </dl>
-
-                <div className="radio-fps-heading">
-                    <div>
-                        <h3>帧率预估</h3>
-                        {models.length > 0 && <p>{models.join(' / ')}</p>}
-                    </div>
-                    <div className="radio-resolution" role="group" aria-label="帧率预估分辨率">
-                        {[1080, 1440, 2160].map(res => (
-                            <button key={res} type="button" aria-pressed={res === sidebarResolution}
-                                onClick={() => changeSidebarResolution(res)}>
-                                {res === 1080 ? '1K' : res === 1440 ? '2K' : '4K'}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-                {models.length === 0 || loadingFps || !hasEstimates ? (
-                    <p className="radio-fps-state" role="status">
-                        {models.length === 0 ? '选入处理器或显卡，即可查看游戏帧率。' : loadingFps ? '正在计算帧率…' : '当前配置暂无帧率数据。'}
-                    </p>
-                ) : (
-                    <div className="radio-fps-list">
-                        <table className="radio-fps-table">
-                            <caption className="sr-only">预估游戏帧率，单位为 FPS</caption>
-                            <thead><tr>
-                                <th scope="col">游戏</th>
-                                <th scope="col" className="radio-fps-scale">0 <span>{maxFps} FPS</span></th>
-                                <th scope="col">平均 FPS</th>
-                                <th scope="col">1% LOW</th>
-                            </tr></thead>
-                            <tbody>{displayFpsData.map(item => (
-                                <tr className="radio-fps-row" key={item.name}>
-                                    <th scope="row"><span className="radio-fps-name"><GameFpsIcon name={item.name} className="radio-game-icon" />{item.name}</span></th>
-                                    <td className="radio-fps-meter-cell">
-                                        <div className="radio-fps-meter" aria-hidden="true">
-                                            <span style={{width: `${item.fps / maxFps * 100}%`}} />
-                                        </div>
-                                    </td>
-                                    <td className="radio-fps-average">{item.fps || '—'}</td>
-                                    <td>{item.lowFps || '—'}</td>
-                                </tr>
-                            ))}</tbody>
-                        </table>
-                    </div>
-                )}
-            </section>
-        );
+        const models = [cpuItem?.model, gpuItem?.model].filter((model): model is string => Boolean(model));
+        return <RadioGamePerformance games={displayFpsData} loading={loadingFps} models={models}
+            height={sidebarResolution} setHeight={changeSidebarResolution} simulation={simResult} keyArt={RADIO_GAME_KEY_ART} GameIcon={GameFpsIcon} />;
     }
 
     // Format current time
