@@ -1,0 +1,35 @@
+.live-radio-model-field {
+    min-width: 0;
+}
+
+.live-radio-model-field input[data-radio-readout] {
+    opacity: 0;
+}
+
+.live-radio-model-readout {
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--radio-ink, #27232d);
+    font-size: 16px;
+    font-weight: 650;
+    line-height: 1.35;
+    pointer-events: none;
+}
+
+.live-radio-model-readout .live-radio-brand {
+    color: #9a4029;
+    font-weight: 720;
+}
+
+.live-radio-panel .group:is(:hover, :focus-within) .live-radio-model-readout {
+    inset-inline-end: 3.5rem;
+}
+
+@container radio-workbench (max-width: 520px) {
+    .live-radio-model-readout { font-size: 14px; }
+}

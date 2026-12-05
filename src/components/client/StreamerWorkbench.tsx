@@ -19,7 +19,7 @@ import { areMemoryIncompatible, areSocketIncompatible, getBuildItem } from '../.
 import rogAnniversaryBadge from '../../../reference/rog-official-2026-07-21/edition-20-landing/940ed1ebac046154.svg';
 import rogEye from '../../../reference/rog-official-2026-07-21/edition-20-landing/e4deb6948830b6e6.png';
 import rogMotherboardArmor from '../../../reference/rog-official-2026-07-21/deconstructed/motherboard-armor-cluster.png';
-import { RadioBuildControls, RadioCover, RadioPanelHeader } from './MidnightRadio';
+import { RadioBuildControls, RadioCover, RadioPanelHeader, RadioQuote } from './MidnightRadio';
 import './sunsetCoast.css';
 import { RogLabBoardStack, RogLabCircuitLayer, RogLabTotalBus } from './RogLabVisuals';
 // --------------------
@@ -681,10 +681,7 @@ function StreamerWorkbench({
                     </div>
                 </div>
 
-                {isCoastLiveStyle && (
-                    <RadioCover price={pricing.finalPrice || 0} originalPrice={pricing.standardPrice || 0}
-                        discount={discountRate} discounts={strategies} onDiscountChange={setDiscountRate} />
-                )}
+                {isCoastLiveStyle && <RadioCover />}
                 {/* === Layout Container === */}
                 <div className={`flex flex-col md:flex-row flex-1 min-h-0 ${isCoastLiveStyle ? 'live-radio-body' : ''} ${isLiveMode ? liveStyleConfig.wrapperBg : ''} ${isMarioLiveStyle ? 'live-mario-open-layout' : ''} ${isGundamLiveStyle ? 'live-gundam-open-layout' : ''} ${isMessiLiveStyle ? 'live-messi-open-layout' : ''} ${isRogLiveStyle ? 'live-rog-open-layout' : ''}`}>
                     {/* === Sidebar Navigation === */}
@@ -1094,6 +1091,8 @@ function StreamerWorkbench({
                             {performanceSidebar}
                         </div>
                     ) : performanceSidebar}
+                    {isCoastLiveStyle && <RadioQuote price={pricing.finalPrice || 0} originalPrice={pricing.standardPrice || 0}
+                        discount={discountRate} discounts={strategies} onDiscountChange={setDiscountRate} />}
                     </div>
                 </>
                 ) : activeTab === 'leaderboard' ? (

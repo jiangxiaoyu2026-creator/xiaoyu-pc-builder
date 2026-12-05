@@ -7,6 +7,7 @@ import { storage } from '../../services/storage';
 import { getIconByCategory } from './Shared';
 import { ThemeContext } from './StreamerThemeContext';
 import { RogLabRowTrace } from './RogLabVisuals';
+import './midnightRows.css';
 
 export interface StreamerRowHandle {
     simulateType: (text: string) => void;
@@ -156,6 +157,22 @@ const ROG_CATEGORY_CODES: Record<string, string> = {
     accessory: 'SLASH',
 };
 
+// Some catalog imports include the manufacturer's name in the model itself.
+function radioModelName(item: HardwareItem) {
+    const brand = item.brand?.trim();
+    const model = item.model.trim();
+    if (!brand) return model;
+
+    const literalBrand = brand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+    const boundary = /[a-z]$/i.test(brand) ? '(?![a-z])' : '';
+    return model.replace(new RegExp(`^${literalBrand}${boundary}[\\s:：_–—-]*`, 'i'), '');
+}
+
+function rowItemName(item: HardwareItem, radio: boolean) {
+    if (!radio) return `${item.brand} ${item.model}`;
+    return [item.brand?.trim(), radioModelName(item)].filter(Boolean).join(' ');
+}
+
 export const StreamerRow = React.forwardRef<StreamerRowHandle, { entry: BuildEntry, index: number, onUpdate: (id: string, d: Partial<BuildEntry>) => void, onEnter: () => void, onPrev: () => void, onPreview: (img: string) => void, onOpenPicker?: (entry: BuildEntry, anchorElement: HTMLElement) => void }>(({ entry, index, onUpdate, onEnter, onPrev, onPreview, onOpenPicker }, ref) => {
     const { theme, isLiveMode, liveStyle, liveStyleConfig } = React.useContext(ThemeContext);
     const isMarioLiveStyle = liveStyle === 'pixel';
@@ -164,7 +181,9 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, { entry: BuildEnt
     const isRogLiveStyle = liveStyle === 'pink';
     const isPixelLiveStyle = liveStyle.startsWith('pixel') && liveStyle !== 'pixel';
     const isSoftLightLiveStyle = liveStyleConfig.surface === 'light' && liveStyleConfig.frameTreatment === 'soft';
-    const [query, setQuery] = useState(entry.customName || entry.item?.model || '');
+    const isRadio = isLiveMode && liveStyle === 'sunsetCoast';
+    const selectedName = entry.item ? rowItemName(entry.item, isRadio) : entry.customName || '';
+    const [query, setQuery] = useState(selectedName);
     const [isModelInputFocused, setIsModelInputFocused] = useState(false);
     const [showSuggestions, setShowSuggestions] = useState(false);
     const [highlightIndex, setHighlightIndex] = useState(0);
@@ -240,14 +259,12 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, { entry: BuildEnt
     }, [query, entry.category, hardwareList]);
 
     useEffect(() => {
-        if (entry.item) setQuery(`${entry.item.brand} ${entry.item.model}`);
-        else if (entry.customName) setQuery(entry.customName);
-        else setQuery('');
-    }, [entry.item, entry.customName]);
+        setQuery(selectedName);
+    }, [entry.item, entry.customName, selectedName]);
 
     const selectItem = (item: HardwareItem) => {
         onUpdate(entry.id, { item, customPrice: undefined, customName: undefined });
-        setQuery(`${item.brand} ${item.model}`);
+        setQuery(rowItemName(item, isRadio));
         setShowSuggestions(false);
         // Stay on current row — don't call onEnter()
     };
@@ -419,6 +436,8 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, { entry: BuildEnt
     };
 
     const displayPrice = entry.customPrice ?? entry.item?.price ?? 0;
+    const radioBrand = isRadio && entry.item && !entry.customName && !isModelInputFocused && query === selectedName
+        ? entry.item.brand?.trim() : '';
     const hasRowContent = Boolean(entry.item || entry.customName || entry.customPrice || entry.quantity > 1);
 
     const CATEGORY_STYLES: Record<string, { bg: string, text: string }> = {
@@ -479,8 +498,14 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, { entry: BuildEnt
                 </span>
             </div>
 
-            <div className={`relative ${isMarioLiveStyle ? 'live-mario-model-field' : ''} ${isGundamLiveStyle ? 'live-gundam-model-field' : ''} ${isRogLiveStyle ? 'live-rog-model-chamber' : ''}`}>
-                <input ref={inputRef} type="text" className={`w-full bg-transparent border-none p-0 ${isLiveMode ? liveStyleConfig.modelText + (isMarioLiveStyle ? ' text-[15px]' : ' text-[20px]') : 'text-slate-800 dark:text-slate-200 text-[15px]'} font-semibold tracking-wide ${isLiveMode ? 'placeholder-white/20' : 'placeholder-slate-300 dark:placeholder-slate-600'} focus:ring-0 focus:outline-none ${isLiveMode ? (hasRowContent ? 'pr-16' : 'pr-8') : (entry.item ? 'pr-14' : '')} ${isMarioLiveStyle ? `live-mario-model-input ${entry.item && !isModelInputFocused ? 'is-visualized' : ''}` : ''}`} placeholder={isLiveMode ? `${CATEGORY_MAP[entry.category]}...` : (entry.category === 'accessory' ? "输入配件名称..." : `输入/搜索 ${CATEGORY_MAP[entry.category]}...`)} value={query} onChange={e => { handleCustomInput(e.target.value); setShowSuggestions(true); setHighlightIndex(0); }} onFocus={() => { setIsModelInputFocused(true); setShowSuggestions(true); loadCategoryProducts(); }} onBlur={() => { setIsModelInputFocused(false); setTimeout(() => setShowSuggestions(false), 200); }} onKeyDown={handleKeyDown} />
+            <div className={`relative ${isRadio ? 'live-radio-model-field' : ''} ${isMarioLiveStyle ? 'live-mario-model-field' : ''} ${isGundamLiveStyle ? 'live-gundam-model-field' : ''} ${isRogLiveStyle ? 'live-rog-model-chamber' : ''}`}>
+                <input ref={inputRef} type="text" data-radio-readout={radioBrand ? true : undefined} className={`w-full bg-transparent border-none p-0 ${isLiveMode ? liveStyleConfig.modelText + (isMarioLiveStyle ? ' text-[15px]' : ' text-[20px]') : 'text-slate-800 dark:text-slate-200 text-[15px]'} font-semibold tracking-wide ${isLiveMode ? 'placeholder-white/20' : 'placeholder-slate-300 dark:placeholder-slate-600'} focus:ring-0 focus:outline-none ${isLiveMode ? (hasRowContent ? 'pr-16' : 'pr-8') : (entry.item ? 'pr-14' : '')} ${isMarioLiveStyle ? `live-mario-model-input ${entry.item && !isModelInputFocused ? 'is-visualized' : ''}` : ''}`} placeholder={isLiveMode ? `${CATEGORY_MAP[entry.category]}...` : (entry.category === 'accessory' ? "输入配件名称..." : `输入/搜索 ${CATEGORY_MAP[entry.category]}...`)} value={query} onChange={e => { handleCustomInput(e.target.value); setShowSuggestions(true); setHighlightIndex(0); }} onFocus={() => { setIsModelInputFocused(true); setShowSuggestions(true); loadCategoryProducts(); }} onBlur={() => { setIsModelInputFocused(false); setTimeout(() => setShowSuggestions(false), 200); }} onKeyDown={handleKeyDown} />
+                {radioBrand && entry.item && (
+                    <div className="live-radio-model-readout" aria-hidden="true">
+                        <span className="live-radio-brand">{radioBrand}</span>{' '}
+                        <span className="live-radio-model-name">{radioModelName(entry.item)}</span>
+                    </div>
+                )}
                 {isMarioLiveStyle && entry.item && !isModelInputFocused && (
                     <div className={`live-mario-model-display ${hasRowContent ? 'has-actions' : ''}`} aria-hidden="true">
                         <span className="live-mario-model-brand">{entry.item.brand}</span>
@@ -519,7 +544,7 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, { entry: BuildEnt
                         {!isLoading && suggestions.map((item, idx) => (
                             <div key={item.id} className={`px-4 ${isLiveMode ? 'py-2.5 text-[15px]' : 'py-2 text-sm'} flex justify-between cursor-pointer ${idx === highlightIndex ? (isLiveMode ? (isPixelLiveStyle ? `${liveStyleConfig.glowBg} text-gray-950` : isSoftLightLiveStyle ? `${liveStyleConfig.glowBg} text-white` : 'bg-gray-800 text-white') : `${theme.bgLight} ${theme.primary} transition-colors`) : (isLiveMode ? (isPixelLiveStyle ? `${liveStyleConfig.modelText} hover:brightness-110` : isSoftLightLiveStyle ? `${liveStyleConfig.modelText} hover:bg-black/[0.04]` : 'text-gray-300 hover:bg-gray-800') : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50')}`} onMouseDown={() => selectItem(item)}>
                                 <span className="flex items-center">
-                                    {item.brand} {item.model}
+                                    {rowItemName(item, isRadio)}
                                     {item.isRecommended && <span className={`ml-1.5 ${isLiveMode ? 'bg-orange-500/20 text-orange-400 border-orange-500/30' : 'bg-orange-50 dark:bg-orange-500/20 text-orange-500 dark:text-orange-400 border-orange-100 dark:border-orange-500/30'} text-[9px] px-1 py-0.5 rounded-md font-bold border shrink-0 scale-90 origin-left flex items-center gap-0.5`}><Sparkles size={10} /> 推荐</span>}
                                     {item.isDiscount && <span className={`ml-1.5 ${isLiveMode ? 'bg-rose-500/20 text-rose-400 border-rose-500/30' : 'bg-rose-50 dark:bg-rose-500/20 text-rose-500 dark:text-rose-400 border-rose-100 dark:border-rose-500/30'} text-[9px] px-1 py-0.5 rounded-md font-bold border shrink-0 scale-90 origin-left`}>特惠</span>}
                                 </span>

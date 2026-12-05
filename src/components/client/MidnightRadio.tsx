@@ -1,59 +1,52 @@
-import { useLayoutEffect, useRef } from 'react';
 import { ArrowUpRight, Check, ChevronDown } from 'lucide-react';
 
 type View = 'build' | 'performance';
 
-export function RadioCover({ price, originalPrice, discount, discounts, onDiscountChange }: {
+export function RadioCover() {
+    return (
+        <header className="live-radio-cover">
+            <div className="live-radio-cover-top">
+                <div className="live-radio-signature"><b>GTA6</b><span>午夜电台</span></div>
+                <h2 aria-label="Midnight FM">MIDNIGHT <em>FM</em></h2>
+                <div className="live-radio-dial" aria-hidden="true">
+                    <div className="live-radio-ticks"><i /></div>
+                    <div className="live-radio-scale"><span>88</span><span>92</span><span>96</span><span>100</span><span>104</span><span>108 MHz</span></div>
+                </div>
+            </div>
+        </header>
+    );
+}
+
+export function RadioQuote({ price, originalPrice, discount, discounts, onDiscountChange }: {
     price: number;
     originalPrice: number;
     discount: number;
     discounts: { value: number; label: string }[];
     onDiscountChange: (value: number) => void;
 }) {
-    const headline = useRef<HTMLSpanElement>(null);
-    useLayoutEffect(() => {
-        const word = headline.current;
-        const title = word?.parentElement;
-        if (!word || !title) return;
-        // Match the printed wordmark width with the condensed fonts available on each OS.
-        const fit = () => {
-            if (word.offsetWidth && title.clientWidth)
-                word.style.setProperty('--radio-word-scale', String(title.clientWidth * .84 / word.offsetWidth));
-        };
-        fit();
-        const observer = new ResizeObserver(fit);
-        observer.observe(title);
-        observer.observe(word);
-        return () => observer.disconnect();
-    }, []);
     const currency = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 0 });
     const standard = Math.floor(originalPrice);
     const final = Math.floor(price);
     return (
-        <header className="live-radio-cover">
-            <div className="live-radio-cover-top">
-                <div className="live-radio-signature"><b>GTA6</b><span>午夜电台</span></div>
-                <h2 aria-label="Midnight FM"><span ref={headline}>MIDNIGHT</span><em>FM</em></h2>
-                <div className="live-radio-dial" aria-hidden="true">
-                    <div className="live-radio-ticks"><i /></div>
-                    <div className="live-radio-scale"><span>88</span><span>92</span><span>96</span><span>100</span><span>104</span><span>108 MHz</span></div>
-                </div>
+        <footer className="live-radio-quote" aria-label="配置报价结算">
+            <div className="live-radio-quote-details">
+                <label><span>优惠方案</span>
+                    <select aria-label="优惠方案" value={discount} onChange={event => onDiscountChange(Number(event.target.value))}>
+                        {discounts.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                        {!discounts.some(option => option.value === discount) && <option value={discount}>{discount === 1 ? '标准报价' : `${Number((discount * 10).toFixed(2))} 折`}</option>}
+                    </select>
+                    <ChevronDown size={13} aria-hidden="true" />
+                </label>
+                {discount < 1 && standard > final && <div className="live-radio-discount-note">
+                    <span>原价 <s>¥{currency.format(standard)}</s></span>
+                    <span>已省 ¥{currency.format(standard - final)}</span>
+                </div>}
             </div>
-            <div className="live-radio-quote">
-                <div className="live-radio-quote-caption"><span />整机报价</div>
-                <div className="live-radio-quote-value"><span>¥</span>{currency.format(final)}</div>
-                <div className="live-radio-quote-details">
-                    <label>
-                        <select aria-label="报价方案" value={discount} onChange={event => onDiscountChange(Number(event.target.value))}>
-                            {discounts.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-                            {!discounts.some(option => option.value === discount) && <option value={discount}>{discount === 1 ? '标准报价' : `${Number((discount * 10).toFixed(2))} 折`}</option>}
-                        </select>
-                        <ChevronDown size={13} aria-hidden="true" />
-                    </label>
-                    {discount < 1 && standard > final && <span>原价 <s>¥{currency.format(standard)}</s></span>}
-                </div>
+            <div className="live-radio-total">
+                <span className="live-radio-quote-caption">合计</span>
+                <strong className="live-radio-quote-value"><span>¥</span>{currency.format(final)}</strong>
             </div>
-        </header>
+        </footer>
     );
 }
 
