@@ -19,6 +19,7 @@ import { areMemoryIncompatible, areSocketIncompatible, getBuildItem } from '../.
 import rogAnniversaryBadge from '../../../reference/rog-official-2026-07-21/edition-20-landing/940ed1ebac046154.svg';
 import rogEye from '../../../reference/rog-official-2026-07-21/edition-20-landing/e4deb6948830b6e6.png';
 import rogMotherboardArmor from '../../../reference/rog-official-2026-07-21/deconstructed/motherboard-armor-cluster.png';
+import './sunsetCoast.css';
 import { RogLabBoardStack, RogLabCircuitLayer, RogLabTotalBus } from './RogLabVisuals';
 // --------------------
 
@@ -71,6 +72,7 @@ const LIVE_STYLE_SWATCHES: Record<LiveStyleKey, string> = {
     pink: 'linear-gradient(135deg, #071112 0 44%, #bfe9ee 45% 58%, #d9b872 59% 79%, #d91d3f 80%)',
     orange: 'linear-gradient(135deg, #fffaf0 0 45%, #f59e0b 46% 72%, #7c2d12 73%)',
     violet: 'linear-gradient(135deg, #ffffff, #7c3aed, #d946ef)',
+    sunsetCoast: 'linear-gradient(150deg, #452938 0 32%, #e87867 33% 49%, #f5d7a7 50% 70%, #176762 71%)',
     redline: 'linear-gradient(135deg, #fcfcfb 0 45%, #1f2937 46% 70%, #b4232c 71%)',
 };
 
@@ -83,6 +85,7 @@ const VISIBLE_LIVE_STYLES: LiveStyleKey[] = [
     'pink',
     'orange',
     'violet',
+    'sunsetCoast',
 ];
 
 const LIVE_FRAME_MOTION_CLASSES = {
@@ -487,6 +490,7 @@ function StreamerWorkbench({
     const isGundamLiveStyle = liveStyle === 'gundam';
     const isMessiLiveStyle = isLiveMode && liveStyle === 'pure';
     const isRogLiveStyle = liveStyle === 'pink';
+    const isCoastLiveStyle = isLiveMode && liveStyle === 'sunsetCoast';
     const serviceItems = [
         { id: 'assembly', label: '组装', positive: true },
         { id: 'cabling', label: '走线', positive: true },
@@ -671,6 +675,16 @@ function StreamerWorkbench({
                     </div>
                 </div>
 
+                {isCoastLiveStyle && (
+                    <header className="live-coast-masthead">
+                        <div className="live-coast-panorama" aria-hidden="true" />
+                        <div className="live-coast-title">
+                            <span className="live-coast-imprint"><b>DIYXX</b><span>直播配单</span></span>
+                            <h2>GTA6</h2>
+                            <span className="live-coast-subtitle">落日海岸</span>
+                        </div>
+                    </header>
+                )}
                 {/* === Layout Container === */}
                 <div className={`flex flex-col md:flex-row flex-1 min-h-0 ${isLiveMode ? liveStyleConfig.wrapperBg : ''} ${isMarioLiveStyle ? 'live-mario-open-layout' : ''} ${isGundamLiveStyle ? 'live-gundam-open-layout' : ''} ${isMessiLiveStyle ? 'live-messi-open-layout' : ''} ${isRogLiveStyle ? 'live-rog-open-layout' : ''}`}>
                     {/* === Sidebar Navigation === */}
@@ -730,7 +744,7 @@ function StreamerWorkbench({
                                 <span className="live-rog-table-connector live-rog-table-connector--side" aria-hidden="true" />
                             </>
                         )}
-                        {isLiveMode && liveStyleConfig.frameMotion === 'none' && !isRogLiveStyle && !isMessiLiveStyle && (
+                        {isLiveMode && liveStyleConfig.frameMotion === 'none' && !isRogLiveStyle && !isMessiLiveStyle && !isCoastLiveStyle && (
                             <>
                                 <div className={`pointer-events-none absolute inset-0 z-10 ${livePanelRadius} border ${isPixelLiveStyle ? 'border-black' : isSoftFrame ? liveStyleConfig.stampBorder : 'border-black/40'}`}></div>
                                 <div className={`pointer-events-none absolute inset-[4px] z-10 ${livePanelInsetRadius} border ${liveStyleConfig.stampBorder} opacity-80`}></div>
@@ -747,11 +761,11 @@ function StreamerWorkbench({
                             </>
                         )}
                         {isLiveMode && (
-                            <div className={`px-4 py-2 ${liveStyleConfig.headerBg} border-b ${liveStyleConfig.border} ${isMarioLiveStyle ? 'live-mario-config-header' : ''} ${isGundamLiveStyle ? 'live-gundam-config-header' : ''} ${isMessiLiveStyle ? 'live-messi-config-header' : ''} ${isRogLiveStyle ? 'live-rog-config-header' : ''}`}>
+                            <div className={`px-4 py-2 ${liveStyleConfig.headerBg} border-b ${liveStyleConfig.border} ${isMarioLiveStyle ? 'live-mario-config-header' : ''} ${isGundamLiveStyle ? 'live-gundam-config-header' : ''} ${isMessiLiveStyle ? 'live-messi-config-header' : ''} ${isRogLiveStyle ? 'live-rog-config-header' : ''} ${isCoastLiveStyle ? 'live-coast-controls' : ''}`}>
                                 <div className="flex items-center justify-start gap-5">
                                     <div className="flex flex-wrap items-center gap-3 min-w-0 shrink-0">
                                         <div className={`text-3xl font-black tracking-tight ${isMarioLiveStyle ? 'live-mario-brand' : liveStyleConfig.modelText} ${isGundamLiveStyle ? 'live-gundam-brand' : ''} ${isMessiLiveStyle ? 'live-messi-brand' : ''} ${isRogLiveStyle ? 'live-rog-brand' : ''}`}>
-                                            {isMarioLiveStyle ? <span aria-label="DIYXX">DIYXX</span> : isGundamLiveStyle ? <span>DIYXX</span> : isMessiLiveStyle ? <span>DIYXX</span> : isRogLiveStyle ? <><span className="live-rog-diyxx">DIYXX</span><span className="live-rog-wordmark"><strong>ROG</strong><small>REPUBLIC OF GAMERS</small></span><span className="live-rog-header-20"><img src={rogAnniversaryBadge} alt="ROG 20 周年" /></span></> : 'DIYXX'}
+                                            {isMarioLiveStyle ? <span aria-label="DIYXX">DIYXX</span> : isGundamLiveStyle ? <span>DIYXX</span> : isMessiLiveStyle ? <span>DIYXX</span> : isRogLiveStyle ? <><span className="live-rog-diyxx">DIYXX</span><span className="live-rog-wordmark"><strong>ROG</strong><small>REPUBLIC OF GAMERS</small></span><span className="live-rog-header-20"><img src={rogAnniversaryBadge} alt="ROG 20 周年" /></span></> : isCoastLiveStyle ? '配置清单' : 'DIYXX'}
                                             {isMarioLiveStyle && <span className="live-mario-world-mark">WORLD 1-1</span>}
                                             {isMessiLiveStyle && (
                                                 <span className="live-messi-champion-mark">
@@ -821,7 +835,7 @@ function StreamerWorkbench({
                         )}
                         <div className={`${isLiveMode ? 'flex-1 min-h-0 overflow-hidden' : 'overflow-x-auto'} ${isMarioLiveStyle ? 'live-mario-table-content' : ''} ${isGundamLiveStyle ? 'live-gundam-table-content' : ''} ${isRogLiveStyle ? 'live-rog-table-content' : ''}`}>
                             <div className={`${isLiveMode ? 'w-full h-full flex flex-col' : 'min-w-[600px]'}`}>
-                                <div className={`grid ${isLiveMode ? 'grid-cols-[72px_minmax(0,1fr)_44px_76px]' : 'grid-cols-[68px_minmax(0,1fr)_56px_64px_18px]'} gap-2 px-3 py-1.5 ${isLiveMode ? liveStyleConfig.headerBg : theme.tableHeaderBg + ' border-b ' + theme.borderColor} text-xs font-bold ${isLiveMode ? liveStyleConfig.mutedText : theme.primary} uppercase tracking-widest transition-colors duration-300 shrink-0 ${isMarioLiveStyle ? 'live-mario-column-header' : ''} ${isGundamLiveStyle ? 'live-gundam-column-header' : ''} ${isMessiLiveStyle ? 'live-messi-column-header' : ''} ${isRogLiveStyle ? 'live-rog-column-header' : ''}`}>
+                                <div className={`grid ${isLiveMode ? 'grid-cols-[72px_minmax(0,1fr)_44px_76px]' : 'grid-cols-[68px_minmax(0,1fr)_56px_64px_18px]'} gap-2 px-3 py-1.5 ${isLiveMode ? liveStyleConfig.headerBg : theme.tableHeaderBg + ' border-b ' + theme.borderColor} text-xs font-bold ${isLiveMode ? liveStyleConfig.mutedText : theme.primary} uppercase tracking-widest transition-colors duration-300 shrink-0 ${isMarioLiveStyle ? 'live-mario-column-header' : ''} ${isGundamLiveStyle ? 'live-gundam-column-header' : ''} ${isMessiLiveStyle ? 'live-messi-column-header' : ''} ${isRogLiveStyle ? 'live-rog-column-header' : ''} ${isCoastLiveStyle ? 'live-coast-columns' : ''}`}>
                                     <div>类别</div>
                                     <div>硬件型号 {isLiveMode ? '' : '(智能搜索 / 自定义)'}</div>
                                     <div className="text-center">数量</div>
@@ -847,7 +861,7 @@ function StreamerWorkbench({
                             </AnimatePresence>
                         </div>
                         {isLiveMode && (
-                            <div className={`px-4 py-2.5 border-t ${liveStyleConfig.border} ${liveStyleConfig.headerBg} ${liveStyleConfig.modelText} flex items-center justify-between gap-3 shrink-0 ${isMarioLiveStyle ? 'live-mario-service-footer' : ''} ${isGundamLiveStyle ? 'live-gundam-service-footer' : ''} ${isMessiLiveStyle ? 'live-messi-service-footer' : ''} ${isRogLiveStyle ? 'live-rog-service-footer' : ''}`}>
+                            <div className={`px-4 py-2.5 border-t ${liveStyleConfig.border} ${liveStyleConfig.headerBg} ${liveStyleConfig.modelText} flex items-center justify-between gap-3 shrink-0 ${isMarioLiveStyle ? 'live-mario-service-footer' : ''} ${isGundamLiveStyle ? 'live-gundam-service-footer' : ''} ${isMessiLiveStyle ? 'live-messi-service-footer' : ''} ${isRogLiveStyle ? 'live-rog-service-footer' : ''} ${isCoastLiveStyle ? 'live-coast-services' : ''}`}>
                                 {isMarioLiveStyle && (
                                     <div aria-hidden="true" className="live-mario-bottom-chase">
                                         <div className="live-mario-bottom-target-track">

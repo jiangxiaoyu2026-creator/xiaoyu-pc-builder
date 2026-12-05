@@ -92,7 +92,7 @@ export const THEMES: Record<ThemeColor, ThemeConfig> = {
 };
 
 // === Live Mode Specific Styles ===
-export type LiveStyleKey = 'cyber' | 'pixel' | 'pixelWhite' | 'pixelCream' | 'pixelOcean' | 'pixelNight' | 'pixelSunset' | 'mecha' | 'pure' | 'gundam' | 'aurora' | 'snow' | 'pink' | 'orange' | 'violet' | 'redline';
+export type LiveStyleKey = 'cyber' | 'pixel' | 'pixelWhite' | 'pixelCream' | 'pixelOcean' | 'pixelNight' | 'pixelSunset' | 'mecha' | 'pure' | 'gundam' | 'aurora' | 'snow' | 'pink' | 'orange' | 'violet' | 'redline' | 'sunsetCoast';
 
 export interface LiveStyleConfig {
     name: string;
@@ -499,6 +499,30 @@ export const LIVE_STYLES: Record<LiveStyleKey, LiveStyleConfig> = {
         glowBg: 'bg-violet-600',
         rowBg: 'bg-white/95',
         stampBorder: 'border-violet-700/45',
+    },
+    sunsetCoast: {
+        name: 'GTA6 · 落日海岸',
+        emoji: '🌴',
+        surface: 'light',
+        frameTreatment: 'soft',
+        frameMotion: 'none',
+        wrapperBg: 'bg-[#faf5e9]',
+        sectionBg: 'bg-[#faf5e9] border-[#d8cbb9]',
+        panelBg: 'bg-[#fffaf0]',
+        categoryText: 'text-[#4e3540] font-bold',
+        modelText: 'text-[#352733] font-semibold',
+        priceText: 'text-[#075951] font-bold',
+        totalPriceText: 'text-[#075951]',
+        divider: 'divide-[#e4dbcb]',
+        headerBg: 'bg-[#fcf8ee] border-[#d8cbb9]',
+        border: 'border-[#d8cbb9]',
+        accentText: 'text-[#075951]',
+        fpsBarColor: 'bg-gradient-to-r from-[#086158] to-[#419781]',
+        savedBadge: 'bg-[#dcece1] text-[#15574f]',
+        mutedText: 'text-[#74685e]',
+        glowBg: 'bg-[#086259]',
+        rowBg: 'bg-[#fffaf0]',
+        stampBorder: 'border-[#d8cbb9]',
     },
     redline: {
         name: '红黑机甲',
