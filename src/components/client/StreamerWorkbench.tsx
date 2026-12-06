@@ -84,10 +84,6 @@ const VISIBLE_LIVE_STYLES: LiveStyleKey[] = [
     'pixel',
     'pixelCream',
     'gundam',
-    'pure',
-    'snow',
-    'pink',
-    'orange',
     'violet',
     'sunsetCoast',
 ];

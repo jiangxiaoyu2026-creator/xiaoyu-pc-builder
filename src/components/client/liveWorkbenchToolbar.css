@@ -2,12 +2,11 @@
     display: grid;
     gap: 8px;
     margin-top: 12px;
-    container: live-toolbar / inline-size;
 }
 
 .live-workbench-themes {
     display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr)) minmax(0, 1.35fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr));
     gap: 3px;
     padding: 4px;
     border: 1px solid #d5d5d8;
@@ -46,7 +45,3 @@
 .live-workbench-theme:hover { background: #efeff2; }
 .live-workbench-theme[aria-pressed='true'] { background: #302d38; color: #fff; }
 .live-workbench-theme:focus-visible { outline: 2px solid #73569f; outline-offset: -2px; }
-
-@container live-toolbar (max-width: 660px) {
-    .live-workbench-themes { grid-template-columns: repeat(auto-fit, minmax(min(95px, 100%), 1fr)); }
-}
