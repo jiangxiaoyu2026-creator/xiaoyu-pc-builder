@@ -22,6 +22,7 @@ import rogMotherboardArmor from '../../../reference/rog-official-2026-07-21/deco
 import { RadioBuildControls, RadioCover, RadioPanelHeader, RadioQuote, RadioServiceTotal } from './MidnightRadio';
 import { RadioMarketDialog, type RadioMarketSelection } from './RadioMarketDialog';
 import './sunsetCoast.css';
+import './liveWorkbenchToolbar.css';
 import { RogLabBoardStack, RogLabCircuitLayer, RogLabTotalBus } from './RogLabVisuals';
 // --------------------
 
@@ -1139,30 +1140,23 @@ function StreamerWorkbench({
             </div >
         </div>
         {isLiveMode && (
-            <div className={`mt-3 flex items-center justify-between gap-3 ${isCoastLiveStyle ? 'live-radio-actions' : ''} ${isGundamLiveStyle ? 'live-gundam-action-strip' : ''}`}>
-                <div className={`flex min-w-0 flex-1 items-start gap-1.5 overflow-x-auto px-1 pb-1 hide-scrollbar ${isGundamLiveStyle ? 'live-gundam-style-picker' : ''}`}>
-                    {VISIBLE_LIVE_STYLES.map((s, themeIndex) => {
-                        const isActive = liveStyle === s;
-                        const styleConfig = LIVE_STYLES[s];
-                        // 使用 glowBg 作为按钮背景色，选中时加深
+            <div className={`live-workbench-toolbar ${isCoastLiveStyle ? 'live-radio-actions' : ''} ${isGundamLiveStyle ? 'live-gundam-action-strip' : ''}`}>
+                <div className="live-workbench-themes" role="group" aria-label="切换直播主题">
+                    {VISIBLE_LIVE_STYLES.map((style, index) => {
+                        const name = LIVE_STYLES[style].name;
                         return (
-                            <div key={s} className="flex w-9 shrink-0 flex-col items-center gap-1">
-                                <button
-                                    onClick={() => setLiveStyle(s)}
-                                    className={`w-9 h-9 p-0 border transition-all ${s.startsWith('pixel') && s !== 'pixel' ? 'rounded-none border-2 shadow-[3px_3px_0_#111]' : 'rounded-lg shadow-sm'} ${isActive ? 'scale-110 ring-2 ring-white ring-offset-2 ring-offset-slate-900 border-white/80' : 'opacity-80 hover:opacity-100 hover:scale-105 border-white/50'}`}
-                                    style={{ background: LIVE_STYLE_SWATCHES[s] }}
-                                    title={`${themeIndex + 1}. ${styleConfig.name}`}
-                                >
-                                    <span className={`block h-full w-full ${s.startsWith('pixel') && s !== 'pixel' ? 'rounded-none' : 'rounded-[7px]'} ${isActive ? 'bg-white/0' : 'bg-black/0'}`} />
-                                </button>
-                                <span className={`min-w-[18px] rounded-full border px-1 py-0.5 text-center text-[10px] font-black leading-none tabular-nums shadow-sm ${isActive ? 'border-slate-800 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-950' : 'border-slate-200 bg-white/90 text-slate-600 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-300'}`} aria-hidden="true">
-                                    {themeIndex + 1}
+                            <button key={style} type="button" className="live-workbench-theme"
+                                title={`${index + 1}. ${name}`} aria-pressed={liveStyle === style}
+                                onClick={() => setLiveStyle(style)}>
+                                <span className="live-workbench-theme-mark" aria-hidden="true">
+                                    <i style={{ background: LIVE_STYLE_SWATCHES[style] }} />{index + 1}
                                 </span>
-                            </div>
+                                <span>{name}</span>
+                            </button>
                         );
                     })}
                 </div>
-                <div className={`flex shrink-0 justify-end gap-2 ${isGundamLiveStyle ? 'live-gundam-action-buttons' : ''}`}>
+                <div className={`flex flex-wrap justify-end gap-2 ${isGundamLiveStyle ? 'live-gundam-action-buttons' : ''}`}>
                     <button
                         onClick={() => {
                             setLiveMode(false);

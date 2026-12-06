@@ -7,6 +7,7 @@ import { storage } from '../../services/storage';
 import { getIconByCategory } from './Shared';
 import { ThemeContext } from './StreamerThemeContext';
 import { RogLabRowTrace } from './RogLabVisuals';
+import { RadioPartImage } from './RadioPartImage';
 import './midnightRows.css';
 
 export interface StreamerRowHandle {
@@ -490,7 +491,10 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
             data-rog-variant={isRogLiveStyle ? ['a', 'b', 'c'][index % 3] : undefined}
         >
             {isRogLiveStyle && <RogLabRowTrace />}
-            <div className={`flex items-center gap-1.5 font-bold whitespace-nowrap ${isLiveMode ? 'text-[14px]' : 'text-[13px]'} transition-all ${isLiveMode ? liveStyleConfig.categoryText : theme.primary} ${isRogLiveStyle ? 'live-rog-category-module' : ''}`}>
+            {isRadio ? (
+                <RadioPartImage key={entry.item?.id} category={entry.category} name={selectedName}
+                    item={entry.customName ? null : entry.item} />
+            ) : <div className={`flex items-center gap-1.5 font-bold whitespace-nowrap ${isLiveMode ? 'text-[14px]' : 'text-[13px]'} transition-all ${isLiveMode ? liveStyleConfig.categoryText : theme.primary} ${isRogLiveStyle ? 'live-rog-category-module' : ''}`}>
                 {!isGundamLiveStyle && <div
                     className={`live-hardware-category-icon ${isGundamLiveStyle ? 'live-gundam-category-icon' : ''} ${isMessiLiveStyle ? 'live-messi-category-icon' : ''} ${isRogLiveStyle ? 'live-rog-category-icon' : ''} ${isLiveMode ? `w-8 h-8 ${isPixelLiveStyle ? `rounded-none border-2 ${liveStyleConfig.stampBorder} ${liveStyleConfig.panelBg} shadow-[2px_2px_0_#050505]` : 'rounded-lg'}` : 'w-7 h-7 rounded-lg'} flex items-center justify-center transition-all shadow-sm overflow-hidden relative group/icon ${entry.item?.image ? 'cursor-zoom-in hover:scale-110 hover:shadow-md' : ''} ${entry.item ? (isLiveMode ? liveStyleConfig.accentText + (isPixelLiveStyle ? '' : ' bg-white/[0.06] border border-white/10') : `bg-gradient-to-br ${theme.gradient} text-white shadow-md`) : (isLiveMode ? liveStyleConfig.mutedText + (isPixelLiveStyle ? '' : ' bg-white/[0.04]') : `${style.bg} ${style.text}`)} ${!entry.item && !isLiveMode && 'group-hover:bg-white dark:group-hover:bg-slate-800 group-hover:shadow-md'}`}
                     onClick={() => entry.item?.image && onPreview(entry.item.image)}
@@ -507,7 +511,7 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
                     <span>{CATEGORY_MAP[entry.category]}</span>
                     {isRogLiveStyle && <small>{ROG_CATEGORY_CODES[entry.category] || 'ROG'}</small>}
                 </span>
-            </div>
+            </div>}
 
             <div data-has-market={onOpenMarket ? true : undefined} className={`relative ${isRadio ? 'live-radio-model-field' : ''} ${isMarioLiveStyle ? 'live-mario-model-field' : ''} ${isGundamLiveStyle ? 'live-gundam-model-field' : ''} ${isRogLiveStyle ? 'live-rog-model-chamber' : ''}`}>
                 <input ref={inputRef} type="text" data-radio-readout={radioBrand ? true : undefined} className={`w-full bg-transparent border-none p-0 ${isLiveMode ? liveStyleConfig.modelText + (isMarioLiveStyle ? ' text-[15px]' : ' text-[20px]') : 'text-slate-800 dark:text-slate-200 text-[15px]'} font-semibold tracking-wide ${isLiveMode ? 'placeholder-white/20' : 'placeholder-slate-300 dark:placeholder-slate-600'} focus:ring-0 focus:outline-none ${isLiveMode ? (hasRowContent ? 'pr-16' : 'pr-8') : (entry.item ? 'pr-14' : '')} ${isMarioLiveStyle ? `live-mario-model-input ${entry.item && !isModelInputFocused ? 'is-visualized' : ''}` : ''}`} placeholder={isLiveMode ? `${CATEGORY_MAP[entry.category]}...` : (entry.category === 'accessory' ? "输入配件名称..." : `输入/搜索 ${CATEGORY_MAP[entry.category]}...`)} value={query} onChange={e => { handleCustomInput(e.target.value); setShowSuggestions(true); setHighlightIndex(0); }} onFocus={() => { setIsModelInputFocused(true); setShowSuggestions(true); loadCategoryProducts(); }} onBlur={() => { setIsModelInputFocused(false); setTimeout(() => setShowSuggestions(false), 200); }} onKeyDown={handleKeyDown} />
