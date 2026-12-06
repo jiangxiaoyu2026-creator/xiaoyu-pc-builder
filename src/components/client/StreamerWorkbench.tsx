@@ -42,7 +42,7 @@ const STREAMER_BUILD_CATEGORY_ORDER: Category[] = [
     'accessory',
 ];
 const STREAMER_BUILD_CATEGORY_INDEX = new Map(STREAMER_BUILD_CATEGORY_ORDER.map((category, index) => [category, index]));
-const RADIO_MARKET_CATEGORIES = new Set<Category>(['cpu', 'ram', 'disk', 'gpu']);
+const LIVE_MARKET_CATEGORIES = new Set<Category>(['cpu', 'ram', 'disk', 'gpu']);
 
 function orderStreamerBuildEntries(entries: BuildEntry[]) {
     return entries
@@ -855,8 +855,9 @@ function StreamerWorkbench({
                         <div className={`live-config-rows divide-y-[1.5px] ${isLiveMode ? liveStyleConfig.divider : theme.divider} transition-colors duration-300 ${isLiveMode ? 'flex shrink-0 flex-col' : ''} ${isGundamLiveStyle ? 'live-gundam-config-rows' : ''} ${isMessiLiveStyle ? 'live-messi-config-rows' : ''} ${isRogLiveStyle ? 'live-rog-config-rows' : ''}`}>
                             <AnimatePresence mode="popLayout">
                                 {visibleBuildList.map((entry, index) => {
-                                    const marketItem = isCoastLiveStyle && radioTab === 'build' && !entry.customName && entry.item?.id
-                                        && RADIO_MARKET_CATEGORIES.has(entry.item.category) ? entry.item : null;
+                                    const marketItem = isLiveMode && (!isCoastLiveStyle || radioTab === 'build')
+                                        && !entry.customName && entry.item?.id && LIVE_MARKET_CATEGORIES.has(entry.item.category)
+                                        ? entry.item : null;
                                     return (
                                         <motion.div
                                             key={entry.id}

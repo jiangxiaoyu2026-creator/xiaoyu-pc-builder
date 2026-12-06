@@ -195,6 +195,7 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
     const isSoftLightLiveStyle = liveStyleConfig.surface === 'light' && liveStyleConfig.frameTreatment === 'soft';
     const isRadio = isLiveMode && liveStyle === 'sunsetCoast';
     const selectedName = entry.item ? rowItemName(entry.item, isRadio) : entry.customName || '';
+    const marketTitle = onOpenMarket && entry.item ? rowItemName(entry.item, true) : '';
     const [query, setQuery] = useState(selectedName);
     const [isModelInputFocused, setIsModelInputFocused] = useState(false);
     const [showSuggestions, setShowSuggestions] = useState(false);
@@ -513,67 +514,69 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
                 </span>
             </div>}
 
-            <div data-has-market={onOpenMarket ? true : undefined} className={`relative ${isRadio ? 'live-radio-model-field' : ''} ${isMarioLiveStyle ? 'live-mario-model-field' : ''} ${isGundamLiveStyle ? 'live-gundam-model-field' : ''} ${isRogLiveStyle ? 'live-rog-model-chamber' : ''}`}>
-                <input ref={inputRef} type="text" data-radio-readout={radioBrand ? true : undefined} className={`w-full bg-transparent border-none p-0 ${isLiveMode ? liveStyleConfig.modelText + (isMarioLiveStyle ? ' text-[15px]' : ' text-[20px]') : 'text-slate-800 dark:text-slate-200 text-[15px]'} font-semibold tracking-wide ${isLiveMode ? 'placeholder-white/20' : 'placeholder-slate-300 dark:placeholder-slate-600'} focus:ring-0 focus:outline-none ${isLiveMode ? (hasRowContent ? 'pr-16' : 'pr-8') : (entry.item ? 'pr-14' : '')} ${isMarioLiveStyle ? `live-mario-model-input ${entry.item && !isModelInputFocused ? 'is-visualized' : ''}` : ''}`} placeholder={isLiveMode ? `${CATEGORY_MAP[entry.category]}...` : (entry.category === 'accessory' ? "输入配件名称..." : `输入/搜索 ${CATEGORY_MAP[entry.category]}...`)} value={query} onChange={e => { handleCustomInput(e.target.value); setShowSuggestions(true); setHighlightIndex(0); }} onFocus={() => { setIsModelInputFocused(true); setShowSuggestions(true); loadCategoryProducts(); }} onBlur={() => { setIsModelInputFocused(false); setTimeout(() => setShowSuggestions(false), 200); }} onKeyDown={handleKeyDown} />
-                {radioBrand && entry.item && (
-                    <div className="live-radio-model-readout" aria-hidden="true">
-                        <span className="live-radio-brand">{radioBrand}</span>{' '}
-                        <span className="live-radio-model-name">{radioModelName(entry.item)}</span>
-                    </div>
-                )}
+            <div className="min-w-0" data-live-model-with-market={onOpenMarket ? true : undefined}>
+                <div className={`relative min-w-0 ${isRadio ? 'live-radio-model-field' : ''} ${isMarioLiveStyle ? 'live-mario-model-field' : ''} ${isGundamLiveStyle ? 'live-gundam-model-field' : ''} ${isRogLiveStyle ? 'live-rog-model-chamber' : ''}`}>
+                    <input ref={inputRef} type="text" data-radio-readout={radioBrand ? true : undefined} className={`w-full bg-transparent border-none p-0 ${isLiveMode ? liveStyleConfig.modelText + (isMarioLiveStyle ? ' text-[15px]' : ' text-[20px]') : 'text-slate-800 dark:text-slate-200 text-[15px]'} font-semibold tracking-wide ${isLiveMode ? 'placeholder-white/20' : 'placeholder-slate-300 dark:placeholder-slate-600'} focus:ring-0 focus:outline-none ${isLiveMode ? (hasRowContent ? 'pr-16' : 'pr-8') : (entry.item ? 'pr-14' : '')} ${isMarioLiveStyle ? `live-mario-model-input ${entry.item && !isModelInputFocused ? 'is-visualized' : ''}` : ''}`} placeholder={isLiveMode ? `${CATEGORY_MAP[entry.category]}...` : (entry.category === 'accessory' ? "输入配件名称..." : `输入/搜索 ${CATEGORY_MAP[entry.category]}...`)} value={query} onChange={e => { handleCustomInput(e.target.value); setShowSuggestions(true); setHighlightIndex(0); }} onFocus={() => { setIsModelInputFocused(true); setShowSuggestions(true); loadCategoryProducts(); }} onBlur={() => { setIsModelInputFocused(false); setTimeout(() => setShowSuggestions(false), 200); }} onKeyDown={handleKeyDown} />
+                    {radioBrand && entry.item && (
+                        <div className="live-radio-model-readout" aria-hidden="true">
+                            <span className="live-radio-brand">{radioBrand}</span>{' '}
+                            <span className="live-radio-model-name">{radioModelName(entry.item)}</span>
+                        </div>
+                    )}
+                    {isMarioLiveStyle && entry.item && !isModelInputFocused && (
+                        <div className={`live-mario-model-display ${hasRowContent ? 'has-actions' : ''}`} aria-hidden="true">
+                            <span className="live-mario-model-brand">{entry.item.brand}</span>
+                            <span className="live-mario-model-name">{entry.item.model}</span>
+                        </div>
+                    )}
+                    {isLiveMode && onOpenPicker && (
+                        <button
+                            type="button"
+                            onClick={openPicker}
+                            className={`absolute ${hasRowContent ? 'right-7' : 'right-0'} top-1/2 -translate-y-1/2 ${liveStyleConfig.accentText} w-7 h-7 rounded-md hover:bg-white/10 hover:brightness-125 flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all`}
+                            title={`筛选${CATEGORY_MAP[entry.category]}`}
+                        >
+                            {isGundamLiveStyle ? '选' : <SlidersHorizontal size={16} />}
+                        </button>
+                    )}
+                    {isLiveMode && hasRowContent && (
+                        <button
+                            type="button"
+                            onClick={clearEntry}
+                            className={`absolute right-0 top-1/2 -translate-y-1/2 ${liveStyleConfig.mutedText} hover:text-red-400 w-7 h-7 rounded-md hover:bg-white/10 flex items-center justify-center opacity-70 group-hover:opacity-100 focus:opacity-100 transition-all`}
+                            title="清空这一行"
+                        >
+                            {isGundamLiveStyle ? '清' : <X size={18} />}
+                        </button>
+                    )}
+                    {entry.item && !isLiveMode && (
+                        <div className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center gap-1 pointer-events-none">
+                            {entry.item.isRecommended && <span className="bg-orange-50 dark:bg-orange-500/20 text-orange-500 dark:text-orange-400 text-[9px] px-1 py-0.5 rounded-md font-bold border border-orange-100 dark:border-orange-500/30 flex items-center gap-0.5 whitespace-nowrap"><Sparkles size={10} /> 推荐</span>}
+                            {entry.item.isDiscount && <span className="bg-rose-50 dark:bg-rose-500/20 text-rose-500 dark:text-rose-400 text-[9px] px-1 py-0.5 rounded-md font-bold border border-rose-100 dark:border-rose-500/30 whitespace-nowrap">特惠</span>}
+                        </div>
+                    )}
+                    {showSuggestions && query.trim().length > 0 && (
+                        <div ref={suggestionsRef} className={`absolute ${index >= 6 ? 'bottom-full mb-2' : 'top-full mt-2'} left-0 right-0 ${isLiveMode ? `${isPixelLiveStyle ? `${liveStyleConfig.panelBg} ${liveStyleConfig.stampBorder} shadow-[5px_5px_0_#050505]` : isSoftLightLiveStyle ? `${liveStyleConfig.panelBg} ${liveStyleConfig.stampBorder} shadow-slate-900/15` : 'bg-gray-900 border-gray-700 shadow-black/50'}` : 'bg-white dark:bg-slate-800 border-slate-100 dark:border-slate-700'} shadow-2xl ${isPixelLiveStyle && isLiveMode ? 'rounded-none border-2' : 'rounded-xl border'} z-[999] overflow-hidden max-h-[300px] overflow-y-auto`}>
+                            {isLoading && <div className={`px-4 py-3 ${isLiveMode ? 'text-[14px] text-gray-400' : 'text-xs text-slate-400'} text-center flex items-center justify-center gap-2`}><RefreshCw size={12} className="animate-spin" /> 正在加载产品库...</div>}
+                            {!isLoading && suggestions.map((item, idx) => (
+                                <div key={item.id} className={`px-4 ${isLiveMode ? 'py-2.5 text-[15px]' : 'py-2 text-sm'} flex justify-between cursor-pointer ${idx === highlightIndex ? (isLiveMode ? (isPixelLiveStyle ? `${liveStyleConfig.glowBg} text-gray-950` : isSoftLightLiveStyle ? `${liveStyleConfig.glowBg} text-white` : 'bg-gray-800 text-white') : `${theme.bgLight} ${theme.primary} transition-colors`) : (isLiveMode ? (isPixelLiveStyle ? `${liveStyleConfig.modelText} hover:brightness-110` : isSoftLightLiveStyle ? `${liveStyleConfig.modelText} hover:bg-black/[0.04]` : 'text-gray-300 hover:bg-gray-800') : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50')}`} onMouseDown={() => selectItem(item)}>
+                                    <span className="flex items-center">
+                                        {rowItemName(item, isRadio)}
+                                        {item.isRecommended && <span className={`ml-1.5 ${isLiveMode ? 'bg-orange-500/20 text-orange-400 border-orange-500/30' : 'bg-orange-50 dark:bg-orange-500/20 text-orange-500 dark:text-orange-400 border-orange-100 dark:border-orange-500/30'} text-[9px] px-1 py-0.5 rounded-md font-bold border shrink-0 scale-90 origin-left flex items-center gap-0.5`}><Sparkles size={10} /> 推荐</span>}
+                                        {item.isDiscount && <span className={`ml-1.5 ${isLiveMode ? 'bg-rose-500/20 text-rose-400 border-rose-500/30' : 'bg-rose-50 dark:bg-rose-500/20 text-rose-500 dark:text-rose-400 border-rose-100 dark:border-rose-500/30'} text-[9px] px-1 py-0.5 rounded-md font-bold border shrink-0 scale-90 origin-left`}>特惠</span>}
+                                    </span>
+                                    <span className={`font-bold ${isLiveMode ? liveStyleConfig.priceText : ''}`}>¥{item.price}</span>
+                                </div>
+                            ))}
+                            {!isLoading && suggestions.length === 0 && <div className={`px-4 py-3 ${isLiveMode ? 'text-[14px] text-gray-500' : 'text-xs text-slate-400'} text-center`}>未找到匹配项</div>}
+                        </div>
+                    )}
+                </div>
                 {onOpenMarket && (
-                    <button type="button" className="live-radio-market-button" aria-haspopup="dialog" aria-label={`${selectedName}的价格行情`}
-                        onClick={event => { setShowSuggestions(false); onOpenMarket(selectedName, event.currentTarget); }}>
+                    <button type="button" className={`live-market-button ${isRadio ? 'live-radio-market-button' : liveStyleConfig.modelText}`} aria-haspopup="dialog" aria-label={`${marketTitle}的价格行情`}
+                        onClick={event => { setShowSuggestions(false); onOpenMarket(marketTitle, event.currentTarget); }}>
                         <TrendingUp size={13} aria-hidden="true" />行情
                     </button>
-                )}
-                {isMarioLiveStyle && entry.item && !isModelInputFocused && (
-                    <div className={`live-mario-model-display ${hasRowContent ? 'has-actions' : ''}`} aria-hidden="true">
-                        <span className="live-mario-model-brand">{entry.item.brand}</span>
-                        <span className="live-mario-model-name">{entry.item.model}</span>
-                    </div>
-                )}
-                {isLiveMode && onOpenPicker && (
-                    <button
-                        type="button"
-                        onClick={openPicker}
-                        className={`absolute ${hasRowContent ? 'right-7' : 'right-0'} top-1/2 -translate-y-1/2 ${liveStyleConfig.accentText} w-7 h-7 rounded-md hover:bg-white/10 hover:brightness-125 flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all`}
-                        title={`筛选${CATEGORY_MAP[entry.category]}`}
-                    >
-                        {isGundamLiveStyle ? '选' : <SlidersHorizontal size={16} />}
-                    </button>
-                )}
-                {isLiveMode && hasRowContent && (
-                    <button
-                        type="button"
-                        onClick={clearEntry}
-                        className={`absolute right-0 top-1/2 -translate-y-1/2 ${liveStyleConfig.mutedText} hover:text-red-400 w-7 h-7 rounded-md hover:bg-white/10 flex items-center justify-center opacity-70 group-hover:opacity-100 focus:opacity-100 transition-all`}
-                        title="清空这一行"
-                    >
-                        {isGundamLiveStyle ? '清' : <X size={18} />}
-                    </button>
-                )}
-                {entry.item && !isLiveMode && (
-                    <div className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center gap-1 pointer-events-none">
-                        {entry.item.isRecommended && <span className="bg-orange-50 dark:bg-orange-500/20 text-orange-500 dark:text-orange-400 text-[9px] px-1 py-0.5 rounded-md font-bold border border-orange-100 dark:border-orange-500/30 flex items-center gap-0.5 whitespace-nowrap"><Sparkles size={10} /> 推荐</span>}
-                        {entry.item.isDiscount && <span className="bg-rose-50 dark:bg-rose-500/20 text-rose-500 dark:text-rose-400 text-[9px] px-1 py-0.5 rounded-md font-bold border border-rose-100 dark:border-rose-500/30 whitespace-nowrap">特惠</span>}
-                    </div>
-                )}
-                {showSuggestions && query.trim().length > 0 && (
-                    <div ref={suggestionsRef} className={`absolute ${index >= 6 ? 'bottom-full mb-2' : 'top-full mt-2'} left-0 right-0 ${isLiveMode ? `${isPixelLiveStyle ? `${liveStyleConfig.panelBg} ${liveStyleConfig.stampBorder} shadow-[5px_5px_0_#050505]` : isSoftLightLiveStyle ? `${liveStyleConfig.panelBg} ${liveStyleConfig.stampBorder} shadow-slate-900/15` : 'bg-gray-900 border-gray-700 shadow-black/50'}` : 'bg-white dark:bg-slate-800 border-slate-100 dark:border-slate-700'} shadow-2xl ${isPixelLiveStyle && isLiveMode ? 'rounded-none border-2' : 'rounded-xl border'} z-[999] overflow-hidden max-h-[300px] overflow-y-auto`}>
-                        {isLoading && <div className={`px-4 py-3 ${isLiveMode ? 'text-[14px] text-gray-400' : 'text-xs text-slate-400'} text-center flex items-center justify-center gap-2`}><RefreshCw size={12} className="animate-spin" /> 正在加载产品库...</div>}
-                        {!isLoading && suggestions.map((item, idx) => (
-                            <div key={item.id} className={`px-4 ${isLiveMode ? 'py-2.5 text-[15px]' : 'py-2 text-sm'} flex justify-between cursor-pointer ${idx === highlightIndex ? (isLiveMode ? (isPixelLiveStyle ? `${liveStyleConfig.glowBg} text-gray-950` : isSoftLightLiveStyle ? `${liveStyleConfig.glowBg} text-white` : 'bg-gray-800 text-white') : `${theme.bgLight} ${theme.primary} transition-colors`) : (isLiveMode ? (isPixelLiveStyle ? `${liveStyleConfig.modelText} hover:brightness-110` : isSoftLightLiveStyle ? `${liveStyleConfig.modelText} hover:bg-black/[0.04]` : 'text-gray-300 hover:bg-gray-800') : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50')}`} onMouseDown={() => selectItem(item)}>
-                                <span className="flex items-center">
-                                    {rowItemName(item, isRadio)}
-                                    {item.isRecommended && <span className={`ml-1.5 ${isLiveMode ? 'bg-orange-500/20 text-orange-400 border-orange-500/30' : 'bg-orange-50 dark:bg-orange-500/20 text-orange-500 dark:text-orange-400 border-orange-100 dark:border-orange-500/30'} text-[9px] px-1 py-0.5 rounded-md font-bold border shrink-0 scale-90 origin-left flex items-center gap-0.5`}><Sparkles size={10} /> 推荐</span>}
-                                    {item.isDiscount && <span className={`ml-1.5 ${isLiveMode ? 'bg-rose-500/20 text-rose-400 border-rose-500/30' : 'bg-rose-50 dark:bg-rose-500/20 text-rose-500 dark:text-rose-400 border-rose-100 dark:border-rose-500/30'} text-[9px] px-1 py-0.5 rounded-md font-bold border shrink-0 scale-90 origin-left`}>特惠</span>}
-                                </span>
-                                <span className={`font-bold ${isLiveMode ? liveStyleConfig.priceText : ''}`}>¥{item.price}</span>
-                            </div>
-                        ))}
-                        {!isLoading && suggestions.length === 0 && <div className={`px-4 py-3 ${isLiveMode ? 'text-[14px] text-gray-500' : 'text-xs text-slate-400'} text-center`}>未找到匹配项</div>}
-                    </div>
                 )}
             </div>
 
