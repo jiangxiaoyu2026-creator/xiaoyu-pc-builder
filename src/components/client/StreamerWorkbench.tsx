@@ -1153,29 +1153,29 @@ function StreamerWorkbench({
                         );
                     })}
                 </div>
-                <div className={`flex flex-wrap justify-end gap-2 ${isGundamLiveStyle ? 'live-gundam-action-buttons' : ''}`}>
+                <div className={`live-workbench-actions ${isGundamLiveStyle ? 'live-gundam-action-buttons' : ''}`}>
                     <button
                         onClick={() => {
                             setLiveMode(false);
                             setActiveTab('recycle');
                         }}
-                        className="h-10 px-4 flex items-center gap-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-teal-600 hover:border-teal-200 dark:hover:border-teal-500/40 transition-all text-sm font-bold shadow-sm"
+                        className="flex items-center rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-teal-600 hover:border-teal-200 dark:hover:border-teal-500/40 transition-all font-bold shadow-sm"
                     >
                         <Recycle size={16} /> 二手回收
                     </button>
-                    <button onClick={() => setLiveMode(false)} className="h-10 px-4 flex items-center gap-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:border-indigo-200 dark:hover:border-indigo-500/40 transition-all text-sm font-bold shadow-sm">
+                    <button onClick={() => setLiveMode(false)} className="flex items-center rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:border-indigo-200 dark:hover:border-indigo-500/40 transition-all font-bold shadow-sm">
                         <Monitor size={16} /> 退出直播
                     </button>
-                    <button onClick={clearBuild} className="h-10 px-4 flex items-center gap-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-rose-500 hover:border-rose-200 dark:hover:border-rose-500/40 transition-all text-sm font-bold shadow-sm">
+                    <button onClick={clearBuild} className="flex items-center rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-rose-500 hover:border-rose-200 dark:hover:border-rose-500/40 transition-all font-bold shadow-sm">
                         <Trash2 size={16} /> 删除
                     </button>
-                    <button onClick={handleSave} className="h-10 px-4 flex items-center gap-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all text-sm font-bold shadow-sm">
+                    <button onClick={handleSave} className="flex items-center rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all font-bold shadow-sm">
                         <Save size={16} /> 保存
                     </button>
-                    <button onClick={handleGeneratePoster} disabled={isGeneratingPoster} className="h-10 px-4 flex items-center gap-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white disabled:opacity-60 transition-all text-sm font-bold shadow-sm">
+                    <button onClick={handleGeneratePoster} disabled={isGeneratingPoster} className="flex items-center rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white disabled:opacity-60 transition-all font-bold shadow-sm">
                         {isGeneratingPoster ? <RefreshCw size={16} className="animate-spin" /> : <Download size={16} />} 下载
                     </button>
-                    <button onClick={handleShareTrigger} disabled={isSharing} className="h-10 px-4 flex items-center gap-2 rounded-lg bg-slate-900 dark:bg-indigo-600 text-white hover:bg-black dark:hover:bg-indigo-500 disabled:opacity-60 transition-all text-sm font-bold shadow-sm">
+                    <button onClick={handleShareTrigger} disabled={isSharing} className="flex items-center rounded-lg bg-slate-900 dark:bg-indigo-600 text-white hover:bg-black dark:hover:bg-indigo-500 disabled:opacity-60 transition-all font-bold shadow-sm">
                         {isSharing ? <RefreshCw size={16} className="animate-spin" /> : <Share2 size={16} />} 分享
                     </button>
                 </div>
