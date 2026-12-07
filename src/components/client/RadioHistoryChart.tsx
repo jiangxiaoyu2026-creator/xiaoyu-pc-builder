@@ -9,6 +9,7 @@ const dayMs = 86_400_000;
 const chartHeight = 211;
 const axisY = 185;
 const durationMs = 2200;
+const holdMs = 1500;
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 type Point = { x: number; y: number };
@@ -109,7 +110,6 @@ function PricePlot({ records }: { records: ProductPricePoint[] }) {
     const [selected, setSelected] = useState<number | null>(null);
     const [replay, setReplay] = useState(0);
     const [progress, setProgress] = useState(1);
-    const frame = useRef(0);
     const uid = useId().replace(/:/g, '');
     const clipId = 'radio-price-clip-' + uid;
     const washId = 'radio-price-wash-' + uid;
@@ -131,27 +131,39 @@ function PricePlot({ records }: { records: ProductPricePoint[] }) {
 
     useLayoutEffect(() => {
         const media = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-        function finish() {
-            cancelAnimationFrame(frame.current);
-            setProgress(1);
+        let frame = 0;
+        let holdTimer = 0;
+        function stop() {
+            if (frame) cancelAnimationFrame(frame);
+            window.clearTimeout(holdTimer);
+            frame = 0;
+            holdTimer = 0;
+        }
+        function play() {
+            stop();
+            if (!last || media?.matches || typeof requestAnimationFrame !== 'function') {
+                setProgress(1);
+                return;
+            }
+            const start = performance.now();
+            setProgress(0);
+            function tick(time: number) {
+                const fraction = clamp((time - start) / durationMs, 0, 1);
+                setProgress(fraction);
+                if (fraction < 1) frame = requestAnimationFrame(tick);
+                else {
+                    frame = 0;
+                    holdTimer = window.setTimeout(play, holdMs);
+                }
+            }
+            frame = requestAnimationFrame(tick);
         }
         setSelected(null);
-        if (!last || media?.matches || typeof requestAnimationFrame !== 'function') {
-            setProgress(1);
-            return;
-        }
-        const start = performance.now();
-        setProgress(0);
-        function tick(time: number) {
-            const fraction = clamp((time - start) / durationMs, 0, 1);
-            setProgress(fraction);
-            if (fraction < 1) frame.current = requestAnimationFrame(tick);
-        }
-        frame.current = requestAnimationFrame(tick);
-        media?.addEventListener?.('change', finish);
+        play();
+        media?.addEventListener?.('change', play);
         return () => {
-            cancelAnimationFrame(frame.current);
-            media?.removeEventListener?.('change', finish);
+            stop();
+            media?.removeEventListener?.('change', play);
         };
     }, [records, last, replay]);
 
@@ -169,10 +181,6 @@ function PricePlot({ records }: { records: ProductPricePoint[] }) {
     const tooltipTop = mark.y >= 94 ? mark.y - 57 : mark.y + 10;
 
     function inspect(i: number | null) {
-        if (progress < 1) {
-            cancelAnimationFrame(frame.current);
-            setProgress(1);
-        }
         setSelected(previous => i ?? previous ?? last);
     }
     function readPointer(event: PointerEvent<HTMLDivElement>) {
@@ -251,7 +259,7 @@ function PricePlot({ records }: { records: ProductPricePoint[] }) {
                             </g>
                         );
                     })}
-                    {progress < 1 && selected === null && (
+                    {progress < 1 && (
                         <g className="radio-price-tip" data-index={playbackIndex}>
                             <circle cx={tipX} cy={tip.y} r="5" />
                             <rect x={tipLeft} y={tip.y - 31} width={tipWidth} height="23" rx="3" />
