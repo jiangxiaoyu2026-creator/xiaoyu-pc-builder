@@ -1156,26 +1156,26 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
                                 {[0, 1, 2].map(index => <div key={index} className="space-y-3"><div className="market-skeleton h-3 w-2/3 rounded bg-slate-100" /><div className="market-skeleton h-9 w-1/2 rounded-lg bg-slate-100" /></div>)}
                             </div>
                         </section>
-                    ) : <Fragment key={marketSettledKey}>
+                    ) : (
                         <section className="market-data-enter grid min-h-[144px] overflow-hidden rounded-2xl border border-slate-200 bg-white md:grid-cols-[1.15fr_1fr]">
-                        <div className="border-b border-slate-100 p-5 md:border-b-0 md:border-r">
-                            <div className="flex items-center gap-2 text-xs font-bold text-slate-500"><span className="h-1.5 w-1.5 rounded-full bg-indigo-500" /> 今日行情简报</div>
-                            <h3 className="mt-3 text-xl font-bold tracking-tight text-slate-900">
-                                {!marketCenterTotalChanges ? '今日暂无调价记录' : marketCenterUpCount > marketCenterDownCount ? '今日涨价记录更多' : marketCenterDownCount > marketCenterUpCount ? '今日降价记录更多' : '今日涨跌记录数相当'}
-                            </h3>
-                            <p className="mt-2 text-xs leading-6 text-slate-500">{category === 'all' ? '全品类' : CATEGORY_LABELS[category]}统计 · 同一型号多次调价分别计数</p>
-                            <p className="text-xs text-slate-400">{marketLastEvent ? `最近调价记录：${marketLastEvent.slice(0, 16).replace('T', ' ')}` : '当前范围暂无调价记录'}</p>
-                        </div>
-                        <div className="grid grid-cols-3 items-center gap-3 p-5">
-                            {[{ label: '涨价记录', value: marketCenterUpCount, color: 'text-rose-600', icon: TrendingUp }, { label: '降价记录', value: marketCenterDownCount, color: 'text-emerald-600', icon: TrendingDown }, { label: '调价总数', value: marketCenterTotalChanges, color: 'text-slate-900', icon: Activity }].map(item => (
-                                <div key={item.label}>
-                                    <div className="mb-3 flex items-center gap-1.5 text-xs text-slate-500"><item.icon size={13} />{item.label}</div>
-                                    <span className={`text-3xl font-semibold tabular-nums ${item.color}`}>{item.value}</span><span className="ml-1 text-xs text-slate-400">次</span>
-                                </div>
-                            ))}
-                        </div>
-                    </section>
-                    </Fragment>}
+                            <div className="border-b border-slate-100 p-5 md:border-b-0 md:border-r">
+                                <div className="flex items-center gap-2 text-xs font-bold text-slate-500"><span className="h-1.5 w-1.5 rounded-full bg-indigo-500" /> 今日行情简报</div>
+                                <h3 className="mt-3 text-xl font-bold tracking-tight text-slate-900">
+                                    {!marketCenterTotalChanges ? '今日暂无调价记录' : marketCenterUpCount > marketCenterDownCount ? '今日涨价记录更多' : marketCenterDownCount > marketCenterUpCount ? '今日降价记录更多' : '今日涨跌记录数相当'}
+                                </h3>
+                                <p className="mt-2 text-xs leading-6 text-slate-500">{category === 'all' ? '全品类' : CATEGORY_LABELS[category]}统计 · 同一型号多次调价分别计数</p>
+                                <p className="text-xs text-slate-400">{marketLastEvent ? `最近调价记录：${marketLastEvent.slice(0, 16).replace('T', ' ')}` : '当前范围暂无调价记录'}</p>
+                            </div>
+                            <div className="grid grid-cols-3 items-center gap-3 p-5">
+                                {[{ label: '涨价记录', value: marketCenterUpCount, color: 'text-rose-600', icon: TrendingUp }, { label: '降价记录', value: marketCenterDownCount, color: 'text-emerald-600', icon: TrendingDown }, { label: '调价总数', value: marketCenterTotalChanges, color: 'text-slate-900', icon: Activity }].map(item => (
+                                    <div key={item.label}>
+                                        <div className="mb-3 flex items-center gap-1.5 text-xs text-slate-500"><item.icon size={13} />{item.label}</div>
+                                        <span className={`text-3xl font-semibold tabular-nums ${item.color}`}>{item.value}</span><span className="ml-1 text-xs text-slate-400">次</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
+                    )}
 
                     <nav aria-label="行情品类" className="flex items-center gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2  no-scrollbar">
                         {marketCenterCategoryTabs.map(tab => (
