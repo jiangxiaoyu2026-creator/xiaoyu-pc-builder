@@ -666,9 +666,9 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
     };
 
     // --- Spec price comparison table data ---
+    const hasSpecComparison = ['ram', 'disk', 'gpu', 'cpu'].includes(category);
     const specPriceTable = (() => {
-        const isTargetCat = ['ram', 'disk', 'gpu', 'cpu'].includes(category);
-        if (!isTargetCat || !trendData?.products?.length) return null;
+        if (!hasSpecComparison || !trendData?.products?.length) return null;
         if (!trendData.categoryTotalAvgTrend?.length) return null;
 
         const parseFn = category === 'ram' ? parseRamSpecs 
@@ -1047,6 +1047,7 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
     };
 
     if (marketCenterMode) {
+        const specRows = specPriceTable ?? [];
         const selectedChartData = marketCenterSelectedTrend;
         const historicalExtremes = selectedHistory?.historicalExtremes;
         const extremePrices = [
@@ -1227,40 +1228,6 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
                                     </button>
                                 </div>
                             </div>
-                                    <button disabled={category === 'all' || marketPending || !data} onClick={() => setShowMarketFilters(true)} className="market-feedback disabled:cursor-not-allowed disabled:opacity-40 flex cursor-pointer list-none items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-indigo-300 hover:text-indigo-600">
-                                        <SlidersHorizontal size={14} /> 高级筛选 {marketCenterFilterCount > 0 ? `(${marketCenterFilterCount})` : ''}
-                                    </button>
-                            {showMarketFilters && <MarketDrawer title="筛选型号" onClose={() => setShowMarketFilters(false)}>{close => <>
-                                <p className="mb-5 text-sm text-slate-500">筛选同步应用于均价走势、阶段榜单和型号列表。</p>
-                                <div className="grid gap-3">
-                                    {['cpu', 'gpu'].includes(category) && (
-                                        <div className="flex gap-1 rounded-xl bg-white p-1 ">
-                                            {['', ...(category === 'gpu' ? ['NVIDIA', 'AMD'] : ['AMD', 'Intel'])].map(brand => (
-                                                <button key={brand} onClick={() => { setBrandFilter(brand); setSelectedProductId(''); }} className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold ${brandFilter === brand ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:bg-slate-50'}`}>
-                                                    {brand || '全部阵营'}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    )}
-                                    {category === 'gpu' && gpuChipSeries.length > 0 && (
-                                        <select aria-label="芯片组" value={gpuChipFilter} onChange={event => { setGpuChipFilter(event.target.value); setSelectedProductId(''); }} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none">
-                                            <option value="">全部芯片组</option>{gpuChipSeries.map(chip => <option key={chip} value={chip}>{chip}</option>)}
-                                        </select>
-                                    )}
-                                    {marketCenterBrands.length > 0 && category !== 'all' && (
-                                        <select aria-label="品牌" value={actualBrandFilter} onChange={event => { setActualBrandFilter(event.target.value); setSelectedProductId(''); }} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none">
-                                            <option value="">全部品牌</option>{marketCenterBrands.map(brand => <option key={brand} value={brand}>{brand}</option>)}
-                                        </select>
-                                    )}
-                                    {category !== 'gpu' && category !== 'ram' && category !== 'all' && specPriceTable && specPriceTable.length > 0 && (
-                                        <select aria-label="规格或代数" value={subcategory} onChange={event => { setSubcategory(event.target.value); setSelectedProductId(''); }} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none">
-                                            <option value="">全部{category === 'cpu' ? '代数' : '规格'}</option>{specPriceTable.map(row => <option key={row.label} value={row.label}>{row.label}</option>)}
-                                        </select>
-                                    )}
-                                    <button onClick={clearMarketFilters} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-500 hover:text-indigo-600">清除筛选</button>
-                                </div>
-                                <button onClick={close} className="market-feedback mt-6 w-full rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white">查看结果</button>
-                            </>}</MarketDrawer>}
                         </div>
                         <AnimatePresence initial={false}>
                         {showDatePicker && (
@@ -1358,32 +1325,39 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
                         </section>
                     )}
 
-                    {category !== 'all' && specPriceTable && (specPriceTable.length > 0 || category === 'ram') && (
+                    {category !== 'all' && (
                         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                            <div className="flex items-center justify-between border-b border-slate-100 p-5">
+                            {hasSpecComparison && <div className="flex items-center justify-between border-b border-slate-100 p-5">
                                 <div><h3 className="text-lg font-bold text-slate-900">{CATEGORY_LABELS[category]} 规格行情对比</h3><p className="mt-1 text-xs text-slate-500">{category === 'ram' ? '点击频率区间查看在售型号，可按容量和 C28 进一步筛选' : '按规格聚合均价，点击一行可筛选型号列表'}</p></div>
-                                <span className="text-xs text-slate-400">{specPriceTable.length} 组</span>
-                            </div>
-                            {category === 'ram' && <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 bg-slate-50/60 px-4 py-3 sm:px-5">
-                                {subcategory && <button type="button" aria-label="清除频率区间" onClick={() => { setSubcategory(''); setSelectedProductId(''); }} className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700">{subcategory}<X size={13} /></button>}
-                                <select aria-label="内存代数" value={ramGeneration} onChange={event => { setRamGeneration(event.target.value); setSubcategory(''); setSelectedProductId(''); }} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-indigo-500">
-                                    <option value="">全部代数</option>{ramGenerationOptions.map(value => <option key={value} value={value}>{value}</option>)}
-                                </select>
-                                <select aria-label="内存容量" value={ramCapacityFilter} onChange={event => { setRamCapacityFilter(event.target.value); setSelectedProductId(''); }} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-indigo-500">
-                                    <option value="">全部容量</option>{ramCapacityOptions.map(value => <option key={value} value={value}>{value}GB</option>)}
-                                </select>
-                                <select aria-label="内存频率" value={ramFrequencyFilter} onChange={event => { setRamFrequencyFilter(event.target.value); setSelectedProductId(''); }} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-indigo-500">
-                                    <option value="">全部频率</option>{ramFrequencyOptions.map(value => <option key={value} value={value}>{value}MHz</option>)}
-                                </select>
-                                <button type="button" aria-pressed={ramC28Only} onClick={() => { setRamC28Only(value => !value); setSelectedProductId(''); }} className={`rounded-lg border px-3 py-2 text-xs font-bold transition ${ramC28Only ? 'border-indigo-500 bg-indigo-50 text-indigo-700 ring-1 ring-indigo-500/30' : 'border-slate-200 bg-white text-slate-600 hover:border-indigo-400 hover:text-indigo-600'}`}>C28</button>
-                                {(ramGeneration || ramCapacityFilter || ramFrequencyFilter || ramC28Only || subcategory) && <button type="button" onClick={() => { setRamGeneration(''); setRamCapacityFilter(''); setRamFrequencyFilter(''); setRamC28Only(false); setSubcategory(''); setSelectedProductId(''); }} className="px-2 py-2 text-xs font-semibold text-slate-500 hover:text-indigo-600">重置</button>}
+                                <span className="text-xs text-slate-400">{specRows.length} 组</span>
                             </div>}
-                            <div className="overflow-x-auto">
+                            <div role="group" aria-label={`${CATEGORY_LABELS[category]}型号筛选`} className="flex flex-wrap items-center gap-2 bg-slate-50/60 px-4 py-3 sm:px-5">
+                                {!hasSpecComparison && <span className="mr-1 text-sm font-semibold text-slate-700">{CATEGORY_LABELS[category]}型号筛选</span>}
+                                {category === 'ram' && <>
+                                    {subcategory && <button type="button" aria-label="清除频率区间" onClick={() => { setSubcategory(''); setSelectedProductId(''); }} className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700">{subcategory}<X size={13} /></button>}
+                                    <select aria-label="内存代数" value={ramGeneration} onChange={event => { setRamGeneration(event.target.value); setSubcategory(''); setSelectedProductId(''); }} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-indigo-500">
+                                        <option value="">全部代数</option>{ramGenerationOptions.map(value => <option key={value} value={value}>{value}</option>)}
+                                    </select>
+                                    <select aria-label="内存容量" value={ramCapacityFilter} onChange={event => { setRamCapacityFilter(event.target.value); setSelectedProductId(''); }} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-indigo-500">
+                                        <option value="">全部容量</option>{ramCapacityOptions.map(value => <option key={value} value={value}>{value}GB</option>)}
+                                    </select>
+                                    <select aria-label="内存频率" value={ramFrequencyFilter} onChange={event => { setRamFrequencyFilter(event.target.value); setSelectedProductId(''); }} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-indigo-500">
+                                        <option value="">全部频率</option>{ramFrequencyOptions.map(value => <option key={value} value={value}>{value}MHz</option>)}
+                                    </select>
+                                    <button type="button" aria-pressed={ramC28Only} onClick={() => { setRamC28Only(value => !value); setSelectedProductId(''); }} className={`rounded-lg border px-3 py-2 text-xs font-bold transition ${ramC28Only ? 'border-indigo-500 bg-indigo-50 text-indigo-700 ring-1 ring-indigo-500/30' : 'border-slate-200 bg-white text-slate-600 hover:border-indigo-400 hover:text-indigo-600'}`}>C28</button>
+                                </>}
+                                <button type="button" aria-haspopup="dialog" aria-expanded={showMarketFilters} onClick={() => setShowMarketFilters(true)}
+                                    className="market-feedback inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-indigo-300 hover:text-indigo-600">
+                                    <SlidersHorizontal size={14} /> 高级筛选 {marketCenterFilterCount > 0 ? `(${marketCenterFilterCount})` : ''}
+                                </button>
+                                {marketCenterFilterCount > 0 && <button type="button" onClick={clearMarketFilters} className="px-2 py-2 text-xs font-semibold text-slate-500 hover:text-indigo-600">重置</button>}
+                            </div>
+                            {hasSpecComparison && <div className="overflow-x-auto border-t border-slate-100">
                                 <table className="w-full min-w-[720px] text-sm tabular-nums">
                                     <thead className="bg-slate-50 text-xs text-slate-500"><tr><th className="px-5 py-3 text-left">{category === 'ram' ? '频率区间' : '规格 / 代数'}</th><th className="px-4 py-3 text-right">在售数</th><th className="px-4 py-3 text-right">当前均价</th><th className="px-4 py-3 text-right">今日涨跌</th>{['7日', '30日'].map(period => <th key={period} className="px-4 py-3 text-right">较{period}前</th>)}</tr></thead>
                                     <tbody className="divide-y divide-slate-100">
-                                        {specPriceTable.length === 0 && <tr><td colSpan={6} className="px-5 py-8 text-center text-sm text-slate-500">没有符合当前筛选条件的内存，试试调整筛选。</td></tr>}
-                                        {specPriceTable.map(row => {
+                                        {specRows.length === 0 && <tr><td colSpan={6} className="px-5 py-8 text-center text-sm text-slate-500">{specPriceTable ? `没有符合当前筛选条件的${CATEGORY_LABELS[category]}，试试调整筛选。` : `暂无${CATEGORY_LABELS[category]}规格行情数据。`}</td></tr>}
+                                        {specRows.map(row => {
                                             const change7 = row.changes.find(item => item.period === '7日')?.pct;
                                             const change30 = row.changes.find(item => item.period === '30日')?.pct;
                                             const isSelected = (category === 'gpu' ? gpuChipFilter : subcategory) === row.label;
@@ -1395,7 +1369,7 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
                                         })}
                                     </tbody>
                                 </table>
-                            </div>
+                            </div>}
                         </section>
                     )}
 
@@ -1489,6 +1463,37 @@ export default function PriceTrendChart({ hideSummaryPanel = false, publicMode =
                         </section>
                     )}
                     </div>}
+                    {showMarketFilters && <MarketDrawer title="筛选型号" onClose={() => setShowMarketFilters(false)}>{close => <>
+                        <p className="mb-5 text-sm text-slate-500">筛选同步应用于均价走势、阶段榜单和型号列表。</p>
+                        <div className="grid gap-3">
+                            {['cpu', 'gpu'].includes(category) && (
+                                <div className="flex gap-1 rounded-xl bg-white p-1 ">
+                                    {['', ...(category === 'gpu' ? ['NVIDIA', 'AMD'] : ['AMD', 'Intel'])].map(brand => (
+                                        <button key={brand} onClick={() => { setBrandFilter(brand); setSelectedProductId(''); }} className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold ${brandFilter === brand ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:bg-slate-50'}`}>
+                                            {brand || '全部阵营'}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                            {category === 'gpu' && gpuChipSeries.length > 0 && (
+                                <select aria-label="芯片组" value={gpuChipFilter} onChange={event => { setGpuChipFilter(event.target.value); setSelectedProductId(''); }} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none">
+                                    <option value="">全部芯片组</option>{gpuChipSeries.map(chip => <option key={chip} value={chip}>{chip}</option>)}
+                                </select>
+                            )}
+                            {marketCenterBrands.length > 0 && category !== 'all' && (
+                                <select aria-label="品牌" value={actualBrandFilter} onChange={event => { setActualBrandFilter(event.target.value); setSelectedProductId(''); }} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none">
+                                    <option value="">全部品牌</option>{marketCenterBrands.map(brand => <option key={brand} value={brand}>{brand}</option>)}
+                                </select>
+                            )}
+                            {category !== 'gpu' && category !== 'ram' && category !== 'all' && specPriceTable && specPriceTable.length > 0 && (
+                                <select aria-label="规格或代数" value={subcategory} onChange={event => { setSubcategory(event.target.value); setSelectedProductId(''); }} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none">
+                                    <option value="">全部{category === 'cpu' ? '代数' : '规格'}</option>{specPriceTable.map(row => <option key={row.label} value={row.label}>{row.label}</option>)}
+                                </select>
+                            )}
+                            <button onClick={clearMarketFilters} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-500 hover:text-indigo-600">清除筛选</button>
+                        </div>
+                        <button onClick={close} className="market-feedback mt-6 w-full rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white">查看结果</button>
+                    </>}</MarketDrawer>}
                     <footer className="flex flex-wrap justify-between gap-2 border-t border-slate-200 pt-4 text-xs text-slate-400">
                         <span>DIYXX · 硬件价格观察</span><span>数据来自本站在售报价与调价记录 · 品类均价受在售型号构成影响</span>
                     </footer>
