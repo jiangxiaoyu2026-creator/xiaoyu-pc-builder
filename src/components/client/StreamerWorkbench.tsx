@@ -1097,8 +1097,7 @@ function StreamerWorkbench({
                             {performanceSidebar}
                         </div>
                     ) : performanceSidebar}
-                    {isCoastLiveStyle && <RadioQuote view={radioTab} price={pricing.finalPrice || 0} originalPrice={pricing.standardPrice || 0}
-                        serviceFeeRate={pricing.serviceFeeRate ?? serviceFeeRate}
+                    {isCoastLiveStyle && radioTab === 'build' && <RadioQuote price={pricing.finalPrice || 0} originalPrice={pricing.standardPrice || 0}
                         discount={discountRate} discounts={strategies} onDiscountChange={setDiscountRate} />}
                     </div>
                 </>

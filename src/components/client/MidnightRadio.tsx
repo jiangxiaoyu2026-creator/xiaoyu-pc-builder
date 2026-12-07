@@ -25,16 +25,13 @@ export function RadioServiceTotal({ price, discount }: { price: number; discount
     </span>;
 }
 
-export function RadioQuote({ view, price, originalPrice, serviceFeeRate, discount, discounts, onDiscountChange }: {
-    view: View;
+export function RadioQuote({ price, originalPrice, discount, discounts, onDiscountChange }: {
     price: number;
     originalPrice: number;
-    serviceFeeRate: number;
     discount: number;
     discounts: { value: number; label: string }[];
     onDiscountChange: (value: number) => void;
 }) {
-    const feePercent = new Intl.NumberFormat('zh-CN', { style: 'percent', maximumFractionDigits: 4 }).format(serviceFeeRate);
     const standard = Math.floor(originalPrice);
     const final = Math.floor(price);
     const savings = Math.max(0, standard - final);
@@ -48,10 +45,6 @@ export function RadioQuote({ view, price, originalPrice, serviceFeeRate, discoun
                     </select>
                     <ChevronDown size={13} aria-hidden="true" />
                 </label>
-                {view === 'performance' && <div className="live-radio-standard">
-                    <span>整机合计<small>（含 {feePercent} 装机服务费）</small></span>
-                    <strong>¥{currency.format(standard)}</strong>
-                </div>}
                 <div className="live-radio-savings" data-discounted={savings > 0}>
                     <span>已省</span><strong>¥{currency.format(savings)}</strong>
                 </div>

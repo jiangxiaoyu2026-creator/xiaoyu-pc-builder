@@ -113,10 +113,6 @@
     align-items: center;
     gap: 12px;
 }
-.live-radio-standard { display: grid; justify-items: center; gap: 2px; white-space: nowrap; color: var(--radio-ink); }
-.live-radio-standard > span { font-size: 14px; line-height: 1.2; font-weight: 680; }
-.live-radio-standard small { color: #665c61; font-size: 12px; font-weight: 550; }
-.live-radio-standard strong { font: 680 26px/1 'Helvetica Neue', Arial, sans-serif; letter-spacing: -.035em; }
 .live-radio-savings { justify-self: end; display: flex; align-items: baseline; gap: 7px; white-space: nowrap; color: #665c61; }
 .live-radio-savings[data-discounted='true'] { color: var(--radio-accent); }
 .live-radio-savings > span { font-size: 14px; font-weight: 680; }
