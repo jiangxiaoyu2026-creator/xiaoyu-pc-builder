@@ -198,9 +198,17 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
     const marketTitle = onOpenMarket && entry.item ? rowItemName(entry.item, true) : '';
     const [query, setQuery] = useState(selectedName);
     const [clearingModel, setClearingModel] = useState<{
-        query: string; item: HardwareItem | null; radioBrand?: string; width?: number;
+        query: string; item: HardwareItem | null; radioBrand?: string; width?: number; themeKey: string;
     } | null>(null);
     const clearTimerRef = useRef<number | null>(null);
+    const clearThemeKey = `${isLiveMode}:${liveStyle}`;
+    const cancelClearAnimation = React.useCallback(() => {
+        if (clearTimerRef.current !== null) {
+            window.clearTimeout(clearTimerRef.current);
+            clearTimerRef.current = null;
+            setClearingModel(null);
+        }
+    }, []);
     const [isModelInputFocused, setIsModelInputFocused] = useState(false);
     const [showSuggestions, setShowSuggestions] = useState(false);
     const [highlightIndex, setHighlightIndex] = useState(0);
@@ -277,13 +285,17 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
 
     useEffect(() => {
         setQuery(selectedName);
-    }, [entry.item, entry.customName, selectedName]);
+        if (selectedName) cancelClearAnimation();
+    }, [entry.item, entry.customName, selectedName, cancelClearAnimation]);
+
+    useEffect(cancelClearAnimation, [clearThemeKey, cancelClearAnimation]);
 
     useEffect(() => () => {
         if (clearTimerRef.current !== null) window.clearTimeout(clearTimerRef.current);
     }, []);
 
     const selectItem = (item: HardwareItem) => {
+        cancelClearAnimation();
         onUpdate(entry.id, { item, customPrice: undefined, customName: undefined });
         setQuery(rowItemName(item, isRadio));
         setShowSuggestions(false);
@@ -291,6 +303,7 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
     };
 
     const handleCustomInput = (val: string) => {
+        cancelClearAnimation();
         setQuery(val);
         onUpdate(entry.id, { customName: val, item: null });
     };
@@ -423,10 +436,12 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
             inputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         },
         setValue: (val: string) => {
+            cancelClearAnimation();
             setQuery(val);
             setShowSuggestions(true);
         },
         simulateType: (text: string) => {
+            cancelClearAnimation();
             setQuery(text);
             setShowSuggestions(true);
             setHighlightIndex(0);
@@ -460,7 +475,7 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
     const radioBrand = isRadio && entry.item && !entry.customName && !isModelInputFocused && query === selectedName
         ? entry.item.brand?.trim() : '';
     // The previous name is purely visual: the actual build and search value are already empty.
-    const clearingVisual = !selectedName && !query && !isModelInputFocused ? clearingModel : null;
+    const clearingVisual = !selectedName && !query && !isModelInputFocused && clearingModel?.themeKey === clearThemeKey ? clearingModel : null;
     const visualItem = clearingVisual ? clearingVisual.item : entry.item;
     const visualQuery = clearingVisual?.query ?? query;
     const visualRadioBrand = clearingVisual ? clearingVisual.radioBrand : radioBrand;
@@ -489,11 +504,10 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
     const clearEntry = (e: React.MouseEvent<HTMLButtonElement>) => {
         e.preventDefault();
         e.stopPropagation();
-        if (clearTimerRef.current !== null) window.clearTimeout(clearTimerRef.current);
-        clearTimerRef.current = null;
+        cancelClearAnimation();
 
         if (query && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            setClearingModel({ query, item: entry.item, radioBrand, width: inputRef.current?.offsetWidth });
+            setClearingModel({ query, item: entry.item, radioBrand, width: inputRef.current?.offsetWidth, themeKey: clearThemeKey });
             clearTimerRef.current = window.setTimeout(() => {
                 setClearingModel(null);
                 clearTimerRef.current = null;
@@ -545,7 +559,7 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
 
             <div className="min-w-0" data-live-model-with-market={onOpenMarket ? true : undefined}>
                 <div data-model-clearing={clearingVisual ? true : undefined} className={`relative min-w-0 ${isRadio ? 'live-radio-model-field' : ''} ${isMarioLiveStyle ? 'live-mario-model-field' : ''} ${isGundamLiveStyle ? 'live-gundam-model-field' : ''} ${isRogLiveStyle ? 'live-rog-model-chamber' : ''}`}>
-                    <input ref={inputRef} type="text" data-radio-readout={visualRadioBrand ? true : undefined} style={{ maxWidth: clearingVisual?.width }} className={`w-full bg-transparent border-none p-0 ${isLiveMode ? liveStyleConfig.modelText + (isMarioLiveStyle ? ' text-[15px]' : ' text-[20px]') : 'text-slate-800 dark:text-slate-200 text-[15px]'} font-semibold tracking-wide ${isLiveMode ? 'placeholder-white/20' : 'placeholder-slate-300 dark:placeholder-slate-600'} focus:ring-0 focus:outline-none ${isLiveMode ? (hasVisualContent ? 'pr-16' : 'pr-8') : (visualItem ? 'pr-14' : '')} ${isMarioLiveStyle ? `live-mario-model-input ${visualItem && !isModelInputFocused ? 'is-visualized' : ''}` : ''}`} placeholder={isLiveMode ? `${CATEGORY_MAP[entry.category]}...` : (entry.category === 'accessory' ? "输入配件名称..." : `输入/搜索 ${CATEGORY_MAP[entry.category]}...`)} value={visualQuery} onChange={e => { handleCustomInput(e.target.value); setShowSuggestions(true); setHighlightIndex(0); }} onFocus={() => { setClearingModel(null); setIsModelInputFocused(true); setShowSuggestions(true); loadCategoryProducts(); }} onBlur={() => { setIsModelInputFocused(false); setTimeout(() => setShowSuggestions(false), 200); }} onKeyDown={handleKeyDown} />
+                    <input ref={inputRef} type="text" data-radio-readout={visualRadioBrand ? true : undefined} style={{ maxWidth: clearingVisual?.width }} className={`w-full bg-transparent border-none p-0 ${isLiveMode ? liveStyleConfig.modelText + (isMarioLiveStyle ? ' text-[15px]' : ' text-[20px]') : 'text-slate-800 dark:text-slate-200 text-[15px]'} font-semibold tracking-wide ${isLiveMode ? 'placeholder-white/20' : 'placeholder-slate-300 dark:placeholder-slate-600'} focus:ring-0 focus:outline-none ${isLiveMode ? (hasVisualContent ? 'pr-16' : 'pr-8') : (visualItem ? 'pr-14' : '')} ${isMarioLiveStyle ? `live-mario-model-input ${visualItem && !isModelInputFocused ? 'is-visualized' : ''}` : ''}`} placeholder={isLiveMode ? `${CATEGORY_MAP[entry.category]}...` : (entry.category === 'accessory' ? "输入配件名称..." : `输入/搜索 ${CATEGORY_MAP[entry.category]}...`)} value={visualQuery} onChange={e => { handleCustomInput(e.target.value); setShowSuggestions(true); setHighlightIndex(0); }} onFocus={() => { cancelClearAnimation(); setIsModelInputFocused(true); setShowSuggestions(true); loadCategoryProducts(); }} onBlur={() => { setIsModelInputFocused(false); setTimeout(() => setShowSuggestions(false), 200); }} onKeyDown={handleKeyDown} />
                     {visualRadioBrand && visualItem && (
                         <div className="live-radio-model-readout" style={{ maxWidth: clearingVisual?.width }} aria-hidden="true">
                             <span className="live-radio-brand">{visualRadioBrand}</span>{' '}
