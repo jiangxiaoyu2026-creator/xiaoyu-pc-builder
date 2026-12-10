@@ -194,6 +194,7 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
     const isPixelLiveStyle = liveStyle.startsWith('pixel') && liveStyle !== 'pixel';
     const isSoftLightLiveStyle = liveStyleConfig.surface === 'light' && liveStyleConfig.frameTreatment === 'soft';
     const isRadio = isLiveMode && liveStyle === 'sunsetCoast';
+    const isVioletLiveStyle = isLiveMode && liveStyle === 'violet';
     const selectedName = entry.item ? rowItemName(entry.item, isRadio) : entry.customName || '';
     const marketTitle = onOpenMarket && entry.item ? rowItemName(entry.item, true) : '';
     const [query, setQuery] = useState(selectedName);
@@ -530,7 +531,7 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
 
     return (
         <div
-            className={`grid ${isLiveMode ? 'grid-cols-[72px_minmax(0,1fr)_44px_76px] h-full px-3 py-0' : 'grid-cols-[68px_minmax(0,1fr)_56px_64px_18px] px-3 py-2'} gap-2 items-center group transition-colors relative ${showSuggestions ? 'z-[100]' : ''} ${isMarioLiveStyle ? 'live-mario-hardware-row' : ''} ${isGundamLiveStyle ? 'live-gundam-hardware-row' : ''} ${isMessiLiveStyle ? 'live-messi-hardware-row' : ''} ${isRogLiveStyle ? 'live-rog-hardware-row' : ''} ${isLiveMode ? 'bg-transparent hover:bg-white/[0.04] transition-colors' : (entry.item ? `${theme.bgLight} dark:bg-opacity-20` : 'hover:bg-slate-50 dark:hover:bg-slate-800/50')}`}
+            className={`grid ${isLiveMode ? `grid-cols-[72px_minmax(0,1fr)_44px_76px] h-full ${isVioletLiveStyle ? 'px-2.5' : 'px-3'} py-0` : 'grid-cols-[68px_minmax(0,1fr)_56px_64px_18px] px-3 py-2'} ${isVioletLiveStyle ? 'gap-1.5' : 'gap-2'} items-center group transition-colors relative ${showSuggestions ? 'z-[100]' : ''} ${isMarioLiveStyle ? 'live-mario-hardware-row' : ''} ${isGundamLiveStyle ? 'live-gundam-hardware-row' : ''} ${isMessiLiveStyle ? 'live-messi-hardware-row' : ''} ${isRogLiveStyle ? 'live-rog-hardware-row' : ''} ${isLiveMode ? 'bg-transparent hover:bg-white/[0.04] transition-colors' : (entry.item ? `${theme.bgLight} dark:bg-opacity-20` : 'hover:bg-slate-50 dark:hover:bg-slate-800/50')}`}
             data-rog-index={isRogLiveStyle ? String(index + 1).padStart(2, '0') : undefined}
             data-rog-variant={isRogLiveStyle ? ['a', 'b', 'c'][index % 3] : undefined}
         >
