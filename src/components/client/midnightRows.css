@@ -66,7 +66,7 @@
 
 .live-violet-model-readout {
     position: absolute;
-    inset-inline: 0 4rem;
+    inset-inline: 0 2rem;
     top: 50%;
     transform: translateY(-50%);
     overflow: hidden;
@@ -81,8 +81,40 @@
 }
 
 .live-violet-model-brand {
-    color: #6d28d9;
+    color: #0066cc;
+    font-weight: 800;
 }
+
+/* Reserve the second action slot only while the row's picker is visible. */
+[data-live-layout='violet'] .group:is(:hover, :focus-within) .live-violet-model-readout {
+    inset-inline-end: 3.5rem;
+}
+
+/* The trend action shares the existing currency column rather than the model column. */
+.live-violet-market-trigger {
+    display: inline-flex;
+    flex: none;
+    width: 16px;
+    height: 28px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    color: #6d28d9;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.live-violet-market-trigger > span {
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    opacity: .8;
+}
+
+.live-violet-market-trigger:hover { color: #4c1d95; background: #ede9fe; }
+.live-violet-market-trigger:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+
 
 /* Clear the model text without moving the category, quantity or price cells. */
 @keyframes streamer-model-clear {

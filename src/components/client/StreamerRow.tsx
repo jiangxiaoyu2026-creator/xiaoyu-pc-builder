@@ -287,7 +287,8 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
     useEffect(() => {
         setQuery(selectedName);
         if (selectedName) cancelClearAnimation();
-    }, [entry.item, entry.customName, selectedName, cancelClearAnimation]);
+        if (isVioletLiveStyle && entry.item && !entry.customName) setIsModelInputFocused(false);
+    }, [entry.item, entry.customName, selectedName, cancelClearAnimation, isVioletLiveStyle]);
 
     useEffect(cancelClearAnimation, [clearThemeKey, cancelClearAnimation]);
 
@@ -299,12 +300,14 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
         cancelClearAnimation();
         onUpdate(entry.id, { item, customPrice: undefined, customName: undefined });
         setQuery(rowItemName(item, isRadio));
+        if (isVioletLiveStyle) setIsModelInputFocused(false);
         setShowSuggestions(false);
         // Stay on current row — don't call onEnter()
     };
 
     const handleCustomInput = (val: string) => {
         cancelClearAnimation();
+        if (isVioletLiveStyle) setIsModelInputFocused(true);
         setQuery(val);
         onUpdate(entry.id, { customName: val, item: null });
     };
@@ -560,12 +563,12 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
                 </span>
             </div>}
 
-            <div className="min-w-0" data-live-model-with-market={onOpenMarket ? true : undefined}>
+            <div className="min-w-0" data-live-model-with-market={onOpenMarket && !isVioletLiveStyle ? true : undefined}>
                 <div data-model-clearing={clearingVisual ? true : undefined} className={`relative min-w-0 ${isVioletLiveStyle ? 'live-violet-model-field' : ''} ${isRadio ? 'live-radio-model-field' : ''} ${isMarioLiveStyle ? 'live-mario-model-field' : ''} ${isGundamLiveStyle ? 'live-gundam-model-field' : ''} ${isRogLiveStyle ? 'live-rog-model-chamber' : ''}`}>
-                    <input ref={inputRef} type="text" data-radio-readout={visualRadioBrand ? true : undefined} data-violet-readout={visualVioletBrand ? true : undefined} style={{ maxWidth: clearingVisual?.width }} className={`w-full bg-transparent border-none p-0 ${isLiveMode ? liveStyleConfig.modelText + (isMarioLiveStyle ? ' text-[15px]' : ' text-[20px]') : 'text-slate-800 dark:text-slate-200 text-[15px]'} font-semibold tracking-wide ${isLiveMode ? 'placeholder-white/20' : 'placeholder-slate-300 dark:placeholder-slate-600'} focus:ring-0 focus:outline-none ${isLiveMode ? (hasVisualContent ? 'pr-16' : 'pr-8') : (visualItem ? 'pr-14' : '')} ${isMarioLiveStyle ? `live-mario-model-input ${visualItem && !isModelInputFocused ? 'is-visualized' : ''}` : ''}`} placeholder={isLiveMode ? `${CATEGORY_MAP[entry.category]}...` : (entry.category === 'accessory' ? "输入配件名称..." : `输入/搜索 ${CATEGORY_MAP[entry.category]}...`)} value={visualQuery} onChange={e => { handleCustomInput(e.target.value); setShowSuggestions(true); setHighlightIndex(0); }} onFocus={() => { cancelClearAnimation(); setIsModelInputFocused(true); setShowSuggestions(true); loadCategoryProducts(); }} onBlur={() => { setIsModelInputFocused(false); setTimeout(() => setShowSuggestions(false), 200); }} onKeyDown={handleKeyDown} />
+                    <input ref={inputRef} type="text" data-radio-readout={visualRadioBrand ? true : undefined} data-violet-readout={visualVioletBrand ? true : undefined} style={{ maxWidth: clearingVisual?.width }} className={`w-full bg-transparent border-none p-0 ${isLiveMode ? liveStyleConfig.modelText + (isMarioLiveStyle ? ' text-[15px]' : ' text-[20px]') : 'text-slate-800 dark:text-slate-200 text-[15px]'} font-semibold tracking-wide ${isLiveMode ? 'placeholder-white/20' : 'placeholder-slate-300 dark:placeholder-slate-600'} focus:ring-0 focus:outline-none ${isLiveMode ? (hasVisualContent ? 'pr-16' : 'pr-8') : (visualItem ? 'pr-14' : '')} ${isMarioLiveStyle ? `live-mario-model-input ${visualItem && !isModelInputFocused ? 'is-visualized' : ''}` : ''}`} placeholder={isLiveMode ? `${CATEGORY_MAP[entry.category]}...` : (entry.category === 'accessory' ? "输入配件名称..." : `输入/搜索 ${CATEGORY_MAP[entry.category]}...`)} value={visualQuery} onChange={e => { handleCustomInput(e.target.value); setShowSuggestions(true); setHighlightIndex(0); }} onPointerDown={() => { if (isVioletLiveStyle && !isModelInputFocused && document.activeElement === inputRef.current) { cancelClearAnimation(); setIsModelInputFocused(true); setShowSuggestions(true); loadCategoryProducts(); } }} onFocus={() => { cancelClearAnimation(); setIsModelInputFocused(true); setShowSuggestions(true); loadCategoryProducts(); }} onBlur={() => { setIsModelInputFocused(false); setTimeout(() => setShowSuggestions(false), 200); }} onKeyDown={handleKeyDown} />
                     {visualVioletBrand && visualItem && (
                         <div className="live-violet-model-readout"
-                            style={{ maxWidth: clearingVisual?.width == null ? undefined : Math.max(0, clearingVisual.width - 64) }} aria-hidden="true">
+                            style={{ maxWidth: clearingVisual?.width == null ? undefined : Math.max(0, clearingVisual.width - 32) }} aria-hidden="true">
                             <span className="live-violet-model-brand">{visualVioletBrand}</span>{' '}
                             <span>{visualItem.model}</span>
                         </div>
@@ -625,7 +628,7 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
                         </div>
                     )}
                 </div>
-                {onOpenMarket && (
+                {onOpenMarket && !isVioletLiveStyle && (
                     <button type="button" className={`live-market-button ${isRadio ? 'live-radio-market-button' : liveStyleConfig.modelText}`} aria-haspopup="dialog" aria-label={`${marketTitle}的价格行情`}
                         onClick={event => { setShowSuggestions(false); onOpenMarket(marketTitle, event.currentTarget); }}>
                         <TrendingUp size={13} aria-hidden="true" />行情
@@ -637,12 +640,12 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
                 {entry.category === 'accessory' ? null : (
                     !canEditQuantity ? <span className={`${isLiveMode ? liveStyleConfig.mutedText + ' text-sm' : 'text-slate-400 text-sm'}`}>×{entry.quantity}</span> : (
                         <div className={`flex items-center ${isPixelLiveStyle && isLiveMode ? `rounded-none border-2 ${liveStyleConfig.panelBg} ${liveStyleConfig.stampBorder} shadow-[2px_2px_0_#050505]` : 'rounded border'} ${isLiveMode ? `${isPixelLiveStyle ? '' : 'bg-white/5 border-white/10'}` : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}`}>
-                            <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onUpdate(entry.id, { quantity: Math.max(1, entry.quantity - 1) }); }} className={`${isLiveMode ? liveStyleConfig.mutedText + ' hover:text-white text-sm px-1' : `text-slate-400 dark:text-slate-500 hover:${theme.primary} px-0.5`} transition-colors`}>-</button>
+                            <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onUpdate(entry.id, { quantity: Math.max(1, entry.quantity - 1) }); }} className={`${isLiveMode ? liveStyleConfig.mutedText + (isVioletLiveStyle ? ' hover:text-white text-sm w-[11px] py-0 px-0 shrink-0' : ' hover:text-white text-sm px-1') : `text-slate-400 dark:text-slate-500 hover:${theme.primary} px-0.5`} transition-colors`}>-</button>
                             <input 
                                 ref={qtyRef}
                                 type="text"
                                 inputMode="numeric"
-                                className={`${isLiveMode ? 'w-7 text-[16px] font-black ' + liveStyleConfig.modelText + ' focus:bg-white/10' : 'w-5 text-[13px] dark:text-slate-200 focus:bg-slate-100 dark:focus:bg-slate-700/50'} text-center bg-transparent border-none p-0 focus:ring-0 [-moz-appearance:_textfield] [&::-webkit-outer-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none rounded`}
+                                className={`${isLiveMode ? (isVioletLiveStyle ? 'w-5 shrink-0 ' : 'w-7 ') + 'text-[16px] font-black ' + liveStyleConfig.modelText + ' focus:bg-white/10' : 'w-5 text-[13px] dark:text-slate-200 focus:bg-slate-100 dark:focus:bg-slate-700/50'} text-center bg-transparent border-none p-0 focus:ring-0 [-moz-appearance:_textfield] [&::-webkit-outer-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none rounded`}
                                 value={entry.quantity || ''} 
                                 onChange={(e) => {
                                     const valStr = e.target.value.replace(/\D/g, '');
@@ -655,15 +658,22 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
                                 }} 
                                 onKeyDown={handleQtyKeyDown}
                             />
-                            <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onUpdate(entry.id, { quantity: entry.quantity + 1 }); }} className={`${isLiveMode ? liveStyleConfig.mutedText + ' hover:text-white text-sm px-1' : `text-slate-400 dark:text-slate-500 hover:${theme.primary} px-0.5`} transition-colors`}>+</button>
+                            <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onUpdate(entry.id, { quantity: entry.quantity + 1 }); }} className={`${isLiveMode ? liveStyleConfig.mutedText + (isVioletLiveStyle ? ' hover:text-white text-sm w-[11px] py-0 px-0 shrink-0' : ' hover:text-white text-sm px-1') : `text-slate-400 dark:text-slate-500 hover:${theme.primary} px-0.5`} transition-colors`}>+</button>
                         </div>
                     )
                 )}
             </div>
 
             <div className={`flex flex-col items-end justify-center leading-none ${isRogLiveStyle ? 'live-rog-price-module' : ''}`}>
-                <div className="flex items-center gap-1 justify-end">
-                    <span className={`${isLiveMode ? liveStyleConfig.priceText + ' opacity-60' : 'text-slate-300 dark:text-slate-600'} text-sm`}>¥</span>
+                <div className={`flex items-center ${isVioletLiveStyle ? 'gap-0.5' : 'gap-1'} justify-end`}>
+                    {isVioletLiveStyle && onOpenMarket ? (
+                        <button type="button" className="live-violet-market-trigger" aria-haspopup="dialog"
+                            aria-label={`${marketTitle}的价格行情`} title="查看行情"
+                            onClick={event => { setShowSuggestions(false); onOpenMarket(marketTitle, event.currentTarget); }}>
+                            <TrendingUp size={13} aria-hidden="true" />
+                            <span aria-hidden="true">¥</span>
+                        </button>
+                    ) : <span className={`${isLiveMode ? liveStyleConfig.priceText + ' opacity-60' : 'text-slate-300 dark:text-slate-600'} text-sm`}>¥</span>}
                     <input ref={priceRef} type="text" className={`${isLiveMode ? 'w-[58px] text-[20px] font-black' : 'w-12 text-[14px]'} text-right bg-transparent border-b border-dashed border-transparent hover:border-slate-300 dark:hover:border-slate-600 focus:border-transparent ${theme.ring} focus:outline-none transition-colors ${isLiveMode ? liveStyleConfig.priceText : (entry.customPrice ? 'text-amber-600 font-bold' : 'text-slate-700 dark:text-slate-300')} ${isMarioLiveStyle ? 'live-mario-row-price' : ''}`} value={displayPrice} onChange={(e) => handlePriceChange(e.target.value)} onFocus={(e) => e.target.select()} onKeyDown={handlePriceKeyDown} />
                 </div>
             </div>
