@@ -488,7 +488,7 @@ export const LIVE_STYLES: Record<LiveStyleKey, LiveStyleConfig> = {
         categoryText: 'text-violet-600 font-black',
         modelText: 'text-slate-950 font-black',
         priceText: 'text-fuchsia-600 font-black',
-        totalPriceText: 'text-transparent bg-clip-text bg-gradient-to-r from-violet-700 via-fuchsia-600 to-rose-500',
+        totalPriceText: 'text-violet-700',
         divider: 'divide-violet-500/20',
         headerBg: 'bg-gradient-to-r from-white via-violet-50/80 to-white border-b border-violet-600/25',
         border: 'border-violet-600/30',

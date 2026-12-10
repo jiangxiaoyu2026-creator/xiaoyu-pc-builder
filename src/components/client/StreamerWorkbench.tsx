@@ -104,7 +104,7 @@ const LIVE_FRAME_FAMILY_CLASSES = {
 
 // The live config sheet is used for capture/layout workflows. Keep this canvas fixed.
 const LIVE_CONFIG_SHEET_WIDTH = 964;
-const VIOLET_LIVE_CONFIG_SHEET_WIDTH = 840;
+const VIOLET_LIVE_CONFIG_SHEET_WIDTH = 824;
 const LIVE_CONFIG_SHEET_HEIGHT = 790;
 const LIVE_CONFIG_SHEET_FRAME_STYLE = {
     width: `${LIVE_CONFIG_SHEET_WIDTH}px`,

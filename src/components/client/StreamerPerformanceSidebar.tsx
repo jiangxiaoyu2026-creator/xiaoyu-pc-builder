@@ -138,6 +138,7 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
     const isMessiLiveStyle = isLiveMode && liveStyle === 'pure';
     const isRogLiveStyle = liveStyle === 'pink';
     const isCoastLiveStyle = isLiveMode && liveStyle === 'sunsetCoast';
+    const isVioletLiveStyle = isLiveMode && liveStyle === 'violet';
     const isLightLiveStyle = liveStyleConfig.surface === 'light';
     const liveControlBg = isPixelLiveStyle ? `${liveStyleConfig.panelBg} ${liveStyleConfig.stampBorder} shadow-[2px_2px_0_#050505]` : isLightLiveStyle ? 'bg-white/55 border-slate-950/10' : 'bg-white/[0.06] border-white/10';
     const liveControlHover = isPixelLiveStyle ? 'hover:brightness-110' : isLightLiveStyle ? 'hover:bg-white/75' : 'hover:bg-white/[0.1]';
@@ -371,7 +372,7 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
     const now = new Date();
     const timeString = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
     return (
-        <div className={`${isLiveMode ? 'flex' : 'hidden xl:flex'} flex-col shrink-0 border-l ${isMarioLiveStyle ? 'live-mario-sidebar' : ''} ${isGundamLiveStyle ? 'live-gundam-sidebar' : ''} ${isMessiLiveStyle ? 'live-messi-sidebar' : ''} ${isRogLiveStyle ? 'live-rog-sidebar' : ''} ${isLiveMode ? `h-full w-[240px] gap-2 p-2 ${liveStyleConfig.sectionBg} ${liveStyleConfig.stampBorder} ${isPixelLiveStyle ? 'border-l-4 shadow-[6px_0_0_#050505]' : 'border-l-2 shadow-2xl'} overflow-hidden` : 'w-[260px] gap-2.5 p-3 border-slate-200 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-800/20 xl:sticky xl:top-0 xl:max-h-screen overflow-y-auto hide-scrollbar'}`}>
+        <div className={`${isLiveMode ? 'flex' : 'hidden xl:flex'} flex-col shrink-0 ${isVioletLiveStyle ? '' : 'border-l'} ${isMarioLiveStyle ? 'live-mario-sidebar' : ''} ${isGundamLiveStyle ? 'live-gundam-sidebar' : ''} ${isMessiLiveStyle ? 'live-messi-sidebar' : ''} ${isRogLiveStyle ? 'live-rog-sidebar' : ''} ${isLiveMode ? (isVioletLiveStyle ? 'self-stretch h-auto w-[216px] m-1 gap-1.5 p-1.5 border-2 border-violet-400/70 rounded-[10px] bg-white/95 shadow-[0_4px_12px_rgba(76,29,149,0.16)] overflow-hidden' : `h-full w-[240px] gap-2 p-2 ${liveStyleConfig.sectionBg} ${liveStyleConfig.stampBorder} ${isPixelLiveStyle ? 'border-l-4 shadow-[6px_0_0_#050505]' : 'border-l-2 shadow-2xl'} overflow-hidden`) : 'w-[260px] gap-2.5 p-3 border-slate-200 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-800/20 xl:sticky xl:top-0 xl:max-h-screen overflow-y-auto hide-scrollbar'}`}>
 
             {/* In Live Mode: Special Layout Order */}
             {isLiveMode ? (
@@ -498,10 +499,10 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
                     </div>
 
                     {/* 3. FPS single column */}
-                        <div className={`${liveStyleConfig.panelBg} border ${liveStyleConfig.border} ${isPixelLiveStyle ? 'rounded-none border-2 shadow-[3px_3px_0_#050505]' : 'shadow-sm rounded-lg'} p-2 relative flex-1 flex flex-col min-h-[330px] ${isMarioLiveStyle ? 'live-mario-fps-panel' : ''} ${isGundamLiveStyle ? 'live-gundam-fps-panel' : ''} ${isMessiLiveStyle ? 'live-messi-fps-panel' : ''} ${isRogLiveStyle ? 'live-rog-fps-panel' : ''}`}>
-                        <div className="flex items-center justify-between mb-2 relative z-10">
-                            <div className={`text-[12px] font-black tracking-widest ${liveStyleConfig.accentText}`}>{isGundamLiveStyle ? 'FPS' : isMessiLiveStyle ? '冠军赛场 FPS' : isRogLiveStyle ? 'ROG BENCHMARK FPS' : '游戏实测FPS'}</div>
-                            <div className={`grid grid-cols-3 gap-1 w-[122px] ${liveControlBg} border p-0.5 ${isPixelLiveStyle ? 'rounded-none' : 'rounded-lg'} shadow-sm ${isMarioLiveStyle ? 'live-mario-resolution-switch' : ''} ${isGundamLiveStyle ? 'live-gundam-resolution-switch' : ''}`} title="切换分辨率">
+                        <div className={`${liveStyleConfig.panelBg} border ${liveStyleConfig.border} ${isPixelLiveStyle ? 'rounded-none border-2 shadow-[3px_3px_0_#050505]' : 'shadow-sm rounded-lg'} ${isVioletLiveStyle ? 'p-1.5 min-h-[310px]' : 'p-2 min-h-[330px]'} relative flex-1 flex flex-col ${isMarioLiveStyle ? 'live-mario-fps-panel' : ''} ${isGundamLiveStyle ? 'live-gundam-fps-panel' : ''} ${isMessiLiveStyle ? 'live-messi-fps-panel' : ''} ${isRogLiveStyle ? 'live-rog-fps-panel' : ''}`}>
+                        <div className={`flex items-center justify-between ${isVioletLiveStyle ? 'gap-1 mb-1.5' : 'mb-2'} relative z-10`}>
+                            <div className={`text-[12px] font-black ${isVioletLiveStyle ? 'tracking-wider whitespace-nowrap' : 'tracking-widest'} ${liveStyleConfig.accentText}`}>{isGundamLiveStyle ? 'FPS' : isMessiLiveStyle ? '冠军赛场 FPS' : isRogLiveStyle ? 'ROG BENCHMARK FPS' : '游戏实测FPS'}</div>
+                            <div className={`grid grid-cols-3 ${isVioletLiveStyle ? 'gap-0.5 w-[90px] shrink-0' : 'gap-1 w-[122px]'} ${liveControlBg} border p-0.5 ${isPixelLiveStyle ? 'rounded-none' : 'rounded-lg'} shadow-sm ${isMarioLiveStyle ? 'live-mario-resolution-switch' : ''} ${isGundamLiveStyle ? 'live-gundam-resolution-switch' : ''}`} title="切换分辨率">
                                 {[1080, 1440, 2160].map(res => (
                                     <button
                                         key={res}
@@ -514,16 +515,16 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
                                 ))}
                             </div>
                         </div>
-                        <div className={`relative z-10 flex-1 overflow-hidden pr-1 space-y-2`}>
+                        <div className={`relative z-10 flex-1 overflow-hidden ${isVioletLiveStyle ? 'pr-0 space-y-1.5' : 'pr-1 space-y-2'}`}>
                             {loadingFps ? (
                                 <div className={`py-8 flex flex-col items-center justify-center text-white/50 gap-3 h-full`}>
                                     <RefreshCw size={24} className="animate-spin opacity-80" />
                                 </div>
                             ) : fpsData.length > 0 ? (
                                 displayFpsData.map((item, idx) => (
-                                    <div key={idx} className="flex items-center gap-2">
+                                    <div key={idx} className={`flex items-center ${isVioletLiveStyle ? 'gap-1.5' : 'gap-2'}`}>
                                         {!isGundamLiveStyle && <div className="relative shrink-0">
-                                            <GameFpsIcon name={item.name} className={`w-8 h-8 rounded-full object-cover border-2 ${liveStyleConfig.border}`} />
+                                            <GameFpsIcon name={item.name} className={`${isVioletLiveStyle ? 'w-7 h-7' : 'w-8 h-8'} rounded-full object-cover border-2 ${liveStyleConfig.border}`} />
                                         </div>}
                                         <div className="flex-1 min-w-0">
                                             <div className={`text-[11px] font-black ${liveStyleConfig.modelText} truncate mb-0.5`}>{item.name}</div>
@@ -547,7 +548,7 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
 
                     {/* 4. Pricing at bottom */}
                     {pricingProps && (
-                        <div className={`${liveStyleConfig.panelBg} border ${liveStyleConfig.border} ${isPixelLiveStyle ? 'rounded-none border-2 shadow-[3px_3px_0_#050505]' : 'rounded-lg shadow-sm'} p-2.5 relative mt-auto shrink-0 flex flex-col gap-1.5 ${isMarioLiveStyle ? 'live-mario-pricing-panel' : ''} ${isGundamLiveStyle ? 'live-gundam-pricing-panel' : ''} ${isMessiLiveStyle ? 'live-messi-pricing-panel' : ''} ${isRogLiveStyle ? 'live-rog-pricing-panel' : ''}`}>
+                        <div className={`${liveStyleConfig.panelBg} border ${liveStyleConfig.border} ${isPixelLiveStyle ? 'rounded-none border-2 shadow-[3px_3px_0_#050505]' : 'rounded-lg shadow-sm'} ${isVioletLiveStyle ? 'p-2' : 'p-2.5'} relative mt-auto shrink-0 flex flex-col gap-1.5 ${isMarioLiveStyle ? 'live-mario-pricing-panel' : ''} ${isGundamLiveStyle ? 'live-gundam-pricing-panel' : ''} ${isMessiLiveStyle ? 'live-messi-pricing-panel' : ''} ${isRogLiveStyle ? 'live-rog-pricing-panel' : ''}`}>
                             {isMarioLiveStyle && <img className="live-mario-pricing-castle" src="/assets/themes/mario-game/castle.svg" alt="" aria-hidden="true" />}
                             <div className={`flex items-center justify-between gap-2 ${isMarioLiveStyle ? 'live-mario-pricing-header' : ''}`}>
                                 <div className={`text-[12px] font-black ${liveStyleConfig.modelText} ${isMarioLiveStyle ? 'live-mario-pricing-title' : ''} ${isGundamLiveStyle ? 'live-gundam-pricing-title' : ''} ${isMessiLiveStyle ? 'live-messi-pricing-title' : ''} ${isRogLiveStyle ? 'live-rog-pricing-title' : ''}`}>
@@ -585,7 +586,7 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
                                         )}
                                     </div>
                                 ) : (
-                                    <div className={`relative group w-[118px] ${isMarioLiveStyle ? 'live-mario-discount-control' : ''}`}>
+                                    <div className={`relative group ${isVioletLiveStyle ? 'w-[102px]' : 'w-[118px]'} ${isMarioLiveStyle ? 'live-mario-discount-control' : ''}`}>
                                         <select
                                             value={pricingProps.discountRate}
                                             onChange={(e) => {
@@ -602,26 +603,26 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
                                 )}
                             </div>
 
-                            <div className={`grid grid-cols-[70px_1fr] gap-2 items-end ${isMarioLiveStyle ? 'live-mario-pricing-values' : ''}`}>
-                                <div className={`flex flex-col gap-0.5 ${isMarioLiveStyle ? 'live-mario-price-original' : ''}`}>
+                            <div className={`${isVioletLiveStyle ? 'flex flex-col gap-1' : 'grid grid-cols-[70px_1fr] gap-2 items-end'} ${isMarioLiveStyle ? 'live-mario-pricing-values' : ''}`}>
+                                <div className={`${isVioletLiveStyle ? 'flex items-baseline justify-between gap-2' : 'flex flex-col gap-0.5'} ${isMarioLiveStyle ? 'live-mario-price-original' : ''}`}>
                                     <span className={`text-[10px] font-black ${liveStyleConfig.mutedText}`}>原价</span>
                                     <span className={`text-lg font-black line-through decoration-2 ${liveStyleConfig.mutedText}`}>¥{Math.floor(pricingProps.pricing.standardPrice)}</span>
                                 </div>
-                                <div className={`flex flex-col items-end ${isMarioLiveStyle ? 'live-mario-price-final' : ''}`}>
+                                <div className={`${isVioletLiveStyle ? 'flex items-baseline justify-between gap-1' : 'flex flex-col items-end'} ${isMarioLiveStyle ? 'live-mario-price-final' : ''}`}>
                                     <span className={`text-[10px] font-black ${liveStyleConfig.accentText}`}>优惠后</span>
-                                    <div className={`flex items-baseline gap-1 leading-none ${isMarioLiveStyle ? 'live-mario-final-price-line' : ''}`}>
+                                    <div className={`flex items-baseline ${isVioletLiveStyle ? 'gap-0.5 shrink-0' : 'gap-1'} leading-none ${isMarioLiveStyle ? 'live-mario-final-price-line' : ''}`}>
                                         <span className={`text-xl font-bold ${liveStyleConfig.totalPriceText}`}>¥</span>
-                                        <span className={`text-4xl font-black drop-shadow-md ${liveStyleConfig.totalPriceText} font-mono tracking-tighter`}>
+                                        <span className={`${isVioletLiveStyle && Math.abs(pricingProps.pricing.finalPrice) >= 1000000 ? 'text-[30px]' : 'text-4xl'} font-black ${liveStyleConfig.totalPriceText} ${isVioletLiveStyle ? 'tabular-nums tracking-tight' : 'drop-shadow-md font-mono tracking-tighter'}`} style={isVioletLiveStyle ? { fontFamily: 'Arial, "Microsoft YaHei", sans-serif' } : undefined}>
                                             <SidebarRollingPrice value={pricingProps.pricing.finalPrice} />
                                         </span>
                                     </div>
                                 </div>
                             </div>
-                            <div className={`flex items-center justify-between gap-2 ${isMarioLiveStyle ? 'live-mario-pricing-meta' : ''}`}>
+                            <div className={`flex items-center justify-between ${isVioletLiveStyle ? 'gap-1 flex-wrap' : 'gap-2'} ${isMarioLiveStyle ? 'live-mario-pricing-meta' : ''}`}>
                                 <span className={`${pricingProps.pricing.savedAmount > 0 ? liveStyleConfig.savedBadge : `bg-white/20 ${liveStyleConfig.modelText} opacity-75`} px-2 py-0.5 rounded-full text-[11px] font-black`}>
                                     已省 ¥{pricingProps.pricing.savedAmount}
                                 </span>
-                                <span className={`text-[9px] ${liveStyleConfig.accentText} opacity-80 tracking-widest`}>
+                                <span className={`text-[9px] ${liveStyleConfig.accentText} opacity-80 ${isVioletLiveStyle ? 'tracking-normal' : 'tracking-widest'}`}>
                                     {timeString}
                                 </span>
                             </div>
