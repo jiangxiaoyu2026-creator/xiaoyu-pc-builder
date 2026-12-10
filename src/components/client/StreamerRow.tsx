@@ -480,6 +480,8 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
     const visualItem = clearingVisual ? clearingVisual.item : entry.item;
     const visualQuery = clearingVisual?.query ?? query;
     const visualRadioBrand = clearingVisual ? clearingVisual.radioBrand : radioBrand;
+    const visualVioletBrand = isVioletLiveStyle && visualItem && !entry.customName && !isModelInputFocused
+        && visualQuery === rowItemName(visualItem, false) ? visualItem.brand?.trim() : '';
     const hasRowContent = Boolean(entry.item || entry.customName || entry.customPrice || entry.quantity > 1);
     const hasVisualContent = hasRowContent || Boolean(clearingVisual);
 
@@ -559,8 +561,15 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
             </div>}
 
             <div className="min-w-0" data-live-model-with-market={onOpenMarket ? true : undefined}>
-                <div data-model-clearing={clearingVisual ? true : undefined} className={`relative min-w-0 ${isRadio ? 'live-radio-model-field' : ''} ${isMarioLiveStyle ? 'live-mario-model-field' : ''} ${isGundamLiveStyle ? 'live-gundam-model-field' : ''} ${isRogLiveStyle ? 'live-rog-model-chamber' : ''}`}>
-                    <input ref={inputRef} type="text" data-radio-readout={visualRadioBrand ? true : undefined} style={{ maxWidth: clearingVisual?.width }} className={`w-full bg-transparent border-none p-0 ${isLiveMode ? liveStyleConfig.modelText + (isMarioLiveStyle ? ' text-[15px]' : ' text-[20px]') : 'text-slate-800 dark:text-slate-200 text-[15px]'} font-semibold tracking-wide ${isLiveMode ? 'placeholder-white/20' : 'placeholder-slate-300 dark:placeholder-slate-600'} focus:ring-0 focus:outline-none ${isLiveMode ? (hasVisualContent ? 'pr-16' : 'pr-8') : (visualItem ? 'pr-14' : '')} ${isMarioLiveStyle ? `live-mario-model-input ${visualItem && !isModelInputFocused ? 'is-visualized' : ''}` : ''}`} placeholder={isLiveMode ? `${CATEGORY_MAP[entry.category]}...` : (entry.category === 'accessory' ? "输入配件名称..." : `输入/搜索 ${CATEGORY_MAP[entry.category]}...`)} value={visualQuery} onChange={e => { handleCustomInput(e.target.value); setShowSuggestions(true); setHighlightIndex(0); }} onFocus={() => { cancelClearAnimation(); setIsModelInputFocused(true); setShowSuggestions(true); loadCategoryProducts(); }} onBlur={() => { setIsModelInputFocused(false); setTimeout(() => setShowSuggestions(false), 200); }} onKeyDown={handleKeyDown} />
+                <div data-model-clearing={clearingVisual ? true : undefined} className={`relative min-w-0 ${isVioletLiveStyle ? 'live-violet-model-field' : ''} ${isRadio ? 'live-radio-model-field' : ''} ${isMarioLiveStyle ? 'live-mario-model-field' : ''} ${isGundamLiveStyle ? 'live-gundam-model-field' : ''} ${isRogLiveStyle ? 'live-rog-model-chamber' : ''}`}>
+                    <input ref={inputRef} type="text" data-radio-readout={visualRadioBrand ? true : undefined} data-violet-readout={visualVioletBrand ? true : undefined} style={{ maxWidth: clearingVisual?.width }} className={`w-full bg-transparent border-none p-0 ${isLiveMode ? liveStyleConfig.modelText + (isMarioLiveStyle ? ' text-[15px]' : ' text-[20px]') : 'text-slate-800 dark:text-slate-200 text-[15px]'} font-semibold tracking-wide ${isLiveMode ? 'placeholder-white/20' : 'placeholder-slate-300 dark:placeholder-slate-600'} focus:ring-0 focus:outline-none ${isLiveMode ? (hasVisualContent ? 'pr-16' : 'pr-8') : (visualItem ? 'pr-14' : '')} ${isMarioLiveStyle ? `live-mario-model-input ${visualItem && !isModelInputFocused ? 'is-visualized' : ''}` : ''}`} placeholder={isLiveMode ? `${CATEGORY_MAP[entry.category]}...` : (entry.category === 'accessory' ? "输入配件名称..." : `输入/搜索 ${CATEGORY_MAP[entry.category]}...`)} value={visualQuery} onChange={e => { handleCustomInput(e.target.value); setShowSuggestions(true); setHighlightIndex(0); }} onFocus={() => { cancelClearAnimation(); setIsModelInputFocused(true); setShowSuggestions(true); loadCategoryProducts(); }} onBlur={() => { setIsModelInputFocused(false); setTimeout(() => setShowSuggestions(false), 200); }} onKeyDown={handleKeyDown} />
+                    {visualVioletBrand && visualItem && (
+                        <div className="live-violet-model-readout"
+                            style={{ maxWidth: clearingVisual?.width == null ? undefined : Math.max(0, clearingVisual.width - 64) }} aria-hidden="true">
+                            <span className="live-violet-model-brand">{visualVioletBrand}</span>{' '}
+                            <span>{visualItem.model}</span>
+                        </div>
+                    )}
                     {visualRadioBrand && visualItem && (
                         <div className="live-radio-model-readout" style={{ maxWidth: clearingVisual?.width }} aria-hidden="true">
                             <span className="live-radio-brand">{visualRadioBrand}</span>{' '}

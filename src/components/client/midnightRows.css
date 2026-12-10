@@ -59,6 +59,31 @@
     .live-radio-model-readout { font-size: 14px; }
 }
 
+/* Selected models in the violet theme separate the catalog brand from the model. */
+.live-violet-model-field input[data-violet-readout] {
+    opacity: 0;
+}
+
+.live-violet-model-readout {
+    position: absolute;
+    inset-inline: 0 4rem;
+    top: 50%;
+    transform: translateY(-50%);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: #020617;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: .025em;
+    pointer-events: none;
+}
+
+.live-violet-model-brand {
+    color: #6d28d9;
+}
+
 /* Clear the model text without moving the category, quantity or price cells. */
 @keyframes streamer-model-clear {
     to {
@@ -68,7 +93,8 @@
     }
 }
 
-[data-model-clearing] > input:not([data-radio-readout]):not(.is-visualized),
+[data-model-clearing] > input:not([data-radio-readout]):not([data-violet-readout]):not(.is-visualized),
+[data-model-clearing] > .live-violet-model-readout,
 [data-model-clearing] > .live-radio-model-readout,
 [data-model-clearing] > .live-mario-model-display {
     transform-origin: left center;
@@ -77,6 +103,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     [data-model-clearing] > input,
+    [data-model-clearing] > .live-violet-model-readout,
     [data-model-clearing] > .live-radio-model-readout,
     [data-model-clearing] > .live-mario-model-display {
         animation: none;
