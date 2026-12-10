@@ -174,6 +174,31 @@ function rowItemName(item: HardwareItem, radio: boolean) {
     return [item.brand?.trim(), radioModelName(item)].filter(Boolean).join(' ');
 }
 
+type ClearParticle = {
+    x: number; y: number; dx: number; dy: number; size: number; delay: number; brand: boolean;
+};
+
+function makeClearParticles(text: string, width: number | undefined, fontSize: number, reserved: number, brand: string): ClearParticle[] {
+    const estimate = (value: string) => Array.from(value).reduce((total, character) =>
+        total + fontSize * ((character.codePointAt(0) ?? 0) > 255 ? 1 : .56), 0);
+    const textWidth = Math.max(12, Math.min(estimate(text), width == null ? estimate(text) : Math.max(12, width - reserved)));
+    const brandWidth = estimate(brand);
+    const count = Math.min(24, Math.max(10, Math.round(textWidth / 11)));
+    return Array.from({ length: count }, (_, index) => {
+        const x = Math.round((index + .4) / count * textWidth);
+        const rising = index % 2 === 0;
+        return {
+            x,
+            y: 34 + (index * 17 % 33),
+            dx: (index * 13 % 25) - 12,
+            dy: (rising ? -1 : 1) * (7 + index * 7 % 13),
+            size: 2 + index * 7 % 3,
+            delay: index * 5 % 21,
+            brand: x < brandWidth,
+        };
+    });
+}
+
 interface StreamerRowProps {
     entry: BuildEntry;
     index: number;
@@ -199,7 +224,7 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
     const marketTitle = onOpenMarket && entry.item ? rowItemName(entry.item, true) : '';
     const [query, setQuery] = useState(selectedName);
     const [clearingModel, setClearingModel] = useState<{
-        query: string; item: HardwareItem | null; radioBrand?: string; width?: number; themeKey: string;
+        query: string; item: HardwareItem | null; radioBrand?: string; width?: number; themeKey: string; particles: ClearParticle[];
     } | null>(null);
     const clearTimerRef = useRef<number | null>(null);
     const clearThemeKey = `${isLiveMode}:${liveStyle}`;
@@ -513,11 +538,16 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
         cancelClearAnimation();
 
         if (query && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            setClearingModel({ query, item: entry.item, radioBrand, width: inputRef.current?.offsetWidth, themeKey: clearThemeKey });
+            const width = inputRef.current?.offsetWidth;
+            const fontSize = isRadio ? 16 : isMarioLiveStyle || !isLiveMode ? 15 : 20;
+            const reserved = isVioletLiveStyle ? 52 : isLiveMode ? 64 : 0;
+            const brand = isVioletLiveStyle ? entry.item?.brand?.trim() || '' : '';
+            setClearingModel({ query, item: entry.item, radioBrand, width, themeKey: clearThemeKey,
+                particles: makeClearParticles(query, width, fontSize, reserved, brand) });
             clearTimerRef.current = window.setTimeout(() => {
                 setClearingModel(null);
                 clearTimerRef.current = null;
-            }, 150);
+            }, 220);
         } else {
             setClearingModel(null);
         }
@@ -583,6 +613,22 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
                         <div className={`live-mario-model-display ${hasVisualContent ? 'has-actions' : ''}`} style={{ maxWidth: clearingVisual?.width }} aria-hidden="true">
                             <span className="live-mario-model-brand">{visualItem.brand}</span>
                             <span className="live-mario-model-name">{visualItem.model}</span>
+                        </div>
+                    )}
+                    {clearingVisual && (
+                        <div className={`streamer-clear-particles ${isLiveMode ? liveStyleConfig.modelText : 'text-slate-700 dark:text-slate-200'}`} aria-hidden="true">
+                            {clearingVisual.particles.map((particle, particleIndex) => (
+                                <span key={particleIndex} className="streamer-clear-particle" style={{
+                                    left: particle.x,
+                                    top: particle.y + '%',
+                                    width: particle.size,
+                                    height: particle.size,
+                                    color: particle.brand ? '#0066cc' : undefined,
+                                    '--particle-dx': particle.dx + 'px',
+                                    '--particle-dy': particle.dy + 'px',
+                                    '--particle-delay': particle.delay + 'ms',
+                                } as React.CSSProperties} />
+                            ))}
                         </div>
                     )}
                     {isLiveMode && onOpenPicker && (

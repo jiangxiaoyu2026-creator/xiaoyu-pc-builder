@@ -118,11 +118,32 @@
 
 /* Clear the model text without moving the category, quantity or price cells. */
 @keyframes streamer-model-clear {
-    to {
-        opacity: 0;
-        translate: -8px 0;
-        scale: 0.98;
-    }
+    45% { opacity: .5; }
+    to { opacity: 0; translate: -3px 0; }
+}
+
+/* One short, bounded burst; the real build is already empty. */
+.streamer-clear-particles {
+    position: absolute;
+    inset: -7px 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.streamer-clear-particle {
+    position: absolute;
+    border-radius: 40%;
+    background: currentColor;
+    opacity: 0;
+    animation: streamer-particle-dissolve 180ms ease-out var(--particle-delay, 0ms) both;
+}
+
+@keyframes streamer-particle-dissolve {
+    0% { opacity: 0; transform: translate(0, 0) scale(.6); }
+    16% { opacity: .95; }
+    70% { opacity: .48; }
+    100% { opacity: 0; transform: translate(var(--particle-dx), var(--particle-dy)) scale(.08); }
 }
 
 [data-model-clearing] > input:not([data-radio-readout]):not([data-violet-readout]):not(.is-visualized),
@@ -130,10 +151,11 @@
 [data-model-clearing] > .live-radio-model-readout,
 [data-model-clearing] > .live-mario-model-display {
     transform-origin: left center;
-    animation: streamer-model-clear 130ms cubic-bezier(.2, .65, .35, 1) both;
+    animation: streamer-model-clear 110ms cubic-bezier(.2, .65, .35, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .streamer-clear-particles { display: none; }
     [data-model-clearing] > input,
     [data-model-clearing] > .live-violet-model-readout,
     [data-model-clearing] > .live-radio-model-readout,
