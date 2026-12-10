@@ -872,7 +872,7 @@ function StreamerWorkbench({
                             </AnimatePresence>
                         </div>
                         {isLiveMode && (
-                            <div className={`px-4 py-2.5 border-t ${liveStyleConfig.border} ${liveStyleConfig.headerBg} ${liveStyleConfig.modelText} flex items-center justify-between gap-3 shrink-0 ${isMarioLiveStyle ? 'live-mario-service-footer' : ''} ${isGundamLiveStyle ? 'live-gundam-service-footer' : ''} ${isMessiLiveStyle ? 'live-messi-service-footer' : ''} ${isRogLiveStyle ? 'live-rog-service-footer' : ''} ${isCoastLiveStyle ? 'live-radio-services' : ''}`}>
+                            <div data-market-footer-anchor className={`px-4 py-2.5 border-t ${liveStyleConfig.border} ${liveStyleConfig.headerBg} ${liveStyleConfig.modelText} flex items-center justify-between gap-3 shrink-0 ${isMarioLiveStyle ? 'live-mario-service-footer' : ''} ${isGundamLiveStyle ? 'live-gundam-service-footer' : ''} ${isMessiLiveStyle ? 'live-messi-service-footer' : ''} ${isRogLiveStyle ? 'live-rog-service-footer' : ''} ${isCoastLiveStyle ? 'live-radio-services' : ''}`}>
                                 {isMarioLiveStyle && (
                                     <div aria-hidden="true" className="live-mario-bottom-chase">
                                         <div className="live-mario-bottom-target-track">

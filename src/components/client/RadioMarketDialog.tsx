@@ -36,10 +36,12 @@ export function RadioMarketDialog({ selection, id, onClose }: {
         }
         root.style.overflowY = 'hidden';
 
-        // Center over the config table, leaving the performance/price sidebar visible.
+        // Align to the actual configuration sheet, not the viewport center or bottom.
         const boundary = trigger.closest<HTMLElement>('[data-hardware-picker-boundary]');
+        const footer = boundary?.querySelector<HTMLElement>('[data-market-footer-anchor]');
         const syncPosition = () => {
             const viewportWidth = root.clientWidth || window.innerWidth;
+            const viewportHeight = window.innerHeight;
             const rect = boundary?.getBoundingClientRect();
             const visibleLeft = Math.max(0, rect?.left ?? 0);
             const visibleRight = Math.min(viewportWidth, rect?.right ?? viewportWidth);
@@ -49,6 +51,17 @@ export function RadioMarketDialog({ selection, id, onClose }: {
             const width = Math.min(660, Math.max(0, right - left - 28));
             dialog.style.setProperty('--radio-market-width', width + 'px');
             dialog.style.setProperty('--radio-market-left', Math.round(left + (right - left - width) / 2) + 'px');
+
+            const topEdge = Math.max(12, rect?.top ?? 12);
+            const footerTop = footer?.getBoundingClientRect().top;
+            const sheetBottom = footerTop != null && footerTop > topEdge
+                ? footerTop - 8 : (rect?.bottom ?? viewportHeight) - 12;
+            const desiredBottom = Math.min(viewportHeight - 12, sheetBottom);
+            const fitsSheet = useBoundary && desiredBottom - topEdge >= 230;
+            const bottomEdge = fitsSheet ? desiredBottom : viewportHeight - 12;
+            const upperLimit = fitsSheet ? topEdge : 12;
+            dialog.style.setProperty('--radio-market-bottom', Math.max(12, Math.round(viewportHeight - bottomEdge)) + 'px');
+            dialog.style.setProperty('--radio-market-max-height', Math.max(0, Math.floor(bottomEdge - upperLimit)) + 'px');
         };
         syncPosition();
         window.addEventListener('resize', syncPosition);
