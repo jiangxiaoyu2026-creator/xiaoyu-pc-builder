@@ -545,7 +545,7 @@ function StreamerWorkbench({
             className={isLiveMode ? 'relative isolate mx-auto shrink-0' : 'w-full'}
             data-live-layout={isLiveMode ? liveStyle : undefined}
             data-radio-view={isCoastLiveStyle ? radioTab : undefined}
-            style={isLiveMode && !isCoastLiveStyle ? LIVE_CONFIG_SHEET_FRAME_STYLE : undefined}
+            style={isCoastLiveStyle ? { '--radio-sheet-height': LIVE_CONFIG_SHEET_SHELL_STYLE.height } as React.CSSProperties : isLiveMode ? LIVE_CONFIG_SHEET_FRAME_STYLE : undefined}
         >
         {isLiveMode && liveStyleConfig.frameMotion !== 'none' && !isMarioLiveStyle && (
             <div aria-hidden="true" className="live-outside-art" data-live-theme={liveStyle} />
