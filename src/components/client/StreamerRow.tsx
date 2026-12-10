@@ -197,6 +197,10 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
     const selectedName = entry.item ? rowItemName(entry.item, isRadio) : entry.customName || '';
     const marketTitle = onOpenMarket && entry.item ? rowItemName(entry.item, true) : '';
     const [query, setQuery] = useState(selectedName);
+    const [clearingModel, setClearingModel] = useState<{
+        query: string; item: HardwareItem | null; radioBrand?: string; width?: number;
+    } | null>(null);
+    const clearTimerRef = useRef<number | null>(null);
     const [isModelInputFocused, setIsModelInputFocused] = useState(false);
     const [showSuggestions, setShowSuggestions] = useState(false);
     const [highlightIndex, setHighlightIndex] = useState(0);
@@ -274,6 +278,10 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
     useEffect(() => {
         setQuery(selectedName);
     }, [entry.item, entry.customName, selectedName]);
+
+    useEffect(() => () => {
+        if (clearTimerRef.current !== null) window.clearTimeout(clearTimerRef.current);
+    }, []);
 
     const selectItem = (item: HardwareItem) => {
         onUpdate(entry.id, { item, customPrice: undefined, customName: undefined });
@@ -451,7 +459,13 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
     const displayPrice = entry.customPrice ?? entry.item?.price ?? 0;
     const radioBrand = isRadio && entry.item && !entry.customName && !isModelInputFocused && query === selectedName
         ? entry.item.brand?.trim() : '';
+    // The previous name is purely visual: the actual build and search value are already empty.
+    const clearingVisual = !selectedName && !query && !isModelInputFocused ? clearingModel : null;
+    const visualItem = clearingVisual ? clearingVisual.item : entry.item;
+    const visualQuery = clearingVisual?.query ?? query;
+    const visualRadioBrand = clearingVisual ? clearingVisual.radioBrand : radioBrand;
     const hasRowContent = Boolean(entry.item || entry.customName || entry.customPrice || entry.quantity > 1);
+    const hasVisualContent = hasRowContent || Boolean(clearingVisual);
 
     const CATEGORY_STYLES: Record<string, { bg: string, text: string }> = {
         cpu: { bg: theme.bgLight, text: theme.primary },
@@ -475,6 +489,21 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
     const clearEntry = (e: React.MouseEvent<HTMLButtonElement>) => {
         e.preventDefault();
         e.stopPropagation();
+        if (clearTimerRef.current !== null) window.clearTimeout(clearTimerRef.current);
+        clearTimerRef.current = null;
+
+        if (query && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            setClearingModel({ query, item: entry.item, radioBrand, width: inputRef.current?.offsetWidth });
+            clearTimerRef.current = window.setTimeout(() => {
+                setClearingModel(null);
+                clearTimerRef.current = null;
+            }, 240);
+        } else {
+            setClearingModel(null);
+        }
+
+        setQuery('');
+        setShowSuggestions(false);
         onUpdate(entry.id, { item: null, customPrice: undefined, customName: undefined, quantity: 1 });
     };
     const openPicker = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -515,18 +544,18 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
             </div>}
 
             <div className="min-w-0" data-live-model-with-market={onOpenMarket ? true : undefined}>
-                <div className={`relative min-w-0 ${isRadio ? 'live-radio-model-field' : ''} ${isMarioLiveStyle ? 'live-mario-model-field' : ''} ${isGundamLiveStyle ? 'live-gundam-model-field' : ''} ${isRogLiveStyle ? 'live-rog-model-chamber' : ''}`}>
-                    <input ref={inputRef} type="text" data-radio-readout={radioBrand ? true : undefined} className={`w-full bg-transparent border-none p-0 ${isLiveMode ? liveStyleConfig.modelText + (isMarioLiveStyle ? ' text-[15px]' : ' text-[20px]') : 'text-slate-800 dark:text-slate-200 text-[15px]'} font-semibold tracking-wide ${isLiveMode ? 'placeholder-white/20' : 'placeholder-slate-300 dark:placeholder-slate-600'} focus:ring-0 focus:outline-none ${isLiveMode ? (hasRowContent ? 'pr-16' : 'pr-8') : (entry.item ? 'pr-14' : '')} ${isMarioLiveStyle ? `live-mario-model-input ${entry.item && !isModelInputFocused ? 'is-visualized' : ''}` : ''}`} placeholder={isLiveMode ? `${CATEGORY_MAP[entry.category]}...` : (entry.category === 'accessory' ? "输入配件名称..." : `输入/搜索 ${CATEGORY_MAP[entry.category]}...`)} value={query} onChange={e => { handleCustomInput(e.target.value); setShowSuggestions(true); setHighlightIndex(0); }} onFocus={() => { setIsModelInputFocused(true); setShowSuggestions(true); loadCategoryProducts(); }} onBlur={() => { setIsModelInputFocused(false); setTimeout(() => setShowSuggestions(false), 200); }} onKeyDown={handleKeyDown} />
-                    {radioBrand && entry.item && (
-                        <div className="live-radio-model-readout" aria-hidden="true">
-                            <span className="live-radio-brand">{radioBrand}</span>{' '}
-                            <span className="live-radio-model-name">{radioModelName(entry.item)}</span>
+                <div data-model-clearing={clearingVisual ? true : undefined} className={`relative min-w-0 ${isRadio ? 'live-radio-model-field' : ''} ${isMarioLiveStyle ? 'live-mario-model-field' : ''} ${isGundamLiveStyle ? 'live-gundam-model-field' : ''} ${isRogLiveStyle ? 'live-rog-model-chamber' : ''}`}>
+                    <input ref={inputRef} type="text" data-radio-readout={visualRadioBrand ? true : undefined} style={{ maxWidth: clearingVisual?.width }} className={`w-full bg-transparent border-none p-0 ${isLiveMode ? liveStyleConfig.modelText + (isMarioLiveStyle ? ' text-[15px]' : ' text-[20px]') : 'text-slate-800 dark:text-slate-200 text-[15px]'} font-semibold tracking-wide ${isLiveMode ? 'placeholder-white/20' : 'placeholder-slate-300 dark:placeholder-slate-600'} focus:ring-0 focus:outline-none ${isLiveMode ? (hasVisualContent ? 'pr-16' : 'pr-8') : (visualItem ? 'pr-14' : '')} ${isMarioLiveStyle ? `live-mario-model-input ${visualItem && !isModelInputFocused ? 'is-visualized' : ''}` : ''}`} placeholder={isLiveMode ? `${CATEGORY_MAP[entry.category]}...` : (entry.category === 'accessory' ? "输入配件名称..." : `输入/搜索 ${CATEGORY_MAP[entry.category]}...`)} value={visualQuery} onChange={e => { handleCustomInput(e.target.value); setShowSuggestions(true); setHighlightIndex(0); }} onFocus={() => { setClearingModel(null); setIsModelInputFocused(true); setShowSuggestions(true); loadCategoryProducts(); }} onBlur={() => { setIsModelInputFocused(false); setTimeout(() => setShowSuggestions(false), 200); }} onKeyDown={handleKeyDown} />
+                    {visualRadioBrand && visualItem && (
+                        <div className="live-radio-model-readout" style={{ maxWidth: clearingVisual?.width }} aria-hidden="true">
+                            <span className="live-radio-brand">{visualRadioBrand}</span>{' '}
+                            <span className="live-radio-model-name">{radioModelName(visualItem)}</span>
                         </div>
                     )}
-                    {isMarioLiveStyle && entry.item && !isModelInputFocused && (
-                        <div className={`live-mario-model-display ${hasRowContent ? 'has-actions' : ''}`} aria-hidden="true">
-                            <span className="live-mario-model-brand">{entry.item.brand}</span>
-                            <span className="live-mario-model-name">{entry.item.model}</span>
+                    {isMarioLiveStyle && visualItem && !isModelInputFocused && (
+                        <div className={`live-mario-model-display ${hasVisualContent ? 'has-actions' : ''}`} style={{ maxWidth: clearingVisual?.width }} aria-hidden="true">
+                            <span className="live-mario-model-brand">{visualItem.brand}</span>
+                            <span className="live-mario-model-name">{visualItem.model}</span>
                         </div>
                     )}
                     {isLiveMode && onOpenPicker && (

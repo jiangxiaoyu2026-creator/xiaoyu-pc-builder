@@ -58,3 +58,27 @@
 @container radio-workbench (max-width: 520px) {
     .live-radio-model-readout { font-size: 14px; }
 }
+
+/* Clear the model text without moving the category, quantity or price cells. */
+@keyframes streamer-model-clear {
+    to {
+        opacity: 0;
+        translate: -8px 0;
+        scale: 0.98;
+    }
+}
+
+[data-model-clearing] > input:not([data-radio-readout]):not(.is-visualized),
+[data-model-clearing] > .live-radio-model-readout,
+[data-model-clearing] > .live-mario-model-display {
+    transform-origin: left center;
+    animation: streamer-model-clear 220ms cubic-bezier(.2, .65, .35, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-model-clearing] > input,
+    [data-model-clearing] > .live-radio-model-readout,
+    [data-model-clearing] > .live-mario-model-display {
+        animation: none;
+    }
+}
