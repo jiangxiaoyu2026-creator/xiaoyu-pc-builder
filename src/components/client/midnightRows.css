@@ -60,6 +60,10 @@
 }
 
 /* Selected models in the violet theme separate the catalog brand from the model. */
+.live-violet-model-field {
+    --violet-brand-ink: #2457b3;
+    --violet-brand-bg: #eaf0ff;
+}
 .live-violet-model-field input[data-violet-readout] {
     opacity: 0;
 }
@@ -72,20 +76,21 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    color: #020617;
-    font-size: 20px;
-    font-weight: 700;
+    color: #111827;
+    font-size: 18px;
+    font-weight: 650;
     line-height: 1.4;
-    letter-spacing: .025em;
+    letter-spacing: .01em;
     pointer-events: none;
 }
 
 .live-violet-model-brand {
-    color: #c2410c;
-    background: #ffedd5;
+    color: var(--violet-brand-ink);
+    background: var(--violet-brand-bg);
     border-radius: 3px;
     padding-inline: 2px;
-    font-weight: 800;
+    font-size: 17px;
+    font-weight: 750;
 }
 
 /* Reserve the second action slot only while the row's picker is visible. */
