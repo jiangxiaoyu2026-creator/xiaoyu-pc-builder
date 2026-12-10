@@ -4,46 +4,120 @@
     --radio-paper: #f8f6f0;
     --radio-muted: #716a70;
     --radio-line: #d9d4ce;
-    --radio-market-top: clamp(16px, calc(35dvh - 220px), 138px);
+    --radio-border: #b9a99c;
+    --radio-control: #eee9e1;
+    --radio-control-hover: #e2d8cd;
+    --radio-header: linear-gradient(105deg, #2a2530, #3e3036);
+    --radio-header-ink: #fff8ed;
+    --radio-header-muted: #e1d6d0;
+    --radio-header-accent: #efb693;
+    --radio-header-border: #c77653;
+    --radio-tip-ink: #fff;
+    --radio-up: #a7412d;
+    --radio-down: #16644e;
+    --radio-market-top: clamp(14px, 11dvh, 90px);
     position: fixed;
-    inset: var(--radio-market-top) 0 auto;
-    margin: 0 auto;
-    width: min(808px, calc(100vw - 48px));
-    max-height: calc(100dvh - var(--radio-market-top) - 20px);
+    inset: var(--radio-market-top) auto auto var(--radio-market-left, max(14px, calc((100vw - 580px) / 2)));
+    margin: 0;
+    width: var(--radio-market-width, min(580px, calc(100vw - 28px)));
+    max-width: calc(100vw - 28px);
+    max-height: calc(100dvh - var(--radio-market-top) - 16px);
     padding: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    border: 1px solid #b9a99c;
-    border-radius: 12px;
+    border: 1px solid var(--radio-border);
+    border-radius: 10px;
     background: var(--radio-paper);
     color: var(--radio-ink);
-    box-shadow: 0 22px 80px #17121f59;
+    box-shadow: 0 12px 38px #17121f34;
 }
-.radio-market-dialog::backdrop { background: rgb(27 22 32 / 42%); }
-.radio-market-sheet { background: var(--radio-paper); }
-.radio-market-sheet > .radio-history { padding: 22px 28px 18px; }
+.radio-market-dialog::backdrop { background: rgb(27 22 32 / 13%); }
+.radio-market-dialog[data-market-theme='violet'] {
+    --radio-ink: #21182e;
+    --radio-accent: #7c3aed;
+    --radio-paper: #fdfcff;
+    --radio-muted: #685e7a;
+    --radio-line: #ded5ee;
+    --radio-border: #ad92e1;
+    --radio-control: #f3edfc;
+    --radio-control-hover: #e9dfff;
+    --radio-header: linear-gradient(105deg, #f6f0ff, #fff);
+    --radio-header-ink: var(--radio-ink);
+    --radio-header-muted: var(--radio-muted);
+    --radio-header-accent: var(--radio-accent);
+    --radio-header-border: #9f67e8;
+}
+.radio-market-dialog[data-market-theme='pixel'] {
+    --radio-ink: #3f2a18;
+    --radio-accent: #257545;
+    --radio-paper: #fffdf8;
+    --radio-muted: #796349;
+    --radio-line: #e7d7b4;
+    --radio-border: #d8b05c;
+    --radio-control: #fff4d5;
+    --radio-control-hover: #f5e5b9;
+    --radio-header: linear-gradient(105deg, #fff3cf, #f1fae9);
+    --radio-header-ink: var(--radio-ink);
+    --radio-header-muted: var(--radio-muted);
+    --radio-header-accent: var(--radio-accent);
+    --radio-header-border: #d8b05c;
+}
+.radio-market-dialog[data-market-theme='pixelCream'] {
+    --radio-ink: #39281d;
+    --radio-accent: #a84b24;
+    --radio-paper: #fffaf0;
+    --radio-muted: #74634f;
+    --radio-line: #e4cfab;
+    --radio-border: #9b7954;
+    --radio-control: #ffedcb;
+    --radio-control-hover: #f9dca1;
+    --radio-header: #ffe8b8;
+    --radio-header-ink: var(--radio-ink);
+    --radio-header-muted: var(--radio-muted);
+    --radio-header-accent: var(--radio-accent);
+    --radio-header-border: #a98255;
+    border-radius: 5px;
+}
+.radio-market-dialog[data-market-theme='gundam'] {
+    --radio-ink: #17212d;
+    --radio-accent: #334155;
+    --radio-paper: #fff;
+    --radio-muted: #64748b;
+    --radio-line: #e2e8f0;
+    --radio-border: #a7b3c2;
+    --radio-control: #f1f5f9;
+    --radio-control-hover: #e2e8f0;
+    --radio-header: #f8fafc;
+    --radio-header-ink: var(--radio-ink);
+    --radio-header-muted: var(--radio-muted);
+    --radio-header-accent: var(--radio-accent);
+    --radio-header-border: #a7b3c2;
+}
+.radio-market-sheet { container-type: inline-size; background: var(--radio-paper); }
+.radio-market-sheet > .radio-history { padding: 13px 18px 12px; }
 .radio-market-heading {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    gap: 18px;
-    padding: 17px 24px 18px 28px;
-    background: linear-gradient(105deg, #2a2530, #3e3036);
-    color: #fff8ed;
-    border-bottom: 3px solid #c77653;
+    gap: 12px;
+    padding: 12px 16px 12px 18px;
+    background: var(--radio-header);
+    color: var(--radio-header-ink);
+    border-bottom: 2px solid var(--radio-header-border);
 }
-.radio-market-heading p { margin: 0 0 5px; color: #efb693; font-size: 13px; font-weight: 680; }
-.radio-market-heading h2 { margin: 0; font-size: 25px; font-weight: 710; line-height: 1.25; overflow-wrap: anywhere; }
+.radio-market-heading > div { min-width: 0; }
+.radio-market-heading p { margin: 0 0 3px; color: var(--radio-header-accent); font-size: 11px; font-weight: 700; }
+.radio-market-heading h2 { margin: 0; font-size: 20px; font-weight: 720; line-height: 1.25; overflow-wrap: anywhere; }
 .radio-market-specs {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 0;
-    margin: 7px 0 0;
+    gap: 3px 0;
+    margin: 4px 0 0;
     padding: 0;
     list-style: none;
-    color: #e1d6d0;
-    font-size: 14px;
+    color: var(--radio-header-muted);
+    font-size: 12px;
     line-height: 1.35;
     font-variant-numeric: tabular-nums;
 }
@@ -55,22 +129,27 @@
     content: '';
     width: 3px;
     height: 3px;
-    margin: 0 9px;
-    background: #b99b90;
+    margin: 0 7px;
+    background: var(--radio-header-accent);
     border-radius: 50%;
 }
 .radio-market-close {
     display: grid;
     place-items: center;
     flex: none;
-    width: 32px;
-    height: 32px;
-    border: 1px solid #806e71;
+    width: 29px;
+    height: 29px;
+    border: 1px solid color-mix(in srgb, var(--radio-header-muted) 40%, transparent);
     border-radius: 50%;
-    color: #fff6eb;
+    color: var(--radio-header-ink);
 }
-.radio-market-close:hover { background: #534149; }
-.radio-market-close:focus-visible { outline: 2px solid #efb693; outline-offset: 2px; }
+.radio-market-close:hover { background: color-mix(in srgb, var(--radio-header-ink) 9%, transparent); }
+.radio-market-close:focus-visible { outline: 2px solid var(--radio-header-accent); outline-offset: 2px; }
+@container (max-width: 390px) {
+    .radio-market-sheet > .radio-history { padding: 10px 12px; }
+    .radio-market-heading { padding: 10px 12px; }
+    .radio-market-heading h2 { font-size: 18px; }
+}
 @media (prefers-reduced-motion: no-preference) {
     .radio-market-dialog[open] { animation: radio-market-enter .16s ease-out; }
     @keyframes radio-market-enter { from { opacity: 0; translate: 0 5px; } to { opacity: 1; translate: 0 0; } }

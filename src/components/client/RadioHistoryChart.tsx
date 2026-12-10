@@ -224,8 +224,8 @@ function PricePlot({ records }: { records: ProductPricePoint[] }) {
                             <rect className="radio-history-reveal" x={left - 4} width={tipX - left + (progress === 1 ? 8 : 4)} height={chartHeight} />
                         </clipPath>
                         <linearGradient id={washId} x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0" stopColor="#b95638" stopOpacity=".17" />
-                            <stop offset="1" stopColor="#b95638" stopOpacity="0" />
+                            <stop offset="0" stopColor="var(--radio-accent, #b95638)" stopOpacity=".17" />
+                            <stop offset="1" stopColor="var(--radio-accent, #b95638)" stopOpacity="0" />
                         </linearGradient>
                     </defs>
                     {ticks.map(tick => (

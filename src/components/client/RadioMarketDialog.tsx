@@ -1,10 +1,11 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useContext, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { CATEGORY_MAP } from '../../data/clientData';
 import type { HardwareItem } from '../../types/clientTypes';
 import { RadioProductHistory } from './RadioProductHistory';
 import { radioMarketSpecs } from './radioMarketSpecs';
+import { ThemeContext } from './StreamerThemeContext';
 import './radioMarketDialog.css';
 
 export interface RadioMarketSelection {
@@ -20,6 +21,7 @@ export function RadioMarketDialog({ selection, id, onClose }: {
     onClose: () => void;
 }) {
     const dialogRef = useRef<HTMLDialogElement>(null);
+    const { liveStyle } = useContext(ThemeContext);
     const { item, title, trigger } = selection;
     const specs = radioMarketSpecs(item);
 
@@ -33,9 +35,27 @@ export function RadioMarketDialog({ selection, id, onClose }: {
             root.style.scrollbarGutter = 'stable';
         }
         root.style.overflowY = 'hidden';
+
+        // Center over the config table, leaving the performance/price sidebar visible.
+        const boundary = trigger.closest<HTMLElement>('[data-hardware-picker-boundary]');
+        const syncPosition = () => {
+            const viewportWidth = root.clientWidth || window.innerWidth;
+            const rect = boundary?.getBoundingClientRect();
+            const visibleLeft = Math.max(0, rect?.left ?? 0);
+            const visibleRight = Math.min(viewportWidth, rect?.right ?? viewportWidth);
+            const useBoundary = visibleRight - visibleLeft >= 380;
+            const left = useBoundary ? visibleLeft : 0;
+            const right = useBoundary ? visibleRight : viewportWidth;
+            const width = Math.min(580, Math.max(0, right - left - 28));
+            dialog.style.setProperty('--radio-market-width', width + 'px');
+            dialog.style.setProperty('--radio-market-left', Math.round(left + (right - left - width) / 2) + 'px');
+        };
+        syncPosition();
+        window.addEventListener('resize', syncPosition);
         if (document.activeElement !== trigger) trigger.focus({ preventScroll: true });
         dialog.showModal();
         return () => {
+            window.removeEventListener('resize', syncPosition);
             dialog.close();
             root.style.overflowY = overflowY;
             root.style.scrollbarGutter = gutter;
@@ -44,7 +64,7 @@ export function RadioMarketDialog({ selection, id, onClose }: {
     }, [trigger]);
 
     return createPortal(
-        <dialog id={id} ref={dialogRef} className="radio-market-dialog" aria-labelledby={`${id}-type ${id}-title`}
+        <dialog id={id} ref={dialogRef} className="radio-market-dialog" data-market-theme={liveStyle} aria-labelledby={`${id}-type ${id}-title`}
             onCancel={event => { event.preventDefault(); onClose(); }}
             onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
             <div className="radio-market-sheet">
