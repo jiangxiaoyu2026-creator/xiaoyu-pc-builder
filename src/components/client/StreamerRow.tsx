@@ -8,6 +8,7 @@ import { getIconByCategory } from './Shared';
 import { ThemeContext } from './StreamerThemeContext';
 import { RogLabRowTrace } from './RogLabVisuals';
 import { RadioPartImage } from './RadioPartImage';
+import { playClearParticleSound } from './clearParticleSound';
 import './midnightRows.css';
 
 export interface StreamerRowHandle {
@@ -537,7 +538,8 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
         e.stopPropagation();
         cancelClearAnimation();
 
-        if (query && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const animateClear = Boolean(query) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (animateClear) {
             const width = inputRef.current?.offsetWidth;
             const fontSize = isRadio ? 16 : isMarioLiveStyle || !isLiveMode ? 15 : 20;
             const reserved = isVioletLiveStyle ? 52 : isLiveMode ? 64 : 0;
@@ -547,7 +549,7 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
             clearTimerRef.current = window.setTimeout(() => {
                 setClearingModel(null);
                 clearTimerRef.current = null;
-            }, 220);
+            }, 340);
         } else {
             setClearingModel(null);
         }
@@ -555,6 +557,7 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
         setQuery('');
         setShowSuggestions(false);
         onUpdate(entry.id, { item: null, customPrice: undefined, customName: undefined, quantity: 1 });
+        if (animateClear) playClearParticleSound();
     };
     const openPicker = (e: React.MouseEvent<HTMLButtonElement>) => {
         e.preventDefault();

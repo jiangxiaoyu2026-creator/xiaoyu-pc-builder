@@ -136,7 +136,7 @@
     border-radius: 40%;
     background: currentColor;
     opacity: 0;
-    animation: streamer-particle-dissolve 180ms ease-out var(--particle-delay, 0ms) both;
+    animation: streamer-particle-dissolve 300ms ease-out var(--particle-delay, 0ms) both;
 }
 
 @keyframes streamer-particle-dissolve {
@@ -151,7 +151,7 @@
 [data-model-clearing] > .live-radio-model-readout,
 [data-model-clearing] > .live-mario-model-display {
     transform-origin: left center;
-    animation: streamer-model-clear 110ms cubic-bezier(.2, .65, .35, 1) both;
+    animation: streamer-model-clear 170ms cubic-bezier(.2, .65, .35, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
