@@ -1,7 +1,7 @@
 .radio-price-changes {
     container-type: inline-size;
-    margin-top: 7px;
-    padding-top: 6px;
+    margin-top: 5px;
+    padding-top: 5px;
     border-top: 1px solid var(--radio-line);
     color: var(--radio-ink);
     font-variant-numeric: tabular-nums;

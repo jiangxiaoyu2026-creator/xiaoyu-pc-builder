@@ -1,13 +1,13 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { Play, RotateCcw, Square } from 'lucide-react';
 import type { ProductPricePoint } from '../../services/productPriceHistory';
 import './radioHistoryChart.css';
 
 const numbers = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
 const money = (price: number) => '¥' + numbers.format(price);
 const dayMs = 86_400_000;
-const chartHeight = 211;
-const axisY = 185;
+const chartHeight = 176;
+const axisY = 150;
 const durationMs = 2200;
 const holdMs = 1500;
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
@@ -27,7 +27,7 @@ function chartLayout(records: ProductPricePoint[], width: number) {
     const start = Date.parse(records[0].date);
     const duration = Date.parse(records[last].date) - start;
     const x = (time: number) => duration ? left + (right - left) * (time - start) / duration : (left + right) / 2;
-    const y = (price: number) => high === low ? 94 : 135 - 80 * (price - low) / (high - low);
+    const y = (price: number) => high === low ? 77 : 107 - 60 * (price - low) / (high - low);
     const points = records.map(record => ({ x: x(Date.parse(record.date)), y: y(record.price) }));
     const ticks = tickPrices.map(price => ({ price, y: y(price) }));
     const days = Math.round(duration / dayMs);
@@ -78,7 +78,7 @@ function chartLayout(records: ProductPricePoint[], width: number) {
         if (labels.length === 4) break;
         const point = points[index];
         const halfWidth = Math.max(money(prices[index]).length * 4.8, caption.length * 5.8 + 20) + 3;
-        const lanes = point.y <= 95 ? [23, 163] : [163, 23];
+        const lanes = point.y <= 77 ? [19, 124] : [124, 19];
         for (const lane of lanes) {
             const positions = [point.x, point.x - halfWidth, point.x + halfWidth]
                 .map(candidate => clamp(candidate, left + halfWidth, right - halfWidth));
@@ -104,7 +104,7 @@ function indexAt(points: Point[], x: number) {
     return lo;
 }
 
-function PricePlot({ records }: { records: ProductPricePoint[] }) {
+function PricePlot({ records, playing, onPlayingChange }: { records: ProductPricePoint[]; playing: boolean; onPlayingChange: (playing: boolean) => void }) {
     const plotRef = useRef<HTMLDivElement>(null);
     const [width, setWidth] = useState(748);
     const [selected, setSelected] = useState<number | null>(null);
@@ -141,7 +141,7 @@ function PricePlot({ records }: { records: ProductPricePoint[] }) {
         }
         function play() {
             stop();
-            if (!last || media?.matches || typeof requestAnimationFrame !== 'function') {
+            if (!playing || !last || media?.matches || typeof requestAnimationFrame !== 'function') {
                 setProgress(1);
                 return;
             }
@@ -165,7 +165,7 @@ function PricePlot({ records }: { records: ProductPricePoint[] }) {
             stop();
             media?.removeEventListener?.('change', play);
         };
-    }, [records, last, replay]);
+    }, [records, last, replay, playing]);
 
     const index = clamp(selected ?? last, 0, last);
     const current = records[index];
@@ -178,7 +178,7 @@ function PricePlot({ records }: { records: ProductPricePoint[] }) {
     const tipLeft = clamp(tipX - tipWidth / 2, left, width - tipWidth - 1);
     const tooltipWidth = Math.max(111, money(current.price).length * 11 + 23);
     const tooltipLeft = mark.x + tooltipWidth + 13 < width ? mark.x + 11 : Math.max(0, mark.x - tooltipWidth - 11);
-    const tooltipTop = mark.y >= 94 ? mark.y - 57 : mark.y + 10;
+    const tooltipTop = mark.y >= 77 ? mark.y - 57 : mark.y + 10;
 
     function inspect(i: number | null) {
         setSelected(previous => i ?? previous ?? last);
@@ -207,7 +207,14 @@ function PricePlot({ records }: { records: ProductPricePoint[] }) {
         <figure className="radio-price-chart">
             <figcaption>
                 <span>单价走势 <small>元</small></span>
-                {last > 0 && <button type="button" aria-label="重播走势" onClick={() => setReplay(n => n + 1)}><RotateCcw size={13} aria-hidden="true" />重播</button>}
+                {last > 0 && (
+                    <div className="radio-price-playback-controls">
+                        <button type="button" aria-label={playing ? '停止走势动画' : '播放走势动画'} onClick={() => onPlayingChange(!playing)}>
+                            {playing ? <><Square size={12} aria-hidden="true" />停止</> : <><Play size={12} aria-hidden="true" />播放</>}
+                        </button>
+                        <button type="button" aria-label="重播走势" onClick={() => { onPlayingChange(true); setReplay(n => n + 1); }}><RotateCcw size={13} aria-hidden="true" />重播</button>
+                    </div>
+                )}
             </figcaption>
             <div
                 className="radio-history-plot" ref={plotRef} role={last ? 'slider' : 'img'}
@@ -281,6 +288,6 @@ function PricePlot({ records }: { records: ProductPricePoint[] }) {
     );
 }
 
-export function RadioHistoryChart({ records }: { records: ProductPricePoint[] }) {
-    return records.length ? <PricePlot records={records} /> : null;
+export function RadioHistoryChart({ records, playing, onPlayingChange }: { records: ProductPricePoint[]; playing: boolean; onPlayingChange: (playing: boolean) => void }) {
+    return records.length ? <PricePlot records={records} playing={playing} onPlayingChange={onPlayingChange} /> : null;
 }

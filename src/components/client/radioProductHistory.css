@@ -8,11 +8,11 @@
     grid-template-columns: 1fr 1fr 1fr;
     align-items: start;
     column-gap: 13px;
-    padding: 0 0 12px;
+    padding: 0 0 8px;
 }
-.radio-market-current, .radio-market-move { min-width: 0; display: grid; justify-items: start; align-content: start; gap: 4px; }
+.radio-market-current, .radio-market-move { min-width: 0; display: grid; justify-items: start; align-content: start; gap: 3px; }
 .radio-market-label, .radio-market-range-ends { color: var(--radio-muted); font-size: 12px; line-height: 1.35; font-weight: 620; }
-.radio-market-current > strong { color: var(--radio-ink); font: 760 34px/1.1 'Helvetica Neue', Arial, sans-serif; letter-spacing: -.045em; overflow-wrap: anywhere; }
+.radio-market-current > strong { color: var(--radio-ink); font: 760 32px/1.1 'Helvetica Neue', Arial, sans-serif; letter-spacing: -.045em; overflow-wrap: anywhere; }
 .radio-market-move > strong { display: flex; align-items: center; gap: 2px; font: 700 21px/1.4 'Helvetica Neue', Arial, sans-serif; }
 .radio-market-move > strong svg { flex: none; width: 17px; height: 17px; }
 .radio-market-move[data-direction='down'] > strong { color: var(--radio-down); }
@@ -24,7 +24,7 @@
 .radio-market-range-rail { height: 3px; margin: 7px 4px 5px; background: var(--radio-line); border-radius: 3px; position: relative; }
 .radio-market-range-rail i { position: absolute; top: 50%; transform: translate(-50%,-50%); width: 8px; height: 8px; border-radius: 50%; background: var(--radio-accent); border: 1px solid var(--radio-paper); }
 .radio-market-range p { margin: 0; color: var(--radio-muted); font-size: 11px; }
-.radio-period-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 7px; border-top: 1px solid var(--radio-line); padding: 8px 0 6px; }
+.radio-period-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 7px; border-top: 1px solid var(--radio-line); padding: 6px 0 4px; }
 .radio-period-dates { font: 550 12px/1.3 'Helvetica Neue', Arial, sans-serif; color: var(--radio-muted); }
 .radio-period-options { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--radio-line); background: var(--radio-control); border-radius: 5px; }
 .radio-period-options button { padding: 3px 8px; border-radius: 3px; color: var(--radio-muted); font-size: 12px; line-height: 1.3; font-weight: 600; white-space: nowrap; }

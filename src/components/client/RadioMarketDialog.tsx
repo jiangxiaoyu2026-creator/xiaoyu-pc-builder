@@ -46,7 +46,7 @@ export function RadioMarketDialog({ selection, id, onClose }: {
             const useBoundary = visibleRight - visibleLeft >= 380;
             const left = useBoundary ? visibleLeft : 0;
             const right = useBoundary ? visibleRight : viewportWidth;
-            const width = Math.min(580, Math.max(0, right - left - 28));
+            const width = Math.min(660, Math.max(0, right - left - 28));
             dialog.style.setProperty('--radio-market-width', width + 'px');
             dialog.style.setProperty('--radio-market-left', Math.round(left + (right - left - width) / 2) + 'px');
         };

@@ -4,9 +4,10 @@
     color: var(--radio-ink);
     font-variant-numeric: tabular-nums;
 }
-.radio-price-chart figcaption { display: flex; align-items: center; justify-content: space-between; min-height: 25px; }
+.radio-price-chart figcaption { display: flex; align-items: center; justify-content: space-between; min-height: 23px; }
 .radio-price-chart figcaption > span { font-size: 14px; line-height: 1.3; font-weight: 730; }
 .radio-price-chart figcaption small { margin-left: 5px; color: var(--radio-muted); font-size: 11px; font-weight: 550; }
+.radio-price-playback-controls { display: inline-flex; align-items: center; gap: 6px; }
 .radio-price-chart figcaption button {
     display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px;
     border: 1px solid var(--radio-line); border-radius: 3px; color: var(--radio-muted); background: transparent; font-size: 12px; font-weight: 620;
@@ -43,5 +44,5 @@
 .radio-price-tooltip-value { fill: var(--radio-tip-ink); font: 700 19px 'Helvetica Neue', Arial, sans-serif; font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-motion: reduce) {
-    .radio-price-chart figcaption button { display: none; }
+    .radio-price-playback-controls { display: none; }
 }

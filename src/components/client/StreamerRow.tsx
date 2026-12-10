@@ -511,7 +511,7 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
             clearTimerRef.current = window.setTimeout(() => {
                 setClearingModel(null);
                 clearTimerRef.current = null;
-            }, 240);
+            }, 150);
         } else {
             setClearingModel(null);
         }

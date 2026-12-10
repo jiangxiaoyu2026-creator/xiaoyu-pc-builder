@@ -72,7 +72,7 @@
 [data-model-clearing] > .live-radio-model-readout,
 [data-model-clearing] > .live-mario-model-display {
     transform-origin: left center;
-    animation: streamer-model-clear 220ms cubic-bezier(.2, .65, .35, 1) both;
+    animation: streamer-model-clear 130ms cubic-bezier(.2, .65, .35, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

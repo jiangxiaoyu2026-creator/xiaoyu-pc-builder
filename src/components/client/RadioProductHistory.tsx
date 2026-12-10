@@ -71,6 +71,7 @@ function MarketSummary({ records, lastKnown, catalogPrice, quotedPrice }: {
 
 export function RadioProductHistory({ item, id, quotedPrice }: { item: HardwareItem; id: string; quotedPrice?: number }) {
     const [days, setDays] = useState(30);
+    const [playing, setPlaying] = useState(true);
     const [historyByPeriod, setHistoryByPeriod] = useState<Record<string, ProductPricePoint[]>>({});
     const [failedPeriod, setFailedPeriod] = useState<string | null>(null);
     const [attempt, setAttempt] = useState(0);
@@ -108,7 +109,7 @@ export function RadioProductHistory({ item, id, quotedPrice }: { item: HardwareI
             </div>
             <div aria-busy={loading}>
                 {records?.length ? <>
-                    <RadioHistoryChart key={cacheKey} records={records} />
+                    <RadioHistoryChart key={cacheKey} records={records} playing={playing} onPlayingChange={setPlaying} />
                     <RadioPriceChanges key={cacheKey + '-changes'} records={records} />
                 </> : <div className="radio-market-status">
                     <p role="status">{failed ? '行情暂时未能读取' : loading ? '正在读取该型号的报价…' : '该型号在所选时段没有报价记录'}</p>
