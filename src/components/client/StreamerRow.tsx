@@ -626,7 +626,7 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
                                     top: particle.y + '%',
                                     width: particle.size,
                                     height: particle.size,
-                                    color: particle.brand ? '#0066cc' : undefined,
+                                    color: particle.brand ? '#c2410c' : undefined,
                                     '--particle-dx': particle.dx + 'px',
                                     '--particle-dy': particle.dy + 'px',
                                     '--particle-delay': particle.delay + 'ms',

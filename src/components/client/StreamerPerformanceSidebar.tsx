@@ -515,19 +515,19 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
                                 ))}
                             </div>
                         </div>
-                        <div className={`relative z-10 flex-1 overflow-hidden ${isVioletLiveStyle ? 'pr-0 space-y-1.5' : 'pr-1 space-y-2'}`}>
+                        <div className={`relative z-10 flex-1 ${isVioletLiveStyle ? 'min-h-0 flex flex-col gap-1 overflow-y-auto pr-0' : 'overflow-hidden pr-1 space-y-2'}`}>
                             {loadingFps ? (
                                 <div className={`py-8 flex flex-col items-center justify-center text-white/50 gap-3 h-full`}>
                                     <RefreshCw size={24} className="animate-spin opacity-80" />
                                 </div>
                             ) : fpsData.length > 0 ? (
                                 displayFpsData.map((item, idx) => (
-                                    <div key={idx} className={`flex items-center ${isVioletLiveStyle ? 'gap-1.5' : 'gap-2'}`}>
+                                    <div key={idx} className={`flex items-center ${isVioletLiveStyle ? 'flex-1 min-h-[28px] gap-1.5' : 'gap-2'}`}>
                                         {!isGundamLiveStyle && <div className="relative shrink-0">
-                                            <GameFpsIcon name={item.name} className={`${isVioletLiveStyle ? 'w-6 h-6' : 'w-8 h-8'} rounded-full object-cover border-2 ${liveStyleConfig.border}`} />
+                                            <GameFpsIcon name={item.name} className={`${isVioletLiveStyle ? 'w-7 h-7' : 'w-8 h-8'} rounded-full object-cover border-2 ${liveStyleConfig.border}`} />
                                         </div>}
                                         <div className="flex-1 min-w-0">
-                                            <div className={`text-[11px] font-black ${liveStyleConfig.modelText} truncate mb-0.5`}>{item.name}</div>
+                                            <div className={`${isVioletLiveStyle ? 'text-[12px]' : 'text-[11px]'} font-black ${liveStyleConfig.modelText} truncate mb-0.5`}>{item.name}</div>
                                             <div className={`w-full ${fpsTrackBg} border ${isPixelLiveStyle ? 'rounded-none h-2' : 'rounded-full h-1.5'} overflow-hidden relative`}>
                                                 <div className={`h-full ${isPixelLiveStyle ? 'rounded-none' : 'rounded-full'} transition-all duration-1000 ease-out relative overflow-hidden ${liveStyleConfig.fpsBarColor}`} style={{ width: `${Math.min(100, (item.fps / 240) * 100)}%` }}></div>
                                             </div>
