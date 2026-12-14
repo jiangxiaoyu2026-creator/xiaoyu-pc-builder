@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" aria-label="DIYXX 小鱼装机" viewBox="0 0 186 45">
+      <g transform="translate(10 2) skewX(-13)">
+       <path fill="#16192D" fill-rule="evenodd" d="M0 0h26Q41 0 41 15v10q0 15-15 15H0Zm12 10v20h11q6 0 6-6v-8q0-6-6-6ZM45 0h12v40H45Zm14 0h14l10 15L93 0h14L89 25v15H77V25Z"/>
+       <path fill="#5042ED" d="M108 0h15l8 11L140 0h14l-16 20 15 20h-15l-8-11-9 11h-15l17-20Zm51 0h13l-16 20 15 20h-13l-15-20Z"/>
+      </g>
+     </svg>

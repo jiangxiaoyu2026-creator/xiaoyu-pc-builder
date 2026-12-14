@@ -235,6 +235,16 @@ async def serve_index():
             )
     raise HTTPException(status_code=404, detail="未找到页面")
 
+@app.api_route("/live", methods=["GET", "HEAD"], include_in_schema=False)
+@app.api_route("/live/", methods=["GET", "HEAD"], include_in_schema=False)
+async def serve_live_desk():
+    """Direct entry for the broadcast desk. The existing /VIP page stays on the SPA."""
+    live_index = os.path.join(DIST_DIR, "live", "index.html")
+    if not os.path.isfile(live_index):
+        raise HTTPException(status_code=404, detail="未找到直播配单台")
+    return FileResponse(live_index, headers={"Cache-Control": "no-cache, must-revalidate"})
+
+
 # 静态文件请求（非 /api 和 /assets 路径）
 @app.api_route("/{full_path:path}", methods=["GET", "HEAD"])
 async def serve_frontend(full_path: str):

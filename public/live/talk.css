@@ -1,0 +1,178 @@
+/* Keep the tool chooser inside the host desk, out of the captured area. */
+#desk:not(.talking) .quickGroup .quickItem small{font-size:14px}
+#desk .quickGroup [data-act=more] i{color:#116b74;background:#e5f6f5}
+#desk.talking>:is(#orders,#checkout,#tools){display:none}
+#talkDesk{display:flex;flex-direction:column;gap:16px;padding:18px;border-radius:16px;border:1px solid var(--edge);background:white;width:100%;height:100%;min-height:0;overflow:auto}
+.talkNav,.talkQuote{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.talkNav strong{font-size:18px}
+.talkChoices{display:grid;gap:6px}
+#desk .talkChoices button.quickItem{padding:16px 10px;border:1px solid transparent;border-radius:11px}
+.talkChoices .quickItem:hover{background:#f6f6fc}
+.talkChoices .quickItem[aria-pressed=true]{color:#4536c3;background:#f1efff;border-color:#e0dbfc}
+.talkChoices .quickItem[aria-pressed=true] i{background:#5345df;color:white}
+.talkNote{font-size:15px;color:#646c83;line-height:1.6;border-top:1px solid var(--edge);padding-top:14px}
+.talkQuote{margin-top:auto;border-top:1px solid var(--edge);padding-top:14px;display:grid;grid-template-columns:1fr auto}
+.talkQuote small{grid-column:1/-1;color:#646c83;font-size:14px}
+.talkQuote b{overflow-wrap:anywhere}
+.talkQuote strong{color:var(--vio);font-size:19px}
+.talkShortcut{margin-left:auto;color:var(--vio);white-space:nowrap}
+#desk #qHint:has(.talkShortcut){font-size:13px;gap:4px}
+@media(max-height:800px){
+ #talkDesk{padding:14px;gap:12px}
+ #desk .talkChoices button.quickItem{padding:11px 8px}
+}
+@media(max-width:980px){
+ #desk.talking{display:flex;align-items:stretch}
+ #talkDesk{height:auto;gap:10px}
+ .talkChoices{grid-template-columns:1fr 1fr}
+ #desk .talkChoices button.quickItem{padding:10px 5px}
+ .talkChoices small,.talkQuote b{display:none}
+ .talkQuote{display:flex}
+ .talkChoices .quickItem strong{font-size:14px}
+}
+@media(max-width:540px){
+ #talkDesk{padding:10px}
+ .talkChoices .quickItem{background:#f6f7fb;gap:6px}
+ .talkChoices .quickItem i{display:none}
+ .talkChoices .quickItem strong{font-size:13px}
+ .talkNote{font-size:14px}
+}
+/* Fixed 1040 × 896 stage, shared by the editor, preview, and audience. */
+.tHead,.tFoot{display:flex;align-items:center;flex:none;padding:0 38px;gap:24px;font-size:32px;font-weight:660}
+.tHead{height:90px;padding-inline:32px;gap:20px}
+.tHead img{width:135px}
+.talkIdentity{min-width:0;flex:1;padding-left:20px;border-left:1px solid var(--edge);display:grid;align-content:center;gap:2px}
+.talkIdentity strong{font-size:29px;line-height:1.24}
+.talkIdentity .liveInvite{font-size:21px}
+.talkIdentity .liveInvite b{font-size:23px}
+.tFoot{height:58px;justify-content:space-between;font-size:25px;border-top:1px solid #e3e5ef;background:#f5f6fc}
+.tFoot strong{color:#4737c6;white-space:nowrap}
+.tFoot .tPriceGap{font-size:30px;letter-spacing:-.5px}
+.tFoot span{color:#535c76;font-weight:550;font-size:24px;white-space:nowrap}
+.vTabs{display:flex;gap:3px;align-items:stretch;background:#f0f1f8;padding:5px;border-radius:15px}
+.vTabs button{flex:auto;padding:0 18px;border-radius:11px;min-height:45px;font-size:27px;font-weight:620;white-space:nowrap;color:#525870}
+.vTabs button[aria-pressed=true],.vTabs button[aria-pressed=true]:hover{background:#5243dc;color:white;box-shadow:0 2px 6px #20138229}
+.tHead .vTabs{margin-left:auto}
+.resTabs button{width:93px;font:700 29px Arial,sans-serif}
+.tPerf,.tMarket{display:flex;flex-direction:column;flex:1;min-height:0}
+.vHero,.tProduct{border-radius:21px;position:relative;margin:0 26px;color:white;background:#191340;isolation:isolate;overflow:hidden;flex:none}
+.vHero{height:242px;padding:13px 26px 10px;display:flex;flex-direction:column;justify-content:space-between}
+.tArt{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-3}
+.vHero:after,.tProduct:after{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(105deg,#181353f2 4%,#251965b8 49%,#102952ee 91%),linear-gradient(transparent,#0f102944)}
+.vHero:not(:has(.tArt)):before,.tProduct:before{content:"";position:absolute;right:50px;top:-280px;height:900px;width:320px;transform:skewX(-34deg);border-inline:68px solid #a38dff42;background:repeating-linear-gradient(90deg,#ffffff21 0 2px,transparent 2px 12px);z-index:-1}
+.gameHead,.vPair,.onAirField,.vScores,.tNumber,.mixStats,.pairCap,.perfOptions,.tName,.marketTools,.tMarketNumbers,.tRange,.dropInfo,.dropPager{display:flex;align-items:center}
+.gameHead,.perfOptions{justify-content:space-between;gap:12px}
+.gameHead small{font-size:25px;color:#e1e7fc;font-weight:530}
+.gamePick{font-size:35px;font-weight:650;gap:13px;letter-spacing:-.8px;white-space:nowrap;min-height:52px}
+.gamePick img{height:45px;width:45px;border-radius:10px;object-fit:cover}
+.gamePick:hover:not(:disabled),.gamePick[aria-expanded=true]{color:#b6fff0}
+.gamePick svg{color:#ddd9fc}
+.vPair{display:grid;grid-template-columns:1fr 68px 1fr}
+.vPair>span{font:800 28px Arial,sans-serif;text-align:center;color:#dbd9f4}
+.vPair .onAirField{background:#f2f4ff17;border:2px solid #f6f6ff55;color:white}
+.onAirField{height:66px;gap:11px;min-width:0;padding:0 13px;cursor:text;border-radius:14px}
+.onAirField .tIndex{display:grid;place-items:center;height:38px;min-width:38px;padding:0 6px;font-size:27px;line-height:1.1;border-radius:8px;background:#dcdafe;color:#292051;font-weight:750}
+.bField .tIndex{background:#9bf8e0;color:#06483d}
+.isMix .tIndex{font-size:23px;padding:0 10px}
+.onAirField svg{opacity:.85}
+.onAirField input{width:100%;height:100%;border:none;flex:1;background:none;letter-spacing:-.75px;font-size:var(--nameSize);font-weight:690;color:inherit;padding:0;line-height:1.2;text-align:center}
+.onAirField input::selection{background:#dcd6ff;color:#23176a}
+.onAirField:has(.editing),.onAirField:focus-within{color:#282056!important;background:#fff!important;border-color:#a69aff!important;box-shadow:0 0 0 3px #9582fc44}
+.onAirField:hover{border-color:#c3baff}
+.vScores{display:grid;grid-template-columns:1fr 215px 1fr;min-height:82px}
+.tNumber{font:800 72px/1 Arial,sans-serif;letter-spacing:-2.5px;gap:9px;align-items:baseline;justify-content:center}
+.tNumber small{font-size:25px;letter-spacing:0}
+.tMint,.vDelta b{color:#91f7d9}
+.vDelta{text-align:center;display:grid;gap:2px;font-size:23px;line-height:1.18;font-weight:520;color:#ececff}
+.vDelta b{font-size:38px;white-space:nowrap}
+.vDelta.limit b{font-size:30px}
+.mixStats{height:83px;justify-content:center;gap:22px}
+.mixStats>span{font-size:29px;font-weight:540;color:#efedf9}
+.mixStats>i{width:2px;height:48px;background:#ffffff45;margin:0 15px}
+.isMix .vHero{height:255px}
+.perfOptions{padding:8px 38px 2px;flex:none;height:65px;color:#61687e;font-size:25px}
+.pairCap{font-weight:600;gap:12px;justify-content:flex-start;font-size:26px}
+.pairCap i{display:flex;align-items:center;justify-content:center;border:2px solid #b4bad0;border-radius:8px;width:30px;height:30px}
+.pairCap[aria-pressed=true]{color:#4638c5}
+.pairCap[aria-pressed=true] i{background:#5243dc;color:#fff;border-color:#5243dc}
+.metricTabs button{font-size:25px;padding:0 23px}
+.tGrid{display:grid;grid-template-rows:43px repeat(7,minmax(0,1fr));flex:1;min-height:0;margin:3px 38px 8px}
+.tLine{display:grid;grid-template-columns:minmax(0,1fr) 164px 164px 154px;align-items:center;gap:25px;width:100%;text-align:left;border-bottom:1px solid #e5e7f1;letter-spacing:0}
+.tLine:last-child{border-bottom:0}
+.tLine:not(.tLabels):hover{background:#f8f9ff}
+.tLabels{font-size:25px;color:#636a84;font-weight:600}
+.tLabels span:not(:first-child){text-align:right}
+.tLabels span:nth-child(2),.tA{color:#5142dc}
+.tLabels span:nth-child(3),.tB{color:#057a69}
+.tName{gap:14px;font-size:30px;font-weight:620;letter-spacing:-.65px;white-space:nowrap}
+.tName img{width:40px;height:40px;border-radius:9px;object-fit:cover}
+.tVal,.tGap{font:700 34px/1.1 Arial,sans-serif;letter-spacing:-.7px;text-align:right;font-variant-numeric:tabular-nums}
+.tVal{display:flex;align-items:center;justify-content:flex-end;gap:12px}
+.tVal i{flex:1;position:relative;height:8px;background:#eceef6;border-radius:6px;overflow:hidden}
+.tVal i:before{content:'';display:block;width:var(--w);height:100%;background:currentColor;border-radius:inherit}
+.tVal b{order:2;min-width:60px}
+.tGap{font-size:29px;color:#66708a}
+.tGap.pos{color:#037764}
+.tGap.neg{color:#b84b36}
+.isMix .tLine{grid-template-columns:1fr 223px 223px}
+#board .tLine{padding-inline:0}
+
+/* The filters, keyboard highlight, paging and typed query are part of the capture. */
+.liveDrop{position:absolute;inset:244px 38px auto;z-index:15;overflow:hidden;padding:18px 20px 10px;border-radius:20px;border:2px solid #dcdcef;box-shadow:0 13px 58px #17134c3d,0 0 0 1400px #10143a20;background:white}
+.liveDrop.chooseProduct{top:178px}
+.liveDrop.chooseGame{top:164px;padding-top:12px}
+.pickFilters{margin-bottom:12px}
+.pickFilters button{padding:0 12px;font-size:26px;min-height:55px}
+.liveDrop #liveList{display:grid;gap:2px}
+#liveList button[role=option]{display:flex;text-align:left;justify-content:space-between;padding:8px 19px;border-radius:11px;gap:14px;font-size:32px;min-height:70px;font-weight:590;color:#282d46}
+#liveList button[role=option]:hover{background:#f4f3ff}
+#liveList button[aria-selected=true],#liveList button[aria-selected=true]:hover{background:#eceaff;color:#4030c8;box-shadow:inset 6px 0 #5b48e7}
+#liveList b{font-size:26px;color:#5a6178;white-space:nowrap}
+#liveList .pickText{overflow-wrap:anywhere;letter-spacing:-.5px}
+#liveList .pickText.long{font-size:27px}
+.noChoices{display:flex;align-items:center;justify-content:center;gap:32px;height:120px;font-size:29px}
+.noChoices button{color:var(--vio)}
+.chooseProduct #liveList button[role=option]{min-height:78px;font-size:29px;padding:6px 16px}
+.chooseProduct #liveList b{font:700 31px Arial,sans-serif}
+.chooseGame #liveList{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 8px}
+.chooseGame #liveList button[role=option]{justify-content:flex-start;gap:10px;font-size:27px;letter-spacing:-.8px;padding:5px 10px;min-height:75px;line-height:1.18}
+.chooseGame img{width:44px;height:44px;border-radius:9px;object-fit:cover}
+.dropInfo,.dropPager{gap:23px;justify-content:space-between;color:#626a82;font-size:25px;font-weight:570}
+.dropInfo{height:68px;border-top:1px solid #e6e7f0;margin-top:9px;padding:5px 10px 0}
+.dropInfo button{font-size:26px;color:var(--vio);padding:8px 12px}
+.marketTools{margin:0 31px 19px;gap:14px}
+.marketField,.avgBtn{border:2px solid #dcdde9;background:#fafaff;height:76px;border-radius:14px}
+.marketField{flex:1;padding:0 17px;gap:14px}
+.marketField svg{color:#5145d2}
+.marketField input{font-size:var(--nameSize);text-align:left}
+.marketField .editing{font-size:min(36px,var(--nameSize))}
+.onAirInput.editing{caret-color:#5345df}
+.avgBtn{font-size:27px;font-weight:620;padding:0 19px;white-space:nowrap;color:#4e5370}
+.avgBtn[aria-pressed=true]{background:#eeeaff;color:#493acd;border-color:#d4ceff}
+.mHead .marketTabs button{width:75px;padding-inline:0;font-size:25px}
+.tProduct{height:153px;display:grid;align-content:center;margin:0 31px;padding:0 33px}
+.tProduct:after{background:linear-gradient(115deg,#211763,#3f31be 64%,#2b258a)}
+.tMarketNumbers{gap:18px;font-variant-numeric:tabular-nums}
+.tMarketNumbers>div{flex:1;display:grid;gap:6px;white-space:nowrap}
+.tMarketNumbers>div:first-child{flex:1.12}
+.tMarketNumbers>div:nth-child(2){text-align:center}
+.tMarketNumbers>div:last-child{text-align:right}
+.tMarketNumbers span{font-size:25px;color:#e5e5ff}
+.tMarketNumbers b{font:700 49px/1.1 Arial,"PingFang SC",sans-serif;letter-spacing:-1px}
+.tMarketNumbers>div:first-child b{font-size:56px}
+.tMarketNumbers .up{color:#ffb0ad}
+.tMarketNumbers .down{color:#83f5d4}
+.daysTabs{margin:18px 31px 0}
+.daysTabs button{font-size:27px;min-height:49px}
+.tRange{height:72px;margin:0 48px 0 44px;gap:32px;font-size:26px;color:#4d5572}
+.tRange>b{font-size:29px;margin-right:auto;color:var(--ink)}
+.tRange span b{color:var(--ink)}
+.tPlot{width:972px;height:340px;align-self:center;cursor:crosshair;touch-action:pan-y;overflow:visible}
+.tPlot text{font:600 26px Arial,"PingFang SC",sans-serif}
+.tPlot>text{fill:#57617e}
+.tPlot .tCross text{font-size:29px}
+.marketFoot button{color:#4c3dcb;gap:11px}
+@keyframes quoteLine{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.tCurve{stroke-dasharray:1;animation:quoteLine 1.15s ease-out both}
+.cast .tCurve,.board .tCurve{animation:none}
+@media(prefers-reduced-motion:reduce){.tCurve{animation:none}}
