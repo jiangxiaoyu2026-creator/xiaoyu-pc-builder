@@ -168,7 +168,7 @@ const Desk=(()=>{
  }
  function close(){
    const restore=browsing();reset()
-   if(restore)board.querySelector('.loadHere')?.focus({preventScroll:true})
+   if(restore)$('#orders .plazaLink')?.focus({preventScroll:true})
    if(innerWidth<=980)$('#frame').scrollIntoView({block:'start'})
  }
  function source(){

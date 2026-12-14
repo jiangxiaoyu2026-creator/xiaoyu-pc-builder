@@ -19,7 +19,6 @@
 .cast .dealButton svg,.mock .dealButton svg,.savingShot .dealButton svg{display:none}
 .cast .dealButton:not(.quoted),.mock .dealButton:not(.quoted){border:1px solid #ffffff33}
 #orders .cluster{gap:13px}
-#orders .plazaLink{color:var(--vio);font-weight:600}
 #orders .sub svg{width:16px;height:16px}
 #orders .title{gap:5px}
 #orders .sub{gap:3px}
@@ -114,12 +113,11 @@
 .dealButton .offerPencil{display:inline-flex}
 .bill .balance strong{font-size:24px}
 
-/* Keep the public load action centered within the parts table. */
-.th .loadHere{position:absolute;left:50%;top:4px;transform:translateX(-50%);height:36px;padding:0 15px;gap:8px;font-weight:630;font-size:18px;white-space:nowrap;color:#4d3ed5;background:#f1efff;border-radius:9px}
-.th .loadHere svg{width:21px;height:21px}
-.th .loadHere:hover{background:#e7e3ff}
-.th .loadHere:active:not(:disabled){transform:translateX(-50%)}
-.th>span:nth-child(3){text-align:right}
+/* Keep the loader with the other host actions, outside the capture frame. */
+#desk #orders .plazaLink{gap:6px;min-height:30px;font-size:15px;white-space:nowrap;color:#4234c5;font-weight:630}
+#desk #orders .plazaLink svg{width:18px;height:18px}
+#desk #orders .plazaLink:hover{color:#2d209c}
+#desk #orders .plazaLink:focus-visible{outline:2px solid var(--vio);outline-offset:3px;border-radius:5px}
 #desk #orders{padding-block:10px}
 #desk .newOrder{color:var(--vio);font-weight:630;padding:4px 9px;background:#f1efff;border-radius:7px}
 #desk #orders .sub{white-space:nowrap}

@@ -22,12 +22,9 @@ const Quote=(()=>{
    const list=picked(a), label=list.slice(0,2).join(' · ')+(list.length>2?' +'+(list.length-2):'')
    return '<button type="button" class="useSummary'+(list.length?'':' isEmpty')+'" data-act="meta:needs" aria-expanded="false" title="'+(list.join(' · ')||'选择装机需求')+'"><span>'+(label||'选需求')+'</span>'+I('down',19)+'</button>'
  }
- function invite(){
-   return '<div class="liveInvite">小工具免费使用，有需要的可以打<b>「主播真帅」</b></div>'
- }
  function header(a){
    return '<header class="sHead callHead"><img class="liveMark" src="logo.svg" alt="小鱼装机 DIYXX">'+
-    '<div class="callIdentity"><div class="callLine">'+cell('nickname',a)+needs(a)+'</div>'+invite()+'</div>'+
+    '<div class="callIdentity"><div class="callLine">'+cell('nickname',a)+needs(a)+'</div></div>'+
     cell('budget',a)+'</header>'
  }
  function expand(){
@@ -217,5 +214,5 @@ const Quote=(()=>{
    edit('nickname')
    if(innerWidth<=980)$('#frame').scrollIntoView({block:'start'})
  }
- return {header,invite,action,create,estimate,display,margin,parseMoney,init,collapse}
+ return {header,action,create,estimate,display,margin,parseMoney,init,collapse}
 })()

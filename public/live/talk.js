@@ -381,7 +381,7 @@ const Talk=(()=>{
   const rowHead=mix?['其他游戏','平均帧','1% 低帧']:['其他游戏','A','B','B 比 A'];
   const controls=mix?'':'<div class="perfOptions">'+hint+tabs('metric',[['avg','平均帧'],['low','1% 低帧']],st.metric,'metricTabs')+'</div>';
   const mainGame='<button type="button" class="gamePick" data-act="talk:gameList" aria-haspopup="listbox" aria-expanded="false" aria-label="选择游戏，当前'+esc(data.games[g])+'">'+gameLabel(g)+arrow+'</button>';
-  return '<header class="tHead"><img src="logo.svg" alt="DIYXX"><div class="talkIdentity"><strong>'+(mix?'游戏表现':title(k))+'</strong>'+Quote.invite()+'</div>'+tabs('res',res.map((s,i)=>[i,s]),st.res,'resTabs')+'</header>'+
+  return '<header class="tHead"><img src="logo.svg" alt="DIYXX"><span>'+(mix?'游戏表现':title(k))+'</span>'+tabs('res',res.map((s,i)=>[i,s]),st.res,'resTabs')+'</header>'+
    '<main class="tPerf '+(mix?'isMix':'')+'"><section class="vHero">'+art(g)+
     '<div class="gameHead">'+mainGame+'<small>'+label+' · '+['1080p','1440p','2160p'][st.res]+'</small></div>'+
     '<div class="vPair">'+field(0)+'<span>'+(mix?'＋':'VS')+'</span>'+field(1)+'</div>'+
@@ -491,7 +491,7 @@ const Talk=(()=>{
   const variation=delta===0?'':pct(a,b);
   const inquiry=!avg&&/询价|电询/.test(p.n);
   const tail=avg?'在售均价受型号上下架影响':inquiry?'询价商品 · 以实际报价为准':unusual?'单日波动超 25% · 请核实报价':recent?'最近调价 '+mmdd(recent[0])+' · 共 '+changes.length+' 次':'区间内报价未变';
-  return '<header class="tHead mHead"><img src="logo.svg" alt="DIYXX"><div class="talkIdentity"><strong>硬件行情</strong>'+Quote.invite()+'</div>'+
+  return '<header class="tHead mHead"><img src="logo.svg" alt="DIYXX"><span>硬件行情</span>'+
    tabs('cat',markets.map(z=>[z,cats[z]]),c,'marketTabs')+'</header>'+
    '<main class="tMarket"><div class="marketTools">'+field(0)+
     '<button class="avgBtn" type="button" data-act="talk:avg" aria-pressed="'+avg+'">'+(avg?'查看单品':'在售均价')+'</button></div>'+

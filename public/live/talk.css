@@ -39,12 +39,9 @@
 }
 /* Fixed 1040 × 896 stage, shared by the editor, preview, and audience. */
 .tHead,.tFoot{display:flex;align-items:center;flex:none;padding:0 38px;gap:24px;font-size:32px;font-weight:660}
-.tHead{height:90px;padding-inline:32px;gap:20px}
-.tHead img{width:135px}
-.talkIdentity{min-width:0;flex:1;padding-left:20px;border-left:1px solid var(--edge);display:grid;align-content:center;gap:2px}
-.talkIdentity strong{font-size:29px;line-height:1.24}
-.talkIdentity .liveInvite{font-size:21px}
-.talkIdentity .liveInvite b{font-size:23px}
+.tHead{height:90px}
+.tHead img{width:145px}
+.tHead>span{padding-left:24px;border-left:2px solid #dcdfea;line-height:38px}
 .tFoot{height:58px;justify-content:space-between;font-size:25px;border-top:1px solid #e3e5ef;background:#f5f6fc}
 .tFoot strong{color:#4737c6;white-space:nowrap}
 .tFoot .tPriceGap{font-size:30px;letter-spacing:-.5px}
@@ -149,7 +146,7 @@
 .onAirInput.editing{caret-color:#5345df}
 .avgBtn{font-size:27px;font-weight:620;padding:0 19px;white-space:nowrap;color:#4e5370}
 .avgBtn[aria-pressed=true]{background:#eeeaff;color:#493acd;border-color:#d4ceff}
-.mHead .marketTabs button{width:75px;padding-inline:0;font-size:25px}
+.mHead .marketTabs button{min-width:105px;font-size:28px}
 .tProduct{height:153px;display:grid;align-content:center;margin:0 31px;padding:0 33px}
 .tProduct:after{background:linear-gradient(115deg,#211763,#3f31be 64%,#2b258a)}
 .tMarketNumbers{gap:18px;font-variant-numeric:tabular-nums}
