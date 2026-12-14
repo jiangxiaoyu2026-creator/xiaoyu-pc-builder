@@ -40,6 +40,9 @@ const markPrice=(k,a=t)=>a.own.includes(k)?'自带':a.manual[k]&&!unit(k,a)?'待
 const photoOrigin='https://diyxx.com'
 function trustedPhoto(value){
  if(typeof value!=='string')return ''
+ if(/^https:\/\/www\.jonsbo\.com\/Upfiles\/Prod_X\/\d+\.webp$/.test(value))return value
+ if(value==='https://cn.deepcool.com/public/ProductFile/DEEPCOOL/Cases/CH270/Gallery/608X760/01.jpg')return value
+ if(value==='https://imgheybox.max-c.com/web/bbs/2026/05/25/e97790f7783f741619371f44e2ad891c/thumb.png')return value
  if(value.startsWith(photoOrigin+'/uploads/'))value=value.slice(photoOrigin.length)
  if(/^\/uploads\/[\w-]+\.(?:avif|webp|png|jpe?g)$/i.test(value))return photoOrigin+value
  if(/^https:\/\/(?:dlcdnwebimgs\.asus\.com(?:\.cn)?|storage-asset\.msi\.com)\/[\w./%()-]+$/i.test(value))return value
@@ -86,6 +89,13 @@ function handlePhotoError(event){
  const el=event.target, x=byID[el?.dataset?.productPhoto]
  if(!x || el.tagName!=='IMG' || !el.isConnected)return
  const src=el.getAttribute('src')
+ // The vendor specification page uses a smaller WebP of this exact variant.
+ if(/^https:\/\/dlcdnwebimgs\.asus\.com(?:\.cn)?\/gain\/[a-f0-9-]+\/w800$/i.test(src)){
+   const small=src.replace(/w800$/,'w250/fwebp')
+   if(!cast && src===photoURL(x))x.img=small
+   el.src=small
+   return
+ }
  if(cast){
    el.outerHTML=`<div class="fallback">${I(x.c,54)}<span>图片暂不可用</span></div>`
    return
@@ -115,6 +125,8 @@ async function loadPhotos(){
      const record=products.get(Plaza6.uuid(x.id))
      if(record?.category!==x.c || x.img)continue
      const src=trustedPhoto(record.image)
+     // The old Cronox entry points to a Hyperion chassis. Never restore that photo.
+     if(x.id==='5cd03183' && /5167731a-f3ea-4238-9c7d-f950d0ef838c/i.test(src))continue
      if(!src || failedSource.get(x.id)===src){
        failedSource.delete(x.id)
        continue
@@ -152,9 +164,9 @@ function listHTML(a,active,st){let all=catArr(a);return `<section class="parts">
 function gameRows(a){return `<div class="fps"><div class="fpsTop">${B('performance','参考帧率','','label')}<div class="gameRes">${res.map((r,i)=>B('res:'+i,r,'',i===a.res?'on':'')).join('')}</div></div>${db.games.map((g,i)=>{let val=fps(a,i);return `<button class="game ${i===a.game?'on':''}" data-act="game:${i}" title="${g} · ${res[a.res]} 参考 FPS"><img src="data:image/webp;base64,${db.icons[i]}" alt=""><span><span class="gname">${g.replace('赛博朋克 2077','赛博朋克 2077')}</span><span class="track"><i style="width:${val?Math.min(100,val/6.5):0}%"></i></span></span><b>${val||'—'}</b></button>`}).join('')}</div>`}
 function stats(a){let p=parts(a),pts=p.cpu?.score&&p.gpu?.score?((p.cpu.score+p.gpu.score)/10000).toFixed(1):'—',w=Object.values(p).reduce((n,x)=>n+(Number(x.watts)||0)*x.qty,0);return [pts,w&&p.cpu&&p.gpu?w:'—']}
 function rail(a,pic,what){let k=pic||a.pic||'case',x=item(k,a);if(!x&&!pic){k=keys.find(k=>item(k,a)?.img)||'case';x=item(k,a)}
-let [pts,w]=stats(a);return `<section class="rail"><div class="outer"><div class="beauty"><svg class="orb" viewBox="0 0 300 260" fill="none" aria-hidden="true"><g stroke="#cfd2f4" opacity=".45"><circle cx="150" cy="139" r="111"/><circle cx="150" cy="139" r="130"/><circle cx="150" cy="139" r="150"/></g></svg><div class="deck"></div><button class="photoArea" data-act="see:${k}">${picHTML(x,k)}<span class="desc" style="font-size:${full(x).length>28?14:17}px">${esc(full(x))}</span></button>${B('pics',cats[k]+(x?.img?'参考图 ':'信息 ')+I('down',15),'','imgTag')+B('see:'+k,'','full','enlarge','放大商品图')+B('picshift:-1','','prev','picStep prev','上一张')+B('picshift:1','','next','picStep next','下一张')}</div>
+let [pts,w]=stats(a);return `<section class="rail"><div class="outer"><div class="beauty"><svg class="orb" viewBox="0 0 300 260" fill="none" aria-hidden="true"><g stroke="#cfd2f4" opacity=".45"><circle cx="150" cy="139" r="111"/><circle cx="150" cy="139" r="130"/><circle cx="150" cy="139" r="150"/></g></svg><div class="deck"></div><button class="photoArea" data-act="see:${k}">${picHTML(x,k)}<span class="desc" style="font-size:${full(x).length>28?14:17}px">${esc(full(x))}</span></button>${B('pics',cats[k]+(x?.img?(x.id==='2843c4f8'?'实拍参考 ':'参考图 '):'信息 ')+I('down',15),'','imgTag')+B('see:'+k,'','full','enlarge','放大商品图')+B('picshift:-1','','prev','picStep prev','上一张')+B('picshift:1','','next','picStep next','下一张')}</div>
 <button class="totals" data-act="performance"><span><small>CPU + GPU 跑分</small><strong>${pts}<i> 万</i></strong></span><span><small>已知功耗合计</small><strong>${w}<i> W</i></strong></span></button>${gameRows(a)}${pane(a,k,what)}</div></section>`}
-function pane(a,k,what){let title='',s='',x=item(k,a);if(what==='image'){title=cats[k]+(x?.img?'参考图':'信息');s=`<div class="paneContent">${picHTML(x,k)}<div class="focusName">${esc(full(x))}</div><div class="statText">${!x?.img?'此型号暂无商品图，可切换其他配件。':k==='case'?'机箱商品图，图中内部配件仅供外观参考。':'商品图片仅供参考，以具体型号为准。'}</div>${B('pics','切换配件图片','pic','btn')}</div>`}
+function pane(a,k,what){let title='',s='',x=item(k,a);if(what==='image'){title=cats[k]+(x?.img?'参考图':'信息');s=`<div class="paneContent">${picHTML(x,k)}<div class="focusName">${esc(full(x))}</div><div class="statText">${!x?.img?'此型号暂无商品图，可切换其他配件。':x.id==='2843c4f8'?'装机实拍仅供参考，内部配件需另购。图片来源为电玩帮。':k==='case'?'机箱商品图，图中内部配件仅供外观参考。':'商品图片仅供参考，以具体型号为准。'}</div>${B('pics','切换配件图片','pic','btn')}</div>`}
 if(what==='budget'){
  title='钱花在哪'
  const total=Desk.standard(a),fee=+(total-gross(a)).toFixed(2)

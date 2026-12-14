@@ -525,7 +525,7 @@ window.liveProductPhotos = {
   "3d07b126-84c8-47b4-86d6-c77eb901af61": "/uploads/64c1afed-7cf0-4f60-9c2d-0aeefa5311f1.avif",
   "ca033ce8-90a2-462d-82d4-95f02e032b15": "/uploads/c617f7a2-f17d-4b47-908d-82ae437de864.avif",
   "6d7de070-974a-450c-ba2c-6d56af94df18": "/uploads/56c90706-eead-49ee-b3db-d82017b8edaf.avif",
-  "5cd03183-f5a0-4cb6-ab63-ef7e0d2f90a1": "https://dlcdnwebimgs.asus.com.cn/gain/5167731A-F3EA-4238-9C7D-F950D0EF838C/w800",
+  "5cd03183-f5a0-4cb6-ab63-ef7e0d2f90a1": "https://dlcdnwebimgs.asus.com/gain/3D18191C-663F-4677-9B55-2019A27EA64F/w800",
   "c67d4ece-b62e-4667-87a3-3d597409d04f": "/uploads/fc22222d-f6c3-488f-938b-cc982282f328.png",
   "6b783741-2573-4bd0-a44d-6b3f9b1f8c52": "/uploads/2506367e-b3f5-453a-8a30-d937bdb8bb6d.png",
   "a2e19915-f9d1-4e33-8c3d-abf7cc36ef9f": "/uploads/e1717a32-0778-43f4-80c1-d1d0f282d8c9.png",
@@ -714,5 +714,15 @@ window.liveProductPhotos = {
   "39da0ce7-633c-464c-ad4c-b3c3bab2e05e": "https://dlcdnwebimgs.asus.com/gain/22bd771c-1a57-439b-97d2-ef75363fe11a/w800",
   "daf6b7be-c67b-425e-9148-908a0c5d4152": "/uploads/63758237-412f-4ae2-b362-c8788186d396.avif",
   "b7904adb-2d78-437c-a716-c2c28c2e4311": "/uploads/32c2433f-8a75-4c0d-82ff-c066b4a29e9e.avif",
-  "499863ec-7370-40da-a9f5-f39986aabeec": "/uploads/57894d5c-e3d7-4ef1-947f-b27fe1a17d22.avif"
+  "499863ec-7370-40da-a9f5-f39986aabeec": "/uploads/57894d5c-e3d7-4ef1-947f-b27fe1a17d22.avif",
+  "30980681-90da-4d25-9aec-205efbbba4c7": "https://www.jonsbo.com/Upfiles/Prod_X/20267770468.webp",
+  "f17c1726-549f-4561-be8c-70dffb978279": "https://dlcdnwebimgs.asus.com/gain/80D7F2E9-4B82-47C5-BF6D-8FA5AA2B73D4/w800",
+  "ce3dbb97-f8eb-412b-ab87-115ee48cc1a0": "https://dlcdnwebimgs.asus.com.cn/gain/A409BF1D-0961-496E-8706-F8A196377AFB/w800",
+  "513d7072-f16a-4442-aeec-e6338ac13030": "https://dlcdnwebimgs.asus.com.cn/gain/BD742FBD-2137-46FF-BEDC-9C9F766E1491/w800",
+  "9fab6ad2-d6da-43a3-8941-f590cdafc946": "https://dlcdnwebimgs.asus.com.cn/gain/D8E2831D-2692-4A05-882E-A3FD79526511/w800",
+  "2d992d69-47a0-4349-9b65-4316cd1da765": "https://dlcdnwebimgs.asus.com.cn/gain/73453D15-7637-4619-BC46-0FC5F760E642/w800",
+  "c69e0d19-cdf3-43fe-9d33-d0c6cfbba3f3": "https://dlcdnwebimgs.asus.com.cn/gain/080F6D6B-656B-4737-868F-077501554B1B/w800",
+  "57ea0b60-f996-43ee-ae5c-97026f5ea87c": "https://cn.deepcool.com/public/ProductFile/DEEPCOOL/Cases/CH270/Gallery/608X760/01.jpg",
+  "42805a3d-bff4-4b99-be7a-666aa212747e": "https://www.jonsbo.com/Upfiles/Prod_X/202662517604.webp",
+  "2843c4f8-273d-4544-90cf-e19117a5a522": "https://imgheybox.max-c.com/web/bbs/2026/05/25/e97790f7783f741619371f44e2ad891c/thumb.png"
 };
