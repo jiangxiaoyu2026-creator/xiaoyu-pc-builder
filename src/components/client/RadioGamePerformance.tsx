@@ -1,45 +1,17 @@
 import { useId, useState, type ComponentType, type CSSProperties } from 'react';
 import { Gauge, Zap } from 'lucide-react';
-import type { FpsMetrics, Resolution } from '../../data/gameFpsData';
+import type { Resolution } from '../../data/gameFpsData';
+import type { BuildRow } from '../../services/buildFps';
 
 const resolutions = [
     { key: '1080p', height: 1080 }, { key: '1440p', height: 1440 }, { key: '4K', height: 2160 },
 ] as const;
 
-type FrameSource = 'cpu' | 'gpu' | 'both' | 'sample';
-type Estimate = { fps: number; lowFps?: number; source: FrameSource; label?: string; detail?: string };
-type Estimates = Partial<Record<Resolution, Estimate>>;
-type Measurements = Record<string, Partial<Record<Resolution, FpsMetrics>>>;
+type Estimates = Partial<Record<Resolution, BuildRow>>;
 
 export interface RadioGame {
     name: string;
     estimates?: Estimates;
-}
-
-function modelMeasurements(records: Measurements, model: string | null) {
-    if (!model) return [];
-    // The data contains equivalent keys such as "GeForce RTX 4070 SUPER" and "RTX 4070 Super".
-    const normalized = (name: string) => name.replace(/^(GeForce|Radeon)\s+/i, '').replace(/\s/g, '').toUpperCase();
-    const target = normalized(model);
-    const aliases = Object.keys(records).filter(name => name !== model && normalized(name) === target);
-    return [model, ...aliases].map(name => records[name]).filter(Boolean);
-}
-
-export function radioGameEstimates(game: { cpu: Measurements; gpu: Measurements }, cpuKey: string | null, gpuKey: string | null): Estimates {
-    const processors = modelMeasurements(game.cpu, cpuKey);
-    const graphics = modelMeasurements(game.gpu, gpuKey);
-    const result: Estimates = {};
-    for (const { key } of resolutions) {
-        const cpu = processors.find(row => (row[key]?.avg ?? 0) > 0)?.[key];
-        const gpu = graphics.find(row => (row[key]?.avg ?? 0) > 0)?.[key];
-        if (cpu && gpu) {
-            result[key] = { fps: Math.min(cpu.avg, gpu.avg), lowFps: cpu.low > 0 && gpu.low > 0 ? Math.min(cpu.low, gpu.low) : undefined, source: 'both' };
-        } else {
-            const single = cpu || gpu;
-            if (single) result[key] = { fps: single.avg, lowFps: single.low || undefined, source: cpu ? 'cpu' : 'gpu' };
-        }
-    }
-    return result;
 }
 
 export function resolutionChange(estimates: Estimates, selected: Resolution) {
@@ -73,7 +45,8 @@ export function RadioGamePerformance({ games, loading, models, height, setHeight
     const [selection, setSelection] = useState('');
     const [failedArt, setFailedArt] = useState('');
     const resolution = resolutions.find(item => item.height === height)?.key ?? '1080p';
-    const firstWithSamples = games.find(game => Object.keys(game.estimates || {}).length > 0);
+    const firstWithSamples = games.find(game => game.estimates?.[resolution])
+        || games.find(game => Object.keys(game.estimates || {}).length > 0);
     const selected = games.find(game => game.name === selection) || firstWithSamples || games[0];
     const tiers = selected?.estimates || {};
     const current = tiers[resolution];
@@ -84,7 +57,7 @@ export function RadioGamePerformance({ games, loading, models, height, setHeight
     const draw = simulation?.totalPowerDraw;
     const power = simulation?.recommendedPower;
     const detailNote = !current ? (Object.keys(tiers).length ? '当前分辨率暂无基准数据。' : '该游戏暂无这套硬件的帧率数据。')
-        : current.source === 'sample' ? current.detail
+        : current.source === 'sample' || current.source === 'reference' ? current.detail
         : current.source === 'cpu' ? '当前读数仅依据处理器基准。'
         : current.source === 'gpu' ? '当前读数仅依据显卡基准。'
         : null;
@@ -113,7 +86,7 @@ export function RadioGamePerformance({ games, loading, models, height, setHeight
                 </p>
             ) : (
                 <>
-                    <article className="radio-poster" id={id} aria-label={selected.name + '三档分辨率帧率预估'} data-has-art={hasArt}>
+                    <article className="radio-poster" id={id} aria-label={selected.name + '三档分辨率帧率'} data-has-art={hasArt}>
                         {hasArt ? (
                             <img className="radio-perf-keyart" key={selected.name} src={keyArt[selected.name]} alt=""
                                 onError={() => setFailedArt(selected.name)} />
@@ -123,7 +96,7 @@ export function RadioGamePerformance({ games, loading, models, height, setHeight
                             </span>
                         )}
                         <header className="radio-poster-copy">
-                            <span className="radio-poster-label">{current?.label || '游戏帧率预估'}</span>
+                            <span className="radio-poster-label">{current?.label || '游戏帧率'}</span>
                             <h3>{selected.name}</h3>
                             <p className="radio-poster-models">{models.join(' / ')}</p>
                         </header>
@@ -138,7 +111,7 @@ export function RadioGamePerformance({ games, loading, models, height, setHeight
                                         <span className="radio-tier-label">{key === '1440p' ? '2K' : key}</span>
                                         <span className="radio-tier-reading"><strong>{row?.fps ?? '—'}</strong><small>平均 FPS</small></span>
                                         <span className="radio-tier-low"><b>{row?.lowFps ?? '—'}</b><small>1% Low</small></span>
-                                        {row && row.source !== 'both' && <small className="radio-tier-source">{row.label || (row.source === 'gpu' ? '仅显卡' : '仅处理器')}</small>}
+                                        {row && row.source !== 'both' && <small className="radio-tier-source">{row.label}</small>}
                                         {row && <i className="radio-tier-meter" aria-hidden="true"><b /></i>}
                                     </button>
                                 );
@@ -161,7 +134,7 @@ export function RadioGamePerformance({ games, loading, models, height, setHeight
                                         aria-pressed={game === selected} aria-controls={id} onClick={() => setSelection(game.name)}>
                                         <span aria-hidden="true"><GameIcon name={game.name} className="radio-game-icon" /></span>
                                         <span className="radio-perf-game-name">{game.name}
-                                            {estimate && estimate.source !== 'both' && <small>{estimate.label || (estimate.source === 'gpu' ? '仅显卡' : '仅处理器')}</small>}
+                                            {estimate && estimate.source !== 'both' && <small>{estimate.label}</small>}
                                         </span>
                                         <strong className="radio-perf-game-avg">{estimate?.fps ?? '—'}</strong>
                                     </button>

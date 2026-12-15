@@ -71,7 +71,9 @@ export function MeasuredFps({ initial, gameName, fromEstimate }: { initial?: Ben
                                 <tr key={r.game + r.settings + r.generation} className="border-t border-slate-100 dark:border-white/5">
                                     <td className="p-3 font-bold">{r.game}
                                         {r.generation && <span className="ml-1 inline-block rounded bg-amber-100 px-1 text-xs text-amber-900">{r.generation}× 帧生成</span>}
+                                        {r.review && <span className="ml-1 inline-block rounded bg-orange-100 px-1 text-xs text-orange-900">待复测</span>}
                                         <div className="mt-1 text-xs font-normal text-slate-500 dark:text-slate-400">{r.settings}</div>
+                                        {r.review && <div className="mt-1 text-xs font-normal leading-5 text-orange-800 dark:text-orange-300">{r.review}</div>}
                                     </td>
                                     <td className="p-2 text-right text-lg font-black">{r.fps}</td>
                                     <td className="p-3 text-right font-semibold">{r.low ?? '—'}</td>

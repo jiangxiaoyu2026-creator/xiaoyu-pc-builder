@@ -7,6 +7,7 @@ export interface Reading {
     fps: number;
     low?: number;
     generation?: 2 | 3 | 4;
+    review?: string;
 }
 export interface Benchmark {
     cpu: string;
@@ -32,10 +33,20 @@ function fromSheet([cpu, gpu, resolution, row, delta, naraka, pubg, cs, valorant
     const readings: Reading[] = [
         { game: '三角洲行动', settings: '高画质 / DLSS 质量 / 匹配整局', fps: delta },
         { game: '永劫无间', settings: '高画质 / DLSS 质量 / 人机单排', fps: naraka },
-        { game: '绝地求生', settings: intel ? '三极致 / 对枪 60 秒' : '三极致 / 对枪 30 秒', fps: pubg },
+        {
+            game: '绝地求生', settings: intel ? '三极致 / 对枪 60 秒' : '三极致 / 对枪 30 秒', fps: pubg,
+            review: cpu === '9700X' && (row === 16 || row === 18)
+                ? '原表同为 4K，RTX 5080 比 RTX 5070 Ti 低约 20%。对枪场景可能不同，暂不用于显卡排名。'
+                : undefined,
+        },
     ];
     if (cs) readings.push({ game: '反恐精英 2', settings: intel ? '预设高' : '预设高 / 基准测试', fps: cs });
-    if (valorant) readings.push({ game: '无畏契约', settings: intel ? '全高 / 靶场' : '靶场 / 画质未注明', fps: valorant });
+    if (valorant) readings.push({
+        game: '无畏契约', settings: intel ? '全高 / 靶场蹲姿开镜' : '靶场蹲姿开镜 / 画质未注明', fps: valorant,
+        review: cpu.startsWith('265') && (row === 19 || row === 21)
+            ? '原表同为 1080P，RTX 5060 Ti 比 RTX 5060 低约 10%。CPU 完整型号未注明，暂不用于显卡排名。'
+            : undefined,
+    });
     function addGenerated(game: string, settings: string, pair: Pair) {
         if (!pair) return;
         readings.push({ game, settings, fps: pair[0], generation: 2 });
@@ -55,7 +66,7 @@ const reviews: Benchmark[] = [
     {
         cpu: '9800X3D', gpu: 'RTX 5090 D V2', resolution: '1080p',
         source: 'IT之家 · X870E AORUS PRO X3D', url: 'https://www.ithome.com/0/914/395.htm',
-        notes: '主板标准模式',
+        notes: '主板标准模式，Windows 11 23H2',
         readings: [
             { game: '三角洲行动', settings: '高画质 / 全面战场', fps: 341, low: 217 },
             { game: '永劫无间', settings: '高画质 / 火罗国单排', fps: 367, low: 245 },
@@ -80,8 +91,8 @@ const reviews: Benchmark[] = [
     },
     ...(['1080p', '1440p', '4K'] as const).map((resolution, i): Benchmark => {
         const readings: Reading[] = [
-            { game: '生化危机：安魂曲', settings: '高画质 / 旅馆外', fps: [161, 110, 44][i], low: [114, 102, 42][i] },
-            { game: '生化危机：安魂曲', settings: '高画质 / 疗养院内', fps: [161, 105, 53][i], low: [139, 73, 47][i] },
+            { game: '生化危机：安魂曲', settings: '高画质 / 关闭光追 / 旅馆外', fps: [161, 110, 44][i], low: [114, 102, 42][i] },
+            { game: '生化危机：安魂曲', settings: '高画质 / 关闭光追 / 疗养院大厅', fps: [161, 105, 53][i], low: [139, 73, 47][i] },
         ];
         if (resolution !== '4K') readings.push(
             { game: '黑神话：悟空', settings: '高画质 / DLSS 质量 62% / 基准测试', fps: [104, 85][i], low: [70, 62][i] },
@@ -110,13 +121,13 @@ const reviews: Benchmark[] = [
     {
         cpu: '9850X3D', gpu: 'RX 9070 XT', resolution: '1080p',
         source: 'IT之家 · RX 9070 XT', url: 'https://www.ithome.com/1/004/744.htm',
-        notes: '自动 PBO，默认内存配置文件',
+        notes: '自动 PBO，DDR5-6000 C26，默认 XMP/EXPO，未开启低延迟模式',
         readings: [{ game: '无畏契约', settings: '高画质', fps: 1168 }],
     },
     {
         cpu: '9850X3D', gpu: 'RTX 5090 D V2', resolution: '1080p',
         source: 'IT之家 · RTX 5090 D V2', url: 'https://m.ithome.com/mip/html/962588.htm',
-        notes: 'iGame Advanced OC',
+        notes: 'iGame Advanced OC，开启 PBO，DDR5-6000 C30 32GB × 2，开启 XMP/EXPO 和低延迟模式',
         readings: [{ game: '无畏契约', settings: '高画质', fps: 1218 }],
     },
 ];

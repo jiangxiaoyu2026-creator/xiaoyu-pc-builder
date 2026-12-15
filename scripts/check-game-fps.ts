@@ -23,6 +23,11 @@ for (const b of benchmarks) {
         assert(Number.isFinite(r.fps) && r.fps > 0);
         assert(r.low === undefined || (r.low > 0 && r.low <= r.fps));
         assert(page.includes(r.game) && page.includes('>' + r.fps + '<'), key);
+        if (r.review) {
+            assert(page.includes('待复测') && page.includes(r.review));
+            assert(!sidebar.some(item => item.name === r.game && item.source === 'sample'));
+            continue;
+        }
         if (incompleteModel || r.generation || b.readings.filter(x => x.game === r.game && !x.generation).length > 1) continue;
         const item = sidebar.find(x => x.name === r.game);
         assert.equal(item?.fps, r.fps, key);
@@ -58,14 +63,14 @@ console.log(`Verified ${keys.size} CPU/GPU/resolution combinations and ${benchma
 
 import { referenceGames, HowManyFps1080 } from '../src/components/client/HowManyFps1080';
 const extra = referenceGames('');
-assert.equal(extra.length, 77);
+assert.equal(extra.length, 126);
 assert.equal(new Set(extra.map(g => g.name)).size, extra.length);
 assert.equal(new Set(extra.map(g => new URL(g.url).pathname)).size, extra.length);
 assert.equal(referenceGames('地平线5')[0].rows.find(r => r.gpu === 'RTX 5070')?.avg, 146);
 assert.equal(referenceGames('GTA5')[0].name, 'Grand Theft Auto V Enhanced');
 assert.equal(referenceGames('black myth')[0].zh, '黑神话：悟空');
 for (const game of extra) {
-    assert.match(game.url, /^https:\/\/(?:jp\.)?howmanyfps\.com\/games\//);
+    assert.match(game.url, /^https:\/\/(?:[a-z]{2}\.)?howmanyfps\.com\/games\//);
     assert.equal(new Set(game.rows.map(r => r.gpu)).size, 8);
     assert.deepEqual(game.rows.map(r => r.gpu).sort(), extra[0].rows.map(r => r.gpu).sort());
     assert(game.rows.every(r => r.avg >= r.low && r.low > 0));
@@ -75,4 +80,65 @@ assert.match(html1080, /悟空/);
 assert.match(html1080, />50</);
 assert.match(html1080, />40</);
 assert(!html1080.includes('GTA 5 增强版'));
-console.log('Verified extra games:', extra.length);
+console.log('Verified 1080p references:', extra.length, 'games,', extra.flatMap(g => g.rows).length, 'entries');
+
+import { readFileSync } from 'node:fs';
+import { getGameVisual, findHardwareQueryName, type GameFpsGameData, type GameFpsIndex } from '../src/services/gameFpsApi';
+import { labelReviewedModels, reviewComponentData } from '../src/services/reviewFps';
+import { findCpuModel, findGpuModel } from '../src/services/buildFps';
+import { cpuList, gpuList, gamesFpsData } from '../src/data/gameFpsData';
+import { lookup } from './live-game-fps';
+import { referenceFps } from '../src/services/referenceFps';
+
+const folder = 'public/data/howmanyfps/2026-06-26';
+const index: GameFpsIndex = labelReviewedModels(JSON.parse(readFileSync(folder + '/index.json', 'utf8')));
+assert.equal(extra.filter(g => !index.games.some(h => h.name === g.name)).length, 77);
+assert.equal(benchmarks.flatMap(b => b.readings).filter(r => r.review).length, 4);
+assert.equal(lookup('9700X', 'RTX 5070 Ti', '黑神话：悟空', 1080), null);
+assert.equal(lookup('9950X3D', 'RTX 5070', '黑神话：悟空', 1080)?.avg, 50);
+assert.equal(lookup('9950X3D', 'RTX 5070', '黑神话：悟空', 1440), null);
+assert.equal(lookup('9800X3D', 'RTX 5070 Ti', '堡垒之夜', 1080), null);
+assert.equal(lookup('9800X3D', 'RTX 5060 8GB', '赛博朋克 2077', 2160), null);
+assert.equal(lookup('9800X3D', 'RTX 5090 D V2', '反恐精英 2', 1080), null);
+assert.equal(findGpuModel('RTX 5060 Max-Q', gpuList), undefined);
+assert.equal(findGpuModel('RTX 5060 Ti 016G', gpuList), 'GeForce RTX 5060 Ti 16 GB');
+assert.equal(findGpuModel('RTX 5060 Ti 8GB', gpuList), 'GeForce RTX 5060 Ti 8 GB');
+assert.notEqual(findCpuModel('5600 G', cpuList), 'Ryzen 5 5600');
+assert.notEqual(findCpuModel('5600 XT', cpuList), 'Ryzen 5 5600');
+assert.notEqual(findCpuModel('9950X3D V2', cpuList), 'Ryzen 9 9950X3D');
+for (const kind of ['cpu','gpu'] as const) {
+    for (const h of kind === 'cpu' ? index.cpus : index.gpus) {
+        assert.equal(findHardwareQueryName(index,{model:h.name} as any,kind),h.queryName,h.name);
+    }
+}
+let kept = 0, removed = 0, checks = 0;
+for (const game of index.games) {
+    const data: GameFpsGameData = JSON.parse(readFileSync(folder+'/games/'+game.queryName+'.json','utf8'));
+    const {invalid,floor,reversal} = reviewComponentData(index, data);
+    assert.equal(invalid,0);
+    removed += floor + reversal;
+    const side = gamesFpsData[getGameVisual(game).displayName];
+    for (const kind of ['cpu','gpu'] as const) {
+        const devices = kind === 'cpu' ? index.cpus : index.gpus;
+        const selected = kind === 'cpu' ? cpuList : gpuList;
+        for (const res of Object.keys(heights) as (keyof typeof heights)[]) {
+            const rows = data[kind][res];
+            const map = new Map(rows.map(([slug,avg,low])=>[slug,{avg,low}]));
+            if (game.queryName === 'tom-clancys-the-division-2' && kind === 'gpu') {
+                assert(!map.has('geforce-410m'));
+                assert(map.has('geforce-rtx-5090'));
+            }
+            assert(rows.every(row=>row[1] > 1 && row[1] >= row[2] && row[2] > 0));
+            kept += rows.length;
+            if (!side) continue;
+            for (const name of selected) {
+                const id = devices.find(h => h.name === name && h.segment === 'Desktop')!.queryName;
+                assert.deepEqual(side[kind][name]?.[res],map.get(id),[name,res,game.name].join('/'));
+                checks++;
+            }
+        }
+    }
+}
+assert.equal(kept+removed,262050);
+assert.equal(referenceFps('GTA 5 增强版','Ryzen 9 9950X3D','GeForce RTX 5070','1080p')?.avg,137);
+console.log({kept,removed,checks});

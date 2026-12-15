@@ -117,3 +117,6 @@ price_trends_all.txt
 # Script output files
 compare_output.txt
 sync_output.txt
+
+# Bundled from the reviewed FPS data during prebuild/predev
+/public/live/fps-reviewed.js

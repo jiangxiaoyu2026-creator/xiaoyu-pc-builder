@@ -1,3 +1,5 @@
+import { findCpuModel, findGpuModel } from './buildFps';
+import { labelReviewedModels, reviewComponentData } from './reviewFps';
 import type { HardwareItem } from '../types/clientTypes';
 
 export type GameFpsResolution = '1080p' | '1440p' | '4K';
@@ -65,6 +67,7 @@ export interface GameFpsIndex {
 type CompactFpsEntry = [queryName: string, avgFps: number, low1Fps: number, avgPerformanceRating: number | null, low1PerformanceRating: number | null];
 
 export interface GameFpsGameData {
+    reviewed?: boolean;
     version: string;
     game: Pick<GameFpsGameSummary, 'rank' | 'id' | 'name' | 'queryName' | 'preset'>;
     cpu: Record<GameFpsResolution, CompactFpsEntry[]>;
@@ -236,10 +239,6 @@ async function fetchJson<T>(url: string, cache: RequestCache = 'force-cache'): P
     return response.json() as Promise<T>;
 }
 
-function normalizeText(value: string) {
-    return value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-}
-
 export function resolutionFromNumber(value: number): GameFpsResolution {
     if (value === 1440) return '1440p';
     if (value === 2160) return '4K';
@@ -248,7 +247,7 @@ export function resolutionFromNumber(value: number): GameFpsResolution {
 
 export function getGameFpsIndex() {
     if (!indexPromise) {
-        indexPromise = fetchJson<GameFpsIndex>(`${DATA_BASE_PATH}/index.json`, 'no-cache');
+        indexPromise = fetchJson<GameFpsIndex>(`${DATA_BASE_PATH}/index.json`, 'no-cache').then(labelReviewedModels);
     }
     return indexPromise;
 }
@@ -256,7 +255,18 @@ export function getGameFpsIndex() {
 export function getGameFpsGame(queryName: string) {
     if (!gameDataPromises.has(queryName)) {
         const fileName = gameDataFileNames[queryName] || queryName;
-        gameDataPromises.set(queryName, fetchJson<GameFpsGameData>(`${DATA_BASE_PATH}/games/${encodeURIComponent(fileName)}.json`));
+        gameDataPromises.set(queryName, fetchJson<GameFpsGameData>(
+            `${DATA_BASE_PATH}/games/${encodeURIComponent(fileName)}.json?review=20261215`
+        ).then(async data => {
+            // Production files are filtered by postbuild. Dev and cached legacy files may still be raw.
+            if (!data.reviewed) {
+                reviewComponentData(await getGameFpsIndex(), data);
+            }
+            return data;
+        }).catch(error => {
+            gameDataPromises.delete(queryName);
+            throw error;
+        }));
     }
     return gameDataPromises.get(queryName)!;
 }
@@ -325,83 +335,15 @@ export function buildLeaderboardRows(
     return sorted.map((row, displayIndex) => ({ ...row, rank: displayIndex + 1 }));
 }
 
-function canUseHardwareKey(item: HardwareItem, key: string, type: GameFpsHardwareType) {
-    const rawModel = item.model.toUpperCase();
-    const upperKey = key.toUpperCase();
-    if (type === 'gpu' && /\b[45]090D\b|RTX\s*[45]090D/.test(rawModel) && !/\b[45]090\s*D\b/.test(upperKey)) return false;
-    if (type === 'cpu' && /13400EF/.test(rawModel) && !/13400EF|13400F/.test(upperKey)) return false;
-    return true;
-}
-
 export function findHardwareQueryName(index: GameFpsIndex, item: HardwareItem | null | undefined, type: GameFpsHardwareType) {
-    if (!item) return null;
-    const hardwareList = type === 'cpu' ? index.cpus : index.gpus;
-    const rawModel = item.model.toUpperCase();
-    const modelStr = normalizeText(`${item.brand} ${item.model}`);
-    const modelOnly = normalizeText(rawModel);
-
-    for (const hardware of hardwareList) {
-        const cleanKey = normalizeText(hardware.name);
-        const cleanShortName = normalizeText(hardware.shortName);
-        if (
-            (modelStr.includes(cleanKey) || cleanKey.includes(modelStr) ||
-                modelOnly.includes(cleanKey) || cleanKey.includes(modelOnly) ||
-                modelStr.includes(cleanShortName) || cleanShortName.includes(modelStr) ||
-                modelOnly.includes(cleanShortName) || cleanShortName.includes(modelOnly)) &&
-            canUseHardwareKey(item, hardware.name, type)
-        ) {
-            return hardware.queryName;
-        }
-    }
-
-    if (type === 'cpu') {
-        const match = rawModel.match(/\d{4,5}[A-Z]{0,3}/);
-        if (match) {
-            const identifier = match[0];
-            const numMatch = identifier.match(/\d+/);
-            for (const hardware of hardwareList) {
-                const upperKey = hardware.name.toUpperCase();
-                if ((upperKey.includes(identifier) || (numMatch && upperKey.includes(numMatch[0]))) && canUseHardwareKey(item, hardware.name, type)) {
-                    return hardware.queryName;
-                }
-            }
-        }
-    }
-
-    if (type === 'gpu') {
-        const numMatch = item.model.match(/\d{4}/);
-        if (numMatch) {
-            const num = numMatch[0];
-            const isTi = /TI/i.test(item.model);
-            const isSuper = /SUPER/i.test(item.model);
-            const isXTX = /XTX/i.test(item.model);
-            const isXT = /XT\b/i.test(item.model) && !isXTX;
-            const isGRE = /GRE/i.test(item.model);
-
-            for (const hardware of hardwareList) {
-                const upperKey = hardware.name.toUpperCase();
-                if (!upperKey.includes(num)) continue;
-
-                const keyTi = /TI/i.test(upperKey);
-                const keySuper = /SUPER/i.test(upperKey);
-                const keyXTX = /XTX/i.test(upperKey);
-                const keyXT = /XT\b/i.test(upperKey) && !keyXTX;
-                const keyGRE = /GRE/i.test(upperKey);
-
-                if (isTi === keyTi && isSuper === keySuper && isXTX === keyXTX && isXT === keyXT && isGRE === keyGRE && canUseHardwareKey(item, hardware.name, type)) {
-                    return hardware.queryName;
-                }
-            }
-
-            for (const hardware of hardwareList) {
-                if (hardware.name.toUpperCase().includes(num) && canUseHardwareKey(item, hardware.name, type)) {
-                    return hardware.queryName;
-                }
-            }
-        }
-    }
-
-    return null;
+    if (!item?.model.trim()) return null;
+    const list = type === 'cpu' ? index.cpus : index.gpus;
+    const exact = list.find(h => h.name === item.model.trim());
+    if (exact) return exact.queryName;
+    const desktop = list.filter(h => h.segment === 'Desktop');
+    const names = desktop.map(h => h.name);
+    const name = type === 'cpu' ? findCpuModel(item.model, names) : findGpuModel(item.model, names);
+    return desktop.find(h => h.name === name)?.queryName ?? null;
 }
 
 function findEntry(entries: CompactFpsEntry[], queryName: string | null) {
@@ -431,6 +373,7 @@ export async function getBuildGameFps(
     const index = await getGameFpsIndex();
     const cpuQueryName = findHardwareQueryName(index, cpuItem, 'cpu');
     const gpuQueryName = findHardwareQueryName(index, gpuItem, 'gpu');
+    if ((!cpuItem && !gpuItem) || (cpuItem && !cpuQueryName) || (gpuItem && !gpuQueryName)) return [];
     const gamesByQueryName = new Map(index.games.map((game) => [game.queryName, game]));
     const queryNames = [
         ...preferredBuildGameQueryNames.filter((queryName) => gamesByQueryName.has(queryName)),
@@ -439,11 +382,12 @@ export async function getBuildGameFps(
 
     const gameDataList = await Promise.all(queryNames.map((queryName) => getGameFpsGame(queryName)));
 
-    return gameDataList.map((gameData) => {
+    return gameDataList.flatMap((gameData) => {
         const game = gamesByQueryName.get(gameData.game.queryName) || gameData.game;
         const visual = getGameVisual(game);
         const cpuEntry = findEntry(gameData.cpu[resolution], cpuQueryName);
         const gpuEntry = findEntry(gameData.gpu[resolution], gpuQueryName);
+        if ((cpuItem && !cpuEntry) || (gpuItem && !gpuEntry)) return [];
         const avgFps = cpuEntry && gpuEntry ? Math.min(cpuEntry[1], gpuEntry[1]) : (gpuEntry?.[1] ?? cpuEntry?.[1] ?? 0);
         const lowFps = cpuEntry && gpuEntry ? Math.min(cpuEntry[2], gpuEntry[2]) : (gpuEntry?.[2] ?? cpuEntry?.[2] ?? undefined);
 

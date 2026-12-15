@@ -6,9 +6,7 @@ import { getSidebarFps } from '../../services/buildFps';
 import { BuildEntry } from '../../types/clientTypes';
 import { ThemeContext } from './StreamerThemeContext';
 import './midnightPerformance.css';
-import { RadioGamePerformance, radioGameEstimates, type RadioGame } from './RadioGamePerformance';
-import { matchRadioHardware } from './matchRadioHardware';
-import { gamesFpsData, cpuList, gpuList } from '../../data/gameFpsData';
+import { RadioGamePerformance, type RadioGame } from './RadioGamePerformance';
 import rogCrosshairBoard from '../../../reference/rog-official-2026-07-21/edition-20-landing/56febf6a1bcaaaa0.png';
 import { RogLabCircuitLayer, RogLabScanFrame } from './RogLabVisuals';
 
@@ -210,20 +208,11 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
 
     const radioGames = React.useMemo(() => {
         if (!isCoastLiveStyle) return [];
-        const cpuKey = matchRadioHardware(cpuItem, 'cpu', cpuList);
-        const gpuKey = matchRadioHardware(gpuItem, 'gpu', gpuList);
         const games = new Map<string, RadioGame>();
-        for (const name of ['赛博朋克 2077', '黑神话：悟空', '绝地求生', '无畏契约', '反恐精英 2',
-            '英雄联盟', 'Apex 英雄', '荒野大镖客：救赎 2', '三角洲行动', '刀塔 2',
-            '侠盗猎车手 5', '艾尔登法环', '守望先锋 2', '使命召唤：战区 2.0', '我的世界',
-            '魔兽世界', '逃离塔科夫', '彩虹六号：围攻', '堡垒之夜', '命运 2', '腐蚀', '火箭联盟']) {
-            games.set(name, { name, estimates: radioGameEstimates(gamesFpsData[name], cpuKey, gpuKey) });
-        }
         for (const [height, res] of [[1080, '1080p'], [1440, '1440p'], [2160, '4K']] as const) {
             for (const row of getSidebarFps(cpuItem?.model || '', gpuItem?.model || '', height)) {
-                if (row.label !== '实测' && row.label !== '同系列参考') continue;
                 const estimates = games.get(row.name)?.estimates || {};
-                estimates[res] = { fps: row.fps, lowFps: row.lowFps, source: 'sample', label: row.label, detail: row.detail };
+                estimates[res] = row;
                 games.set(row.name, { name: row.name, estimates });
             }
         }

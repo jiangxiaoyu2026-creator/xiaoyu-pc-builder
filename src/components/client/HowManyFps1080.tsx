@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { referenceDate } from '../../services/referenceFps';
 import data from '../../data/howManyFps1080.json';
 
 const normalize = (s: string) => s.toLowerCase().replace(/[\s:：·'’-]/g, '');
@@ -8,9 +9,10 @@ export function referenceGames(query: string) {
     return data.filter(game => normalize(game.zh).includes(key) || normalize(game.name).includes(key));
 }
 
-export function HowManyFps1080({ initialSearch }: { initialSearch: string }) {
+export function HowManyFps1080({ initialSearch, initialGpu }: { initialSearch: string; initialGpu?: string }) {
+    const chosen = initialGpu?.replace(/^(GeForce|Radeon) /, '');
     const [query, setQuery] = useState(initialSearch);
-    const [gpu, setGpu] = useState('RTX 5070');
+    const [gpu, setGpu] = useState(data[0].rows.find(row => row.gpu === chosen)?.gpu || 'RTX 5070');
     const [expanded, setExpanded] = useState('');
     const games = referenceGames(query);
     const inputClass = 'mt-1 block h-11 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm font-bold text-slate-900 dark:border-white/10 dark:bg-[#14161F] dark:text-white';
@@ -18,14 +20,14 @@ export function HowManyFps1080({ initialSearch }: { initialSearch: string }) {
     return (
         <section className="mx-auto max-w-5xl space-y-4 px-3 py-4 text-slate-950 sm:p-6 dark:text-white">
             <h1 className="text-xl font-black">1080P 显卡对比</h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400">固定搭配 Ryzen 9 9950X3D，数据来自 HowManyFPS 预估。点击游戏可比较全部显卡，画质以各游戏标注为准。</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">固定搭配 Ryzen 9 9950X3D，HowManyFPS 预估 · {referenceDate} 核对。点击游戏查看 8 个显卡条目及出处。与配置预估的采集时间、画质可能不同，请分开比较。</p>
             <div className="grid grid-cols-2 gap-3 text-xs font-semibold text-slate-500">
                 <label>游戏 · {games.length} 款
                     <input type="search" value={query} onChange={e => setQuery(e.target.value)} className={inputClass} placeholder="黑神话 / GTA 5" />
                 </label>
                 <label>显卡
                     <select value={gpu} onChange={e => setGpu(e.target.value)} className={inputClass}>
-                        {data[0].rows.map(row => <option key={row.gpu}>{row.gpu}</option>)}
+                        {data[0].rows.map(row => <option key={row.gpu} value={row.gpu}>{row.gpu}</option>)}
                     </select>
                 </label>
             </div>

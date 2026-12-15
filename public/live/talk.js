@@ -10,7 +10,9 @@ const Talk=(()=>{
   ['market','硬件行情','内存、显卡、CPU、硬盘','time']
  ];
  const days=[7,14,30,90,180,365],periods=['7 天','14 天','30 天','90 天','半年','一年'];
- const hardware={cpu:Object.keys(data.cpu),gpu:Object.keys(data.gpu)};
+ const reviewed=window.ReviewedFPS;
+ const chipLabel=name=>name.replace(/^Ryzen (\d) /,'R$1 ').replace(/^(?:Core|GeForce|Radeon) /,'').replace(/ GB$/,'GB');
+ const hardware={cpu:(reviewed?.cpuList||[]).map(chipLabel),gpu:(reviewed?.gpuList||[]).map(chipLabel)};
  const markets=['ram','gpu','cpu','disk'];
  const loaded=new Map(),pending=new Set(),failed=new Set();
  const dateNum=d=>Date.parse(d+'T00:00:00Z')/86400000;
@@ -67,15 +69,17 @@ const Talk=(()=>{
   const undo=$('#top [data-act=undo]');if(undo)undo.hidden=visible;
   if(!visible){root.innerHTML='';return}
   const k=isOpen()?st.kind:'';
-  const hint=k==='market'?'点左侧型号筛选商品，点曲线定住某一天的价格。':k==='mix'?'直接点 CPU 或显卡改搭配。平均帧和低帧分别取两者参考值中较小的一个。':
-   k?st.noSample===k?'候选暂无游戏数据，请在画面上另选型号。':capped(st.game,st.metric==='low')?'两组都取了同一项参考值，无法据此判断实际差距。':'点画面上的 A、B 换型号。点主游戏名称可从 21 款游戏里选。':'选一个工具开始讲解，客户的配置和报价都会保留。';
+  const hint=k==='market'?'点左侧型号筛选商品，点曲线定住某一天的价格。':k==='mix'?'直接点 CPU 或显卡改搭配。没有可靠的参考数据时显示「—」。':
+   k?st.fixed[k]?'两组按同一搭配预估，帧数相等时无法据此判断单件差距。':'点画面上的 A、B 换型号。点主游戏名称可从 21 款游戏里选。':'选一个工具开始讲解，客户的配置和报价都会保留。';
   root.innerHTML='<div class="talkNav"><strong>主播讲解</strong>'+B('talk:exit','返回配单 <kbd>Esc</kbd>','','returnBtn')+'</div>'+
    '<div class="talkChoices">'+choices(k)+'</div>'+
    '<p class="talkNote">'+hint+'</p><div class="talkQuote"><small>'+(frozen?'观众画面已定格':'原单已保留')+'</small><b>'+esc(t.title)+'</b><strong>'+money(pay())+'</strong></div>';
  }
  function initial(k,p=item(k)){
-  const model=TalkData.productChips[p?.id];
-  return data[k][model]?model:''
+  if(!p?.n)return '';
+  const model=k==='cpu'?reviewed?.findCpuModel(p.n,reviewed.cpuList):reviewed?.findGpuModel(p.n,reviewed.gpuList);
+  // Keep an unmatched product visible instead of substituting a demonstration model.
+  return model?chipLabel(model):p.n
  }
  function start(k){
   if(!tools.some(z=>z[0]===k))return;
@@ -103,7 +107,7 @@ const Talk=(()=>{
      if(st.from[type]&&trialItem.p>0&&unit(type)>0&&!t.own.includes(type)){
       st.trialCost={type,change:+(pay(trial(trialItem))-pay()).toFixed(2)}
      }
-    }else if(!chosen)st.noSample=type;
+    }
    }
   }
   picker=null;endDialog();qEl.blur();mode='talk';st.kind=k;st.point=-1;st.locked=false;draw();
@@ -251,7 +255,7 @@ const Talk=(()=>{
    const value=p.market?x.id:x,name=p.market?full(x):x,tags=p.market?attributes(x):[];
    if(p.c28&&!tags.includes('C28'))continue;
    if(filter&&!(p.market?tags.includes(filter):filterChip(name,filter)))continue;
-   const text=norm(name),extras=p.market?[...tags,brands[x.b]||'',x.s?.protocol||'']:c==='gpu'?[name.startsWith('RX')?'AMD':'NVIDIA 英伟达']:[name.startsWith('R')?'AMD 锐龙':'Intel 酷睿'];
+   const text=norm(name),extras=p.market?[...tags,brands[x.b]||'',x.s?.protocol||'']:c==='gpu'?[name.startsWith('RX')?'AMD':name.startsWith('Arc')?'Intel 英特尔':'NVIDIA 英伟达']:[name.startsWith('R')?'AMD 锐龙':'Intel 酷睿'];
    const hay=[text,...extras.map(norm)];
    if(needle&&!hay.some(h=>h.includes(needle))&&!tokens.every(z=>hay.some(h=>h.includes(z))))continue;
    const price=p.market?series(c,value).at(-1)[1]:0;
@@ -327,7 +331,7 @@ const Talk=(()=>{
     pair[1-i]=pair[i];st.touched[st.kind+(1-i)]=st.touched[st.kind+i]
    }
    if(pair[i]!==value)st.touched[st.kind+i]=true;
-   pair[i]=value;if(st.noSample===p.type)st.noSample=''
+   pair[i]=value;
   }
   update();if(p.market)requestMarket()
  }
@@ -342,21 +346,11 @@ const Talk=(()=>{
   return `<img alt="" src="${icon(g)}"><span>${esc(data.games[g])}</span>`
  }
  function calculate(g,low=false){
-  const k=st.kind,dbase=low?data.low:data;
-  const val=(kind,model)=>dbase[kind]?.[model]?.[g]?.[st.res]||null;
-  const join=(a,b)=>a&&b?Math.min(a,b):null;
-  if(k==='mix')return join(val('cpu',st.mix[0]),val('gpu',st.mix[1]));
-  const opp=k==='cpu'?'gpu':'cpu',limit=st.fixed[k]?val(opp,st.from[opp]):null;
-  return st[k].map(n=>st.fixed[k]?join(val(k,n),limit):val(k,n))
- }
- // Equal estimates can be a consequence of taking the smaller of two references.
- // This is not evidence that the two cards or processors perform equally.
- function capped(g,low){
   const k=st.kind;
-  if(!st.fixed[k]||st[k][0]===st[k][1])return false;
-  const base=low?data.low:data,other=k==='cpu'?'gpu':'cpu';
-  const limit=base[other][st.from[other]][g][st.res];
-  return st[k].every(n=>base[k][n][g][st.res]>=limit)
+  const value=(cpu,gpu)=>reviewed?.lookup(cpu,gpu,data.games[g],[1080,1440,2160][st.res])?.[low?'low':'avg']??null;
+  if(k==='mix')return value(st.mix[0],st.mix[1]);
+  const other=st.fixed[k]?st.from[k==='cpu'?'gpu':'cpu']:'';
+  return st[k].map(model=>k==='cpu'?value(model,other):value(other,model))
  }
  const diff=(a,b)=>!a||!b?'—':a===b?'持平':(b>a?'+':'−')+Math.abs(b-a);
  const pct=(a,b)=>!a||!b||a===b?'':(b>a?'+':'−')+N(Math.round(Math.abs(b-a)*1000/a)/10)+'%';
@@ -364,19 +358,19 @@ const Talk=(()=>{
  function sampleLine(){
   const k=st.kind,g=st.game,mix=k==='mix',low=!mix&&st.metric==='low',metric=low?'1% 低帧':'平均帧';
   const [a,b]=names(),opp=k==='cpu'?'gpu':'cpu',fixed=st.fixed[k]?st.from[opp]:'';
-  const result=calculate(g,low),vs=mix?null:result,inc=mix?0:vs[1]-vs[0];
+  const result=calculate(g,low),vs=mix?null:result,missing=mix?result==null:vs.includes(null);
 
   const rows=[0,1,2,3,4,5,17,6,7].filter(i=>i!==g).slice(0,7);
   const example=names().some((n,i)=>n!==st.from[slotType(i)]&&!st.touched[k+i]&&st.trial[slotType(i)]!==n);
   const quoted=st.trialCost?.type===k&&a===st.from[k]&&b===st.trial[k]&&!st.touched[k+0]&&!st.touched[k+1];
   const context=quoted?'A 换 B　整单 '+signed(st.trialCost.change):'';
   const label=mix?(example?'示例搭配':'搭配预估'):fixed?'搭配预估':example?'示例对比':'单件参考';
-  const detail=mix?'取两项参考值中较低的一个':a===b?'同款芯片 · 未区分品牌散热及超频':fixed?(example?'示例对比 · ':'')+'固定 '+fixed:metric+' · 单件参考';
+  const detail=missing?'暂无对应条件的预估':mix?'HowManyFPS · 当前搭配预估':a===b?'同款芯片 · 未区分品牌散热及超频':fixed?(example?'示例对比 · ':'')+'固定 '+fixed:metric+' · 单件参考';
   const hint=st.from[opp]?
     '<button type="button" data-act="talk:fixed" class="pairCap" aria-pressed="'+!!fixed+'"><i>'+(fixed?I('ok',22):'')+'</i>搭配本单'+cats[opp]+' · '+esc(st.from[opp])+'</button>':
     '<span>本单暂无'+cats[opp]+'参考值</span>';
-  const delta=mix?'':capped(g,low)?'<div class="vDelta limit"><b>取'+cats[opp]+'值</b><span>两组同值</span></div>':
-    '<div class="vDelta"><b>'+(inc?diff(...vs)+' 帧':'持平')+'</b><span>B 比 A '+pct(...vs)+'</span></div>';
+  const delta=mix?'':missing?'<div class="vDelta limit"><b>—</b><span>数据不足</span></div>':
+    '<div class="vDelta"><b>'+(vs[0]===vs[1]?'预估同值':diff(...vs)+' 帧')+'</b><span>B 比 A '+pct(...vs)+'</span></div>';
   const scale=mix?Math.max(...rows.map(i=>calculate(i))):0;
   const rowHead=mix?['其他游戏','平均帧','1% 低帧']:['其他游戏','A','B','B 比 A'];
   const controls=mix?'':'<div class="perfOptions">'+hint+tabs('metric',[['avg','平均帧'],['low','1% 低帧']],st.metric,'metricTabs')+'</div>';
@@ -391,9 +385,9 @@ const Talk=(()=>{
    '<div class="tGrid"><div class="tLine tLabels">'+rowHead.map(s=>'<span>'+s+'</span>').join('')+'</div>'+
     rows.map(i=>{
      const [v,w]=mix?[calculate(i),calculate(i,true)]:calculate(i,low),scaleY=mix?scale:Math.max(v,w);
-     const cell=(n,color)=>'<span class="tVal '+color+'"><b>'+number(n)+'</b><i style="--w:'+Math.round(n*100/scaleY)+'%"></i></span>';
-     const gap=capped(i,low)?'取'+cats[opp]+'值':diff(v,w)+(v===w?'':' 帧');
-     return '<button type="button" class="tLine" data-act="talk:game:'+i+'"><span class="tName">'+gameLabel(i)+'</span>'+cell(v,'tA')+cell(w,'tB')+(mix?'':'<span class="tGap '+(w>v?'pos':w<v?'neg':'')+'">'+gap+'</span>')+'</button>'
+     const cell=(n,color)=>'<span class="tVal '+color+'"><b>'+number(n)+'</b><i style="--w:'+(n&&scaleY?Math.round(n*100/scaleY):0)+'%"></i></span>';
+     const comparable=v!=null&&w!=null,gap=comparable?diff(v,w)+(v===w?'':' 帧'):'—';
+     return '<button type="button" class="tLine" data-act="talk:game:'+i+'"><span class="tName">'+gameLabel(i)+'</span>'+cell(v,'tA')+cell(w,'tB')+(mix?'':'<span class="tGap '+(!comparable?'':w>v?'pos':w<v?'neg':'')+'">'+gap+'</span>')+'</button>'
     }).join('')+'</div></main>'+foot(esc(detail)+(mix||fixed?' · 非整机实测':' · 游戏库估算'),context)
  }
  function series(c,id){return loaded.get(c+':'+id)?.points||records[c][id].points}

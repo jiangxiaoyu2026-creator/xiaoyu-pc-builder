@@ -9,7 +9,6 @@ import {
     Cpu,
     Gamepad2,
     GaugeCircle,
-    Lock,
     MonitorPlay,
     RefreshCw,
     Search,
@@ -50,6 +49,7 @@ type GameEstimate = {
 };
 
 function fpsTone(fps: number) {
+    if (!fps) return { text: 'text-slate-500', bg: 'bg-slate-100', bar: 'bg-slate-400', label: '暂无数据' };
     if (fps >= 240) return { text: 'text-indigo-600 dark:text-indigo-300', bg: 'bg-indigo-50 dark:bg-indigo-500/10', bar: 'bg-indigo-500', label: '电竞高刷' };
     if (fps >= 144) return { text: 'text-blue-600 dark:text-blue-300', bg: 'bg-blue-50 dark:bg-blue-500/10', bar: 'bg-blue-500', label: '高刷流畅' };
     if (fps >= 60) return { text: 'text-emerald-600 dark:text-emerald-300', bg: 'bg-emerald-50 dark:bg-emerald-500/10', bar: 'bg-emerald-500', label: '稳定可玩' };
@@ -164,37 +164,6 @@ function ResolutionTabs({
                     {resolutionLabels[resolution]}
                 </button>
             ))}
-        </div>
-    );
-}
-
-function QualityLockControl({ compact = false }: { compact?: boolean }) {
-    const lockedOptions = ['高', '中', '低'];
-
-    return (
-        <div>
-            <div className={`${compact ? 'mb-1 text-[10px]' : 'mb-1 sm:mb-2 text-[11px]'} font-black uppercase tracking-widest text-slate-700 dark:text-slate-200`}>
-                {compact ? '画质' : '游戏画质'}
-            </div>
-            <div className={`grid grid-cols-4 gap-1 border border-slate-200 bg-slate-100 dark:border-[#2D3748] dark:bg-[#1A1A24] ${compact ? 'rounded-lg p-0.5' : 'rounded-xl p-1'}`}>
-                <button
-                    type="button"
-                    className={`${compact ? 'h-8 rounded-md text-xs' : 'h-9 sm:h-10 rounded-lg text-sm'} bg-indigo-600 font-black text-white shadow-sm shadow-indigo-500/20`}
-                >
-                    最高
-                </button>
-                {lockedOptions.map((option) => (
-                    <button
-                        key={option}
-                        type="button"
-                        disabled
-                        className={`flex cursor-not-allowed items-center justify-center gap-1 font-black text-slate-400 opacity-70 dark:text-slate-500 ${compact ? 'h-8 rounded-md text-xs' : 'h-9 sm:h-10 rounded-lg text-sm'}`}
-                    >
-                        <Lock size={12} />
-                        {option}
-                    </button>
-                ))}
-            </div>
         </div>
     );
 }
@@ -594,12 +563,12 @@ export const GameFPSViewer: React.FC = () => {
     const bottleneckType = !cpuEntry || !gpuEntry ? 'missing' : isBalanced ? 'balanced' : cpuEntry[1] < gpuEntry[1] ? 'cpu' : 'gpu';
     const bottleneckLabel = bottleneckType === 'cpu' ? 'CPU 瓶颈' : bottleneckType === 'gpu' ? '显卡瓶颈' : bottleneckType === 'balanced' ? '整体均衡' : '数据不足';
     const bottleneckHint = bottleneckType === 'cpu'
-        ? '当前预估帧率由 CPU 上限决定，升级 CPU 或提高分辨率/画质更能改善利用率。'
+        ? '当前 CPU 参考帧率较低，实际表现还受内存和游戏场景影响。'
         : bottleneckType === 'gpu'
-            ? '当前预估帧率由显卡上限决定，升级显卡、降低分辨率或开启 DLSS/FSR 更有效。'
+            ? '当前显卡参考帧率较低，可尝试降低画质或分辨率。'
             : bottleneckType === 'balanced'
                 ? 'CPU 与显卡上限接近，这套组合在当前游戏和分辨率下比较均衡。'
-                : '请选择完整的 CPU 和显卡。';
+                : '当前搭配缺少可靠数据，已暂停帧率与瓶颈判断。';
     const activeConfigKey = `${selectedGameQueryName}-${selectedCpuQueryName}-${selectedGpuQueryName}-${selectedResolution}`;
     const fpsPulseKey = `${activeConfigKey}-${finalAvgFps ?? 'missing'}-${finalLowFps ?? 'missing'}`;
     const cpuPulseKey = `${activeConfigKey}-cpu-${cpuAvgFps ?? 'missing'}`;
@@ -612,6 +581,18 @@ export const GameFPSViewer: React.FC = () => {
         setReferenceSearch(next === 2 ? game : null);
         if (game) requestAnimationFrame(() => modeRef.current?.scrollIntoView({ block: 'start' }));
     };
+    const hasReference = selectedGame && referenceGames(selectedGame.name).some(g => g.name === selectedGame.name);
+    const sourceNote = (
+        <div className="rounded-lg bg-slate-100 p-2 text-xs text-slate-600 dark:bg-white/5 dark:text-slate-300">
+            <div className="flex items-center justify-between gap-2">
+                <strong>画质 · {selectedGame?.preset || '未注明'}</strong>
+                <span>组件参考 · {index?.version}</span>
+            </div>
+            {!finalAvgFps && !currentGameDataLoading && <div className="mt-1">该搭配部分数据待核验，暂不预估。</div>}
+            {hasReference && <button type="button" onClick={() => changeMode(2, selectedGame.name)}
+                className="mt-2 text-left font-bold text-indigo-600 dark:text-indigo-300">查看 9950X3D 搭配 8 个显卡条目的 1080P 对比 →</button>}
+        </div>
+    );
     const modeSwitch = (
         <div ref={modeRef} className="flex flex-wrap items-center gap-2 bg-[#F5F7FB] px-3 pt-3 text-xs font-bold sm:px-6 lg:px-8 dark:bg-[#090A0F]">
             {['配置预估', '整机实测', '1080P 显卡对比'].map((label, i) => {
@@ -623,10 +604,10 @@ export const GameFPSViewer: React.FC = () => {
                     </button>
                 );
             })}
-            {mode === 0 && <span className="text-slate-500">三角洲、永劫无间可查整机实测 · 另有 {referenceGames('').length} 款游戏可查 1080P 显卡对比</span>}
+            {mode === 0 && <span className="text-slate-500">三角洲、永劫无间可查整机实测 · 共 {referenceGames('').length} 款游戏可查 1080P 显卡对比</span>}
         </div>
     );
-    if (referenceSearch !== null) return <>{modeSwitch}<HowManyFps1080 initialSearch={referenceSearch} /></>;
+    if (referenceSearch !== null) return <>{modeSwitch}<HowManyFps1080 initialSearch={referenceSearch} initialGpu={selectedGpu?.name} /></>;
     if (measuredGame !== null) {
         const initial = ['1080p', '1440p', '4K'].map(res =>
             matchBenchmark(selectedCpu?.name || '', selectedGpu?.name || '', res as GameFpsResolution)
@@ -777,7 +758,7 @@ export const GameFPSViewer: React.FC = () => {
                             <div className="mb-1 text-[10px] font-black uppercase tracking-widest text-slate-700 dark:text-slate-200">分辨率</div>
                             <ResolutionTabs value={selectedResolution} onChange={setSelectedResolution} compact />
                         </div>
-                        <QualityLockControl compact />
+                        {sourceNote}
 
                         <div className="grid grid-cols-2 gap-2">
                             <div className={`relative overflow-hidden rounded-lg border p-2 ${bottleneckType === 'cpu' ? 'border-orange-300 bg-orange-50 dark:border-orange-500/40 dark:bg-orange-500/10' : 'border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/5'}`}>
@@ -844,7 +825,7 @@ export const GameFPSViewer: React.FC = () => {
                             const estimate = libraryEstimates[game.queryName];
                             const isActive = game.queryName === selectedGameQueryName;
                             const cardTone = fpsTone(estimate?.avgFps || 0);
-                            const estimateLabel = estimate?.bottleneckType === 'cpu' ? 'CPU' : estimate?.bottleneckType === 'gpu' ? '显卡' : estimate?.bottleneckType === 'balanced' ? '均衡' : '--';
+                            const estimateLabel = estimate?.bottleneckType === 'cpu' ? 'CPU' : estimate?.bottleneckType === 'gpu' ? '显卡' : estimate?.bottleneckType === 'balanced' ? '均衡' : '暂无数据';
                             const cardArtworkIsFallback = game.imageKind === 'fallback_cover';
 
                             return (
@@ -918,7 +899,7 @@ export const GameFPSViewer: React.FC = () => {
                             </div>
                             <h1 className="text-xl sm:text-3xl font-black tracking-tight">游戏帧率实验室</h1>
                             <p className="mt-1 sm:mt-2 text-xs sm:text-[15px] text-slate-500 dark:text-slate-400 max-w-3xl leading-snug sm:leading-relaxed">
-                                {index.counts.processedRows.toLocaleString('zh-CN')} 条组件级参考数据，按 CPU 与显卡两侧上限取低值生成当前帧率。
+                                {index.counts.processedRows.toLocaleString('zh-CN')} 条组件参考数据，取 CPU 和显卡参考值中较低的一项。缺少可靠数据时不预估。
                             </p>
                         </div>
                     </div>
@@ -1065,7 +1046,7 @@ export const GameFPSViewer: React.FC = () => {
                                     <HardwareSelect label="选择 CPU" icon={Cpu} options={index.cpus} value={selectedCpuQueryName} onChange={setSelectedCpuQueryName} placeholder="搜索 CPU，例如 9800X3D / i5-14600K" />
                                     <HardwareSelect label="选择显卡" icon={MonitorPlay} options={index.gpus} value={selectedGpuQueryName} onChange={setSelectedGpuQueryName} placeholder="搜索显卡，例如 RTX 5070 / RX 9070" />
                                     <ResolutionTabs value={selectedResolution} onChange={setSelectedResolution} />
-                                    <QualityLockControl />
+                                    {sourceNote}
 
                                     <div className="grid grid-cols-2 gap-2 sm:gap-3">
                                         <div className={`relative overflow-hidden rounded-2xl border p-2.5 sm:p-3 ${bottleneckType === 'cpu' ? 'border-orange-300 dark:border-orange-500/40 bg-orange-50 dark:bg-orange-500/10' : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5'}`}>
@@ -1131,7 +1112,7 @@ export const GameFPSViewer: React.FC = () => {
                             const estimate = libraryEstimates[game.queryName];
                             const isActive = game.queryName === selectedGameQueryName;
                             const cardTone = fpsTone(estimate?.avgFps || 0);
-                            const estimateLabel = estimate?.bottleneckType === 'cpu' ? 'CPU' : estimate?.bottleneckType === 'gpu' ? '显卡' : estimate?.bottleneckType === 'balanced' ? '均衡' : '--';
+                            const estimateLabel = estimate?.bottleneckType === 'cpu' ? 'CPU' : estimate?.bottleneckType === 'gpu' ? '显卡' : estimate?.bottleneckType === 'balanced' ? '均衡' : '暂无数据';
                             const cardArtworkIsFallback = game.imageKind === 'fallback_cover';
 
                             return (

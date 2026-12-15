@@ -1,0 +1,68 @@
+// npm prebuild generates the desktop subset. postbuild also cleans the downloadable
+// component files. Keep the original public snapshot in git for repeatable review.
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { build } from 'esbuild';
+import assert from 'node:assert/strict';
+import { getGameVisual, type GameFpsGameData } from '../src/services/gameFpsApi';
+import { labelReviewedModels, reviewComponentData } from '../src/services/reviewFps';
+import { gamesList, cpuList, gpuList } from '../src/data/sidebarModels.json';
+
+const publish = process.argv.includes('--publish');
+const dir = 'data/howmanyfps/2026-06-26';
+const read = (name: string) => JSON.parse(readFileSync('public/' + dir + '/' + name, 'utf8'));
+const write = (name: string, data: unknown) => writeFileSync('dist/' + dir + '/' + name, JSON.stringify(data));
+const idx = labelReviewedModels(read('index.json'));
+const counts = { floor: 0, reversal: 0, invalid: 0 };
+const subset: Record<string, unknown> = {};
+let processedRows = 0;
+for (const g of idx.games) {
+    const file = 'games/' + g.queryName + '.json';
+    const d: GameFpsGameData = read(file);
+    assert.equal(d.game.queryName, g.queryName);
+    const skip = reviewComponentData(idx, d);
+    for (const reason of ['floor','reversal','invalid'] as const) counts[reason] += skip[reason];
+    g.stats = d.stats;
+    processedRows += d.stats.cpuRows + d.stats.gpuRows;
+    for (const res of ['1080p','1440p','4K'] as const) {
+        const cpu = d.cpu[res][0], gpu = d.gpu[res][0];
+        g.topByResolution[res] = {
+            cpuAvgFps: cpu?.[1] ?? null, cpuLow1Fps: cpu?.[2] ?? null, cpuQueryName: cpu?.[0] ?? null,
+            gpuAvgFps: gpu?.[1] ?? null, gpuLow1Fps: gpu?.[2] ?? null, gpuQueryName: gpu?.[0] ?? null,
+        };
+    }
+    if (publish) {
+        write(file,d);
+        if (g.queryName === 'god-of-war-ragnarök') write('games/god-of-war-ragnarok.json',d);
+    }
+    const name = getGameVisual(g).displayName;
+    if (!gamesList.includes(name)) continue;
+    const compact = (kind: 'cpu'|'gpu', names: string[]) => {
+        const hardware = kind === 'cpu' ? idx.cpus : idx.gpus;
+        const ids = new Map(hardware.filter(h=>h.segment === 'Desktop').map(h=>[h.name,h.queryName]));
+        return names.map(model => {
+            const id = ids.get(model);
+            assert(id, model);
+            return (['1080p','1440p','4K'] as const).flatMap(res => {
+                const entry = d[kind][res].find(r=>r[0]===id);
+                return entry ? [entry[1], entry[2]] : [0,0];
+            });
+        });
+    };
+    subset[name] = { cpu: compact('cpu',cpuList), gpu: compact('gpu',gpuList) };
+}
+const skippedRows = counts.floor + counts.reversal + counts.invalid;
+assert.equal(processedRows + skippedRows, idx.counts.expectedRows);
+assert.equal(Object.keys(subset).length, 20);
+console.log('Game FPS archive', {processedRows,skippedRows,...counts});
+if (publish) {
+    Object.assign(idx.counts, {processedRows, skippedRows});
+    write('index.json',idx);
+    const manifest = read('manifest.json');
+    write('manifest.json',{...manifest,counts:idx.counts,perGameRows:undefined,review:counts});
+} else {
+    const json = JSON.stringify(subset) + '\n';
+    if (readFileSync('src/data/componentFps.json','utf8') !== json) writeFileSync('src/data/componentFps.json', json);
+    mkdirSync('public/live',{ recursive: true });
+    await build({ entryPoints: ['scripts/live-game-fps.ts'], bundle:true, format:'iife', target:'es2020',
+        outfile:'public/live/fps-reviewed.js', globalName:'ReviewedFPS', minify:true });
+}

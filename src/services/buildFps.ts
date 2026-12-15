@@ -1,85 +1,169 @@
+import { referenceFps, referenceDate } from './referenceFps';
 import { gamesFpsData, cpuList, gpuList, type Resolution } from '../data/gameFpsData';
 import { benchmarks } from '../data/measuredFps';
-import { resolutionFromNumber } from './gameFpsApi';
 
-export function cpuCode(model: string) {
-    if (/mobile|笔记本|移动版/i.test(model)) return '';
-    return model.toUpperCase().match(/(?:^|[^0-9])(\d{4,5}[A-Z0-9]*|2\d{2}(?:KF?|F|T)?(?:\s*PLUS)?)(?![A-Z0-9])/)?.[1].replace(/\s/g, '') || '';
+function desktopLabel(model: string) {
+    const label = model.normalize('NFKC').trim().toUpperCase().replace(/[-_‐‑–—]+/g, ' ').replace(/\s+/g, ' ');
+    if (/LAPTOP|MOBILE|NOTEBOOK|MAX\s*[QP]\b|笔记本|移动版|没调/.test(label)) return '';
+    return label;
 }
 
-export function gpuCode(model: string) {
-    if (/laptop|mobile|笔记本|移动版/i.test(model)) return '';
-    const match = model.toUpperCase().match(/(?:^|[^0-9])(?:(RTX|GTX|RX|ARC)\s*[- ]?)?(B580|B570|\d{4})(?!\d)\s*(TI\s*SUPER|SUPER|TI|XTX|XT|GRE|D\s*V2|D(?=$|[^A-Z]))?/);
-    if (!match) return '';
-    const [, prefix, chip, suffix = ''] = match;
-    const family = prefix || (chip.startsWith('B') ? 'ARC' : Number(chip) >= 6000 ? 'RX' : 'RTX');
-    if (chip === '5090' && suffix === 'D' && /\bV2\b/i.test(model)) return 'RTX5090DV2';
-    return family + chip + suffix.replace(/\s/g, '');
+const cpuFamily = /(?:RYZEN|锐龙|CORE\s*ULTRA|ULTRA|[RIU])\s*([3579])\s*(?=\d{3})/;
+
+export function cpuCode(model: string) {
+    const label = desktopLabel(model)
+        .replace(cpuFamily, ' ')
+        .replace(/(\d)\s+(X3D|XT|X|GT|G|KF|KS|F|K|T)(?![A-Z0-9])/g, '$1$2')
+        .replace(/(\dK?)\s+PLUS\b/g, '$1PLUS');
+    if (/\b(?:PRO|XEON|EPYC|THREADRIPPER|V\d+)\b/.test(label)) return '';
+    const codes = [...label.matchAll(/(?:^|[^A-Z0-9])(\d{4,5}[A-Z0-9]*|2\d{2}[A-Z0-9]*)(?![A-Z0-9])/g)];
+    return codes.length === 1 ? codes[0][1] : '';
+}
+
+export function findCpuModel(input: string, names: readonly string[]) {
+    const label = desktopLabel(input);
+    if (!label) return;
+    const exact = names.find(name => desktopLabel(name) === label);
+    if (exact) return exact;
+    const sku = cpuCode(label);
+    if (!sku) return;
+    const family = label.match(cpuFamily)?.[1];
+    const candidates = names.filter(name => {
+        const other = desktopLabel(name);
+        const otherFamily = other.match(cpuFamily)?.[1];
+        if (family && otherFamily && otherFamily !== family) return false;
+        if (/(AMD|RYZEN|锐龙|R[3579])/.test(label) && /^CORE /.test(other)) return false;
+        if (/(INTEL|CORE|ULTRA|[IU][3579])/.test(label) && /^RYZEN /.test(other)) return false;
+        return cpuCode(other) === sku;
+    });
+    return candidates.length === 1 ? candidates[0] : undefined;
 }
 
 function memory(model: string) {
-    return model.match(/(?:^|[^0-9])0?(6|8|10|12|16|24|32)\s*G(?:B|D|\b|[^A-Z])/i)?.[1];
+    return model.match(/(?:^|[^0-9])0?(\d{1,2})\s*G(?:B|D|\b|[^A-Z])/i)?.[1];
 }
 
-function gpuKey(model: string) {
-    const code = gpuCode(model);
-    if (!code) return undefined;
-    const vram = memory(model);
-    const candidates = gpuList.filter(name => gpuCode(name) === code);
-    return candidates.find(name => vram && memory(name) === vram)
-        || candidates.find(name => !memory(name) && !name.includes('GDDR6X'));
+// Contradictory VRAM names must not silently select a different 50-series card.
+const sampleVram: Record<string, string[]> = {
+    RTX5060: ['8'], RTX5060TI: ['8', '16'], RTX5070: ['12'], RTX5070TI: ['16'],
+    RTX5080: ['16'], RTX5090: ['32'], RTX5090D: ['32'], RTX5090DV2: ['24'],
+};
+
+export function gpuCode(model: string) {
+    const label = desktopLabel(model);
+    if (!label || /\b(?:QUADRO|PRO|TESLA)\b/.test(label)) return '';
+    // ASUS writes capacities as 016G as well as O16G. They are not additional GPU codes.
+    const modelName = label.replace(/\b0\d{2}\s*GB?/g, ' ');
+    const cards = [...modelName.matchAll(/(?:^|[^A-Z0-9])(?:(RTX|GTX|GT|RX|ARC)\s*)?([AB]\d{3}|\d{3,4})(?!\d|M\b)\s*(TI\s*SUPER|TIS(?![A-Z])|SUPER|TI|XTX|XT|GRE|D\s*V2|D(?![A-Z])|S(?![A-Z])|LE\b|GME\b)?/g)];
+    if (cards.length !== 1) return '';
+    const [, prefix, chip, raw = ''] = cards[0];
+    const family = prefix || (/^[AB]/.test(chip) ? 'ARC' : Number(chip) >= 6000 ? 'RX'
+        : /^1[06]\d{2}$/.test(chip) ? 'GTX' : 'RTX');
+    let suffix = raw.replace(/\s/g, '').replace(/^TIS$/, 'TISUPER').replace(/^S$/, 'SUPER');
+    if (chip === '5090' && suffix === 'D' && /\bV2\b/.test(label)) suffix = 'DV2';
+    const sku = family + chip + suffix;
+    const size = memory(label);
+    if (size && sampleVram[sku] && !sampleVram[sku].includes(size)) return '';
+    return sku;
+}
+
+export function findGpuModel(input: string, names: readonly string[]) {
+    const label = desktopLabel(input);
+    if (!label) return;
+    const exact = names.find(name => desktopLabel(name) === label);
+    if (exact) return exact;
+    const sku = gpuCode(label);
+    if (!sku) return;
+    const size = memory(label);
+    const type = label.match(/GDDR\dX?/)?.[0];
+    const candidates = names.filter(name => gpuCode(name) === sku);
+    const matches = candidates.filter(name => {
+        const capacity = memory(name);
+        const variant = name.toUpperCase().match(/GDDR\dX?/)?.[0];
+        if (variant && variant !== type) return false;
+        if (type?.endsWith('X') && !variant && candidates.some(key => /GDDR/i.test(key))) return false;
+        if (capacity) return capacity === size;
+        return !size || !candidates.some(key => memory(key));
+    });
+    return matches.length === 1 ? matches[0] : undefined;
 }
 
 export function matchBenchmark(cpu: string, gpu: string, resolution: Resolution) {
-    const chip = cpuCode(cpu);
+    const chip = cpuCode(findCpuModel(cpu, cpuList) || '');
     const card = gpuCode(gpu);
-    const vram = memory(gpu);
+    if (!chip || !card) return;
+    const vram = memory(desktopLabel(gpu));
     const matches = benchmarks.filter(b => b.cpu === chip && gpuCode(b.gpu) === card && b.resolution === resolution);
     return matches.find(b => vram && memory(b.gpu) === vram)
         || matches.find(b => !memory(b.gpu));
 }
 
-interface BuildRow {
+export interface BuildRow {
     name: string;
     fps: number;
     lowFps?: number;
     label: string;
     detail: string;
+    source: 'reference' | 'sample' | 'cpu' | 'gpu' | 'both';
 }
 
 const preferred = ['黑神话：悟空', '赛博朋克 2077', '绝地求生', '无畏契约', '反恐精英 2',
-    '英雄联盟', 'Apex 英雄', '荒野大镖客：救赎 2', '刀塔 2', '侠盗猎车手 5', '艾尔登法环',
-    '守望先锋 2', '使命召唤：战区 2.0', '我的世界', '魔兽世界', '逃离塔科夫'];
+    '英雄联盟', 'Apex 英雄', '荒野大镖客：救赎 2', '三角洲行动', '刀塔 2', '侠盗猎车手 5', '艾尔登法环',
+    '守望先锋 2', '使命召唤：战区 2.0', '我的世界', '魔兽世界', '逃离塔科夫',
+    '彩虹六号：围攻', '堡垒之夜', '命运 2', '腐蚀', '火箭联盟'];
+
+function valid(avg: number, low?: number) {
+    return Number.isFinite(avg) && avg > 0 && (low == null || (Number.isFinite(low) && low > 0 && low <= avg));
+}
 
 export function getSidebarFps(cpu: string, gpu: string, height: number): BuildRow[] {
-    const resolution = resolutionFromNumber(height);
+    const resolution = height === 1080 ? '1080p' : height === 1440 ? '1440p' : height === 2160 ? '4K' : null;
+    if (!resolution) return [];
     const sample = matchBenchmark(cpu, gpu, resolution);
     const rows: BuildRow[] = [];
     for (const reading of sample?.readings || []) {
-        // Generated frames and scene-specific repeats stay in the detailed comparison.
-        if (!sample || reading.generation || sample.readings.filter(r => !r.generation && r.game === reading.game).length !== 1) continue;
+        // Generated frames, flagged cells and scene-specific repeats stay in the detailed comparison.
+        if (!sample || reading.generation || reading.review || !valid(reading.fps, reading.low)) continue;
+        if (sample.readings.filter(r => !r.generation && r.game === reading.game).length !== 1) continue;
         rows.push({
-            name: reading.game, fps: reading.fps, lowFps: reading.low,
+            name: reading.game, fps: reading.fps, lowFps: reading.low, source: 'sample',
             label: sample.gpu === 'RTX 5060 Ti' ? '同系列参考' : '实测',
             detail: [reading.settings, sample.source, sample.notes].join(' · '),
         });
     }
-    const chip = cpuCode(cpu);
-    const cpuKey = chip && cpuList.find(name => cpuCode(name) === chip);
-    const cardKey = gpuKey(gpu);
+    return rows.concat(getEstimateRows(cpu, gpu, height).filter(r =>
+        !rows.some(item => item.name === r.name) && !sample?.readings.some(item => item.game === r.name && item.review)
+    ));
+}
+
+export function getEstimateRows(cpu: string, gpu: string, height: number): BuildRow[] {
+    const resolution = height === 1080 ? '1080p' : height === 1440 ? '1440p' : height === 2160 ? '4K' : null;
+    if (!resolution) return [];
+    const rows: BuildRow[] = [];
+    const cpuKey = findCpuModel(cpu, cpuList);
+    const cardKey = findGpuModel(gpu, gpuList);
     if ((cpu && !cpuKey) || (gpu && !cardKey) || (!cpuKey && !cardKey)) return rows;
     for (const name of preferred) {
-        if (rows.some(r => r.name === name)) continue;
+        // Keep the three resolutions on the same snapshot. Only use a standalone
+        // 1080p table for titles without a component model (e.g. Black Myth).
+        const ref = !gamesFpsData[name] && referenceFps(name, cpuKey || '', cardKey || '', resolution);
+        if (ref) {
+            rows.push({ name, fps: ref.avg, lowFps: ref.low, source: 'reference', label: '搭配预估',
+                detail: [cpuKey, cardKey, ref.preset, 'HowManyFPS ' + referenceDate].join(' · ') });
+            continue;
+        }
         const game = gamesFpsData[name];
-        const c = cpuKey && game.cpu[cpuKey]?.[resolution];
-        const g = cardKey && game.gpu[cardKey]?.[resolution];
+        const c = cpuKey ? game?.cpu[cpuKey]?.[resolution] : undefined;
+        const g = cardKey ? game?.gpu[cardKey]?.[resolution] : undefined;
         if ((cpu && !c) || (gpu && !g)) continue;
+        if ((c && !valid(c.avg, c.low)) || (g && !valid(g.avg, g.low))) continue;
         const metric = c && g ? {avg: Math.min(c.avg, g.avg), low: Math.min(c.low, g.low)} : c || g;
         if (!metric) continue;
         rows.push({
             name, fps: metric.avg, lowFps: metric.low,
+            source: c && g ? 'both' : c ? 'cpu' : 'gpu',
             label: c && g ? '预估' : c ? 'CPU 上限' : '显卡上限',
-            detail: [cpuKey, cardKey, 'HowManyFPS 参考数据'].filter(Boolean).join(' · '),
+            detail: [cpuKey, cardKey, 'HowManyFPS 2026-06-26 组件预估'].filter(Boolean).join(' · '),
         });
     }
     return rows;
