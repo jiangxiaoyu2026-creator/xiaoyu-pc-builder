@@ -4,6 +4,7 @@ import data from '../../data/howManyFps1080.json';
 const normalize = (s: string) => s.toLowerCase().replace(/[\s:：·'’-]/g, '');
 export function referenceGames(query: string) {
     const key = normalize(query);
+    if (!key) return data;
     return data.filter(game => normalize(game.zh).includes(key) || normalize(game.name).includes(key));
 }
 

@@ -623,7 +623,7 @@ export const GameFPSViewer: React.FC = () => {
                     </button>
                 );
             })}
-            {mode === 0 && <span className="text-slate-500">三角洲、永劫无间等可查整机实测</span>}
+            {mode === 0 && <span className="text-slate-500">三角洲、永劫无间可查整机实测 · 另有 {referenceGames('').length} 款游戏可查 1080P 显卡对比</span>}
         </div>
     );
     if (referenceSearch !== null) return <>{modeSwitch}<HowManyFps1080 initialSearch={referenceSearch} /></>;
@@ -926,7 +926,7 @@ export const GameFPSViewer: React.FC = () => {
                     <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
                         <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 h-9 sm:h-11 rounded-xl bg-white dark:bg-[#14161F] border border-slate-200 dark:border-white/10 text-[11px] sm:text-xs font-bold text-slate-500 dark:text-slate-400">
                             <GaugeCircle size={15} className="text-emerald-500" />
-                            {index.counts.games} 款游戏
+                            {index.counts.games} 款可选配置的游戏
                         </div>
                         <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 h-9 sm:h-11 rounded-xl bg-white dark:bg-[#14161F] border border-slate-200 dark:border-white/10 text-[11px] sm:text-xs font-bold text-slate-500 dark:text-slate-400">
                             <Cpu size={15} className="text-indigo-500" />

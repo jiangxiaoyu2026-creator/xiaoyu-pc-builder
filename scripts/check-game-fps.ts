@@ -58,11 +58,14 @@ console.log(`Verified ${keys.size} CPU/GPU/resolution combinations and ${benchma
 
 import { referenceGames, HowManyFps1080 } from '../src/components/client/HowManyFps1080';
 const extra = referenceGames('');
+assert.equal(extra.length, 77);
 assert.equal(new Set(extra.map(g => g.name)).size, extra.length);
+assert.equal(new Set(extra.map(g => new URL(g.url).pathname)).size, extra.length);
+assert.equal(referenceGames('地平线5')[0].rows.find(r => r.gpu === 'RTX 5070')?.avg, 146);
 assert.equal(referenceGames('GTA5')[0].name, 'Grand Theft Auto V Enhanced');
 assert.equal(referenceGames('black myth')[0].zh, '黑神话：悟空');
 for (const game of extra) {
-    assert.match(game.url, /^https:\/\/howmanyfps\.com\/games\//);
+    assert.match(game.url, /^https:\/\/(?:jp\.)?howmanyfps\.com\/games\//);
     assert.equal(new Set(game.rows.map(r => r.gpu)).size, 8);
     assert.deepEqual(game.rows.map(r => r.gpu).sort(), extra[0].rows.map(r => r.gpu).sort());
     assert(game.rows.every(r => r.avg >= r.low && r.low > 0));
