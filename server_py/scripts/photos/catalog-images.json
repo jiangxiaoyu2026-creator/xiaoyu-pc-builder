@@ -447,6 +447,17 @@
     ]
   },
   {
+    "id": "1da64bad-cecd-4e18-9e68-e8f923ed2452",
+    "category": "mainboard",
+    "brand": "微星",
+    "model": "B650I EDGE TI WIFI 迷你刀锋",
+    "reference": "同系列参考 · 非 TI 版",
+    "urls": [
+      "https://assets.umart.com.au/newsite/images/202210/source_img/Badminton-MSI-MPG-650I-Edge-WiFi-AM5-mITX-Motherboard-5.jpg",
+      "https://m.media-amazon.com/images/I/71ywyyFX4eL._AC_SL1500_.jpg"
+    ]
+  },
+  {
     "id": "85926457-9acb-43b9-9033-1e55f165d0d7",
     "category": "mainboard",
     "brand": "华硕",
@@ -463,6 +474,16 @@
     "model": "PRO B650M-E DDR5",
     "urls": [
       "https://storage-asset.msi.com/global/picture/image/feature/mb/B650M/PRO-B650M-E/msi-pro-b650m-e-mainboard.png"
+    ]
+  },
+  {
+    "id": "392375fa-536b-49c2-8961-32578294fee4",
+    "category": "mainboard",
+    "brand": "华硕",
+    "model": "ROG-STRIX-X870-A-WIFI7-NEO",
+    "reference": "X870-A 外观参考 · 非 NEO 版",
+    "urls": [
+      "https://img1.mydrivers.com/img/20241121/c9af3149-caa1-4dea-a6d1-e6f578486ec5.jpg"
     ]
   },
   {
@@ -672,6 +693,16 @@
     "reference": "同系列参考 · 白色 V2",
     "urls": [
       "https://www.thermalright.com/wp-content/uploads/2026/10/Levita-Vision-360-ARGB-WHITE-V2_1500-1500.png"
+    ]
+  },
+  {
+    "id": "a76ba221-bf17-432e-8ec6-7eb455625de8",
+    "category": "cooling",
+    "brand": "雅浚",
+    "model": "E6SE无光",
+    "urls": [
+      "https://y.zdmimg.com/202507/24/688246148a9892100.jpg_d320.jpg",
+      "https://y.zdmimg.com/202507/24/688246148a9892100.jpg_a320.jpg"
     ]
   },
   {
@@ -973,12 +1004,32 @@
     ]
   },
   {
+    "id": "aebe6382-2cb0-4df8-8ccd-d2da314b286d",
+    "category": "ram",
+    "brand": "挚科",
+    "model": "32G（16G*2）6000白鸽/Mdie",
+    "reference": "白鸽套条外观参考",
+    "urls": [
+      "https://img4.pconline.com.cn/pconline/images/product/20250109/24260883_m2.jpg"
+    ]
+  },
+  {
     "id": "61fe6c4e-434f-4c96-aca3-ed02db556e4d",
     "category": "ram",
     "brand": "挚科",
     "model": "16G 6000 C28猎影/Adie",
     "urls": [
       "https://img4.pconline.com.cn/pconline/images/product/20260518/50898084_sn8.jpg"
+    ]
+  },
+  {
+    "id": "0f981759-911f-480b-b423-5f934a491a12",
+    "category": "ram",
+    "brand": "挚科",
+    "model": "32G（16G*2）6000暗影/Adie",
+    "reference": "暗影外观参考 · 本款 16G 双条",
+    "urls": [
+      "https://img4.pconline.com.cn/pconline/images/product/20250529/26455613_m2.jpg"
     ]
   },
   {
@@ -1010,6 +1061,16 @@
     "urls": [
       "https://img4.pconline.com.cn/pconline/images/product/20251230/43457917_sn8.jpg",
       "https://img4.pconline.com.cn/pconline/images/product/20251230/43457917_m2.jpg"
+    ]
+  },
+  {
+    "id": "580282c8-e8b0-4609-b837-c0927b6620af",
+    "category": "ram",
+    "brand": "挚科",
+    "model": "24G 6000 C28暗影/Mdie",
+    "reference": "暗影外观参考 · 本款 24G 单条",
+    "urls": [
+      "https://img4.pconline.com.cn/pconline/images/product/20250529/26455613_m2.jpg"
     ]
   },
   {
@@ -1147,8 +1208,9 @@
     "category": "ram",
     "brand": "宏碁",
     "model": "冰刃 6000 32G(16G*2) C28白RGB",
+    "reference": "冰刃白色同系列参考",
     "urls": [
-      "https://pegasus.hk/cdn-cgi/imagedelivery/gTpMHUmncPYPe7GoYL67Ag/bb4416cd-3afd-4954-ab5a-06f9f772b800/public"
+      "https://qnam.smzdm.com/202311/11/654f0c548ee3e2747.jpg_e1080.jpg"
     ]
   },
   {
@@ -1194,8 +1256,9 @@
     "category": "monitor",
     "brand": "HKC",
     "model": "银河V7  27寸直面 2K 345HZ(超频） 原生320HZ Fast IPS屏",
+    "reference": "实拍参考 · 仅含显示器",
     "urls": [
-      "https://www.itcn.cc/d/file/2026/01/13/718a9f7a818a0aab8765469c93d5de67.jpg"
+      "https://pic1.zhimg.com/v2-021743c8b3f4f25cac8cccae0c3ade44_1440w.jpg"
     ]
   },
   {
@@ -1221,9 +1284,11 @@
     "category": "accessory",
     "brand": "华硕",
     "model": "GR701创世神 磁吸灯板黑/白4件套",
-    "reference": "磁吸灯板款式参考",
+    "reference": "GR701 灯板款式参考",
     "urls": [
-      "https://gonecomputer.com.au/cdn/shop/files/Untitled_47_7aec1147-00d7-4e64-b146-b3b237e11d56.png?v=1758455784&width=1445"
+      "https://ae01.alicdn.com/kf/Sf46926428e974e24ba4c52376bcff24cN/camurca-jogadores-personalizados-kit-refit-laser-mod-argb-gr701-chassis-5v-4pcs-02.jpg",
+      "https://down-my.img.susercontent.com/file/my-11134207-7rash-m5e7uubnl8ixe3",
+      "https://i.etsystatic.com/17310602/r/il/596293/5137597155/il_fullxfull.5137597155_dzro.jpg"
     ]
   },
   {
@@ -1236,6 +1301,17 @@
       "https://ae01.alicdn.com/kf/S0e52d7407d04442a8a1067aa77e52e76O/rog-argb-iluminacao-paineis-asus-pc-case-sudario-camurca-jogadores-personalizados.jpg",
       "https://down-th.img.susercontent.com/file/sg-11134201-7rfhz-m9laoz0yvi981e",
       "https://down-my.img.susercontent.com/file/my-11134207-7rash-m5e7uubnl8ixe3"
+    ]
+  },
+  {
+    "id": "03de14f8-6eaa-4e84-9c50-42c21d2daa6c",
+    "category": "accessory",
+    "brand": "华硕",
+    "model": "GR701创世神 翻毛皮",
+    "reference": "翻毛皮款式参考 · 仅含贴皮",
+    "urls": [
+      "https://a.rimg.com.tw/c1/9c0/415/fannylau/1/68/22632334912872_988.jpg",
+      "https://a.rimg.com.tw/c1/9c0/415/fannylau/1/68/22632334912872_997.jpg"
     ]
   },
   {
@@ -1504,8 +1580,8 @@
     "model": "VG27AQ5F-L 2K 220HZ",
     "reference": "同系列参考 · 底座以实物为准",
     "urls": [
-      "https://dlcdnwebimgs.asus.com/gain/eb4cd851-2630-4eba-b448-433d30425ee3/w800",
-      "https://dlcdnwebimgs.asus.com/gain/eb4cd851-2630-4eba-b448-433d30425ee3/w250/fwebp"
+      "https://img.advice.co.th/cdn-cgi/image/format%3Dauto%2Cwidth%3D700%2Cquality%3D82%2Cfit%3Dcontain/images_nas/pic_product4/A0183288/A0183288OK_BIG_4.jpg",
+      "https://hoanglongcomputer.vn/media/news/1073-thumb.jpg"
     ]
   },
   {
@@ -1526,6 +1602,19 @@
     "urls": [
       "https://dlcdnwebimgs.asus.com/gain/86587df5-8e2e-4a54-b0b4-33df3132b87e/w800",
       "https://dlcdnwebimgs.asus.com/gain/86587df5-8e2e-4a54-b0b4-33df3132b87e/w250/fwebp"
+    ]
+  },
+  {
+    "id": "33a07b8b-81e5-4d7c-a7c4-be7ec77a7afd",
+    "category": "monitor",
+    "brand": "华硕",
+    "model": "VG27AQML5F-W 2K 320HZ",
+    "reference": "外观参考 · 图为同系列 5A-W",
+    "urls": [
+      "https://dlcdnwebimgs.asus.com/gain/a26261cd-cf6e-4152-84d8-75824a9e0f3b/w800",
+      "https://dlcdnwebimgs.asus.com/gain/a26261cd-cf6e-4152-84d8-75824a9e0f3b/w250/fwebp",
+      "https://dlcdnwebimgs.asus.com/gain/43fe1abd-b408-4b82-9337-46e262767e0c/w800",
+      "https://dlcdnwebimgs.asus.com/gain/43fe1abd-b408-4b82-9337-46e262767e0c/w250/fwebp"
     ]
   },
   {
@@ -1554,8 +1643,7 @@
     "brand": "华硕",
     "model": "XG259QNSR 420HZ",
     "urls": [
-      "https://dlcdnwebimgs.asus.com/gain/B276CBB3-24EB-4015-B005-87C455818976/w800",
-      "https://dlcdnwebimgs.asus.com/gain/B276CBB3-24EB-4015-B005-87C455818976/w250/fwebp"
+      "https://nvs.tn-cdn.net/2026/07/man-hinh-asus-rog-strix-xg259qnsr-1.jpg"
     ]
   },
   {
@@ -1591,7 +1679,9 @@
     "brand": "技嘉",
     "model": "X870E AORUS ELITE X3D ICE(冰雕X3D)",
     "urls": [
-      "https://www.gigabyte.com/FileUpload/Global/KeyFeature/4155/innergigabyte/images/product/hero.png"
+      "https://dynacoretech.com/cdn/shop/files/1_76b9eea7-09ca-4f4a-8494-c0184e698ac2_1920x.png?v=1779259511",
+      "https://media.ark-pc.co.jp/resize/item_list/code/12201605/01758704808.webp",
+      "https://www.pc-koubou.jp/upload/save_image/09241146_68d35b6f83443.jpg"
     ]
   },
   {
@@ -1600,7 +1690,8 @@
     "brand": "技嘉",
     "model": "X870E AORUS ELITE X3D(小雕X3D)",
     "urls": [
-      "https://www.gigabyte.com/FileUpload/Global/KeyFeature/4150/innergigabyte/images/product/hero.png"
+      "https://static.gigabyte.com/StaticFile/Image/Global/7dd2a254b3ce51845ce0775792ff229d/ProductRemoveBg/46641",
+      "https://cdn11.bigcommerce.com/s-7rp0xmgsrq/images/stencil/2560w/products/164/770/8f0e10766f44ee7597771bfbb3bf9320606d7112__01346.1759232481.jpg?c=1"
     ]
   },
   {
@@ -1609,7 +1700,8 @@
     "brand": "技嘉",
     "model": "B840M FORCE WF6E(战鹰)",
     "urls": [
-      "https://www.gigabyte.com/FileUpload/Global/KeyFeature/4346/innergigabyte/images/product/hero.png"
+      "https://static.gigabyte.com/StaticFile/Image/Global/716464d680e34b1df18e700d401a589e/Product/48409",
+      "https://www.pcgameshardware.de/screenshots/1000x562/2026/06/Gigabyte-B840M-Force-WIFI6E-pcgh_artwork.jpeg"
     ]
   },
   {
@@ -1618,7 +1710,8 @@
     "brand": "技嘉",
     "model": "B650 EAGLE AX (猎鹰)",
     "urls": [
-      "https://www.gigabyte.com/FileUpload/Global/KeyFeature/3563/innergigabyteimages/kf-img.png"
+      "https://static.gigabyte.com/StaticFile/Image/Global/51a6a25e6a196a7ab7099b888bbe47ae/ProductRemoveBg/38814",
+      "https://directcomputers.co.uk/cdn/shop/files/ca658588f3315efa88d13a68c16ebf4c.jpg?v=1766113615&width=980"
     ]
   },
   {
@@ -1627,7 +1720,8 @@
     "brand": "技嘉",
     "model": "B650M AORUS PRO AX (电竞雕)",
     "urls": [
-      "https://www.gigabyte.com/FileUpload/Global/KeyFeature/2197/innergigabyteimages/box.png"
+      "https://static.gigabyte.com/StaticFile/Image/Global/b02e3d1c93741de14751897910136571/Product/32164/Png",
+      "https://c1.neweggimages.com/productimage/nb640/B7VES2308100XEE71DC.jpg"
     ]
   },
   {
@@ -1635,8 +1729,10 @@
     "category": "power",
     "brand": "技嘉",
     "model": "GP-P750BS PG5风魔银牌(工包)",
+    "reference": "P750BS 外观参考 · 非 PG5 版",
     "urls": [
-      "https://www.gigabyte.com/FileUpload/Global/KeyFeature/3796/innergigabyte/images/kf-img.png"
+      "https://image1280.macovi.de/images/product_images/1280/1609856_4__9209993-4.jpg",
+      "https://www.novoatalho.pt/images/thumbs/0046252_FONT1387_20250306101306_3269_700.jpeg"
     ]
   },
   {
@@ -1707,10 +1803,10 @@
     "category": "disk",
     "brand": "铭瑄",
     "model": "256G nvme青岚",
-    "reference": "同系列参考 · 青岚 NM6",
+    "reference": "同系列参考 · 青岚 NM300A",
     "urls": [
-      "https://www.maxsun.com.cn/uploadfile/2024/1111/20241111020150794.jpg",
-      "https://www.maxsun.com.cn/uploadfile/2024/1111/20241111020150904.jpg"
+      "https://www.maxsun.com/cdn/shop/files/1_d8bcb593-d18d-4f1a-8516-5e6b3586fbfb.png?v=1759110086&width=800",
+      "https://www.maxsun.com/cdn/shop/files/5_a5b9aae3-311d-49cd-b8d7-9b450ed2043d.png?v=1759110140&width=800"
     ]
   },
   {
@@ -1718,10 +1814,10 @@
     "category": "disk",
     "brand": "铭瑄",
     "model": "512G nvme青岚",
-    "reference": "同系列参考 · 青岚 NM6",
+    "reference": "同系列参考 · 青岚 NM300A",
     "urls": [
-      "https://www.maxsun.com.cn/uploadfile/2024/1111/20241111020150794.jpg",
-      "https://www.maxsun.com.cn/uploadfile/2024/1111/20241111020150904.jpg"
+      "https://www.maxsun.com/cdn/shop/files/1_d8bcb593-d18d-4f1a-8516-5e6b3586fbfb.png?v=1759110086&width=800",
+      "https://www.maxsun.com/cdn/shop/files/5_a5b9aae3-311d-49cd-b8d7-9b450ed2043d.png?v=1759110140&width=800"
     ]
   },
   {
@@ -1729,10 +1825,10 @@
     "category": "disk",
     "brand": "铭瑄",
     "model": "1T nvme青岚",
-    "reference": "同系列参考 · 青岚 NM6",
+    "reference": "同系列参考 · 青岚 NM300A",
     "urls": [
-      "https://www.maxsun.com.cn/uploadfile/2024/1111/20241111020150794.jpg",
-      "https://www.maxsun.com.cn/uploadfile/2024/1111/20241111020150904.jpg"
+      "https://www.maxsun.com/cdn/shop/files/1_d8bcb593-d18d-4f1a-8516-5e6b3586fbfb.png?v=1759110086&width=800",
+      "https://www.maxsun.com/cdn/shop/files/5_a5b9aae3-311d-49cd-b8d7-9b450ed2043d.png?v=1759110140&width=800"
     ]
   },
   {
@@ -1774,9 +1870,9 @@
     "category": "gpu",
     "brand": "铭瑄",
     "model": "710重锤 1G",
-    "reference": "重锤二代 1G 外观参考",
+    "reference": "GT710 系列外观参考",
     "urls": [
-      "https://www.maxsun.com.cn/uploadfile/2025/0412/20250412032339590.jpg"
+      "https://m.media-amazon.com/images/I/61d9fTD3VwL.jpg"
     ]
   },
   {
