@@ -6,8 +6,8 @@ const resolutions = [
     { key: '1080p', height: 1080 }, { key: '1440p', height: 1440 }, { key: '4K', height: 2160 },
 ] as const;
 
-type FrameSource = 'cpu' | 'gpu' | 'both';
-type Estimate = { fps: number; lowFps?: number; source: FrameSource };
+type FrameSource = 'cpu' | 'gpu' | 'both' | 'sample';
+type Estimate = { fps: number; lowFps?: number; source: FrameSource; label?: string; detail?: string };
 type Estimates = Partial<Record<Resolution, Estimate>>;
 type Measurements = Record<string, Partial<Record<Resolution, FpsMetrics>>>;
 
@@ -47,7 +47,7 @@ export function resolutionChange(estimates: Estimates, selected: Resolution) {
     const to = selected === '1080p' ? '1440p' : '4K';
     const start = estimates[from];
     const end = estimates[to];
-    if (!start || !end || start.source !== end.source || start.fps <= 0 || end.fps <= 0) return null;
+    if (!start || !end || start.source === 'sample' || start.source !== end.source || start.fps <= 0 || end.fps <= 0) return null;
 
     const label = selected === '1080p' ? '从 1080p 到 2K' : '从 2K 到 4K';
     const delta = end.fps - start.fps;
@@ -84,6 +84,7 @@ export function RadioGamePerformance({ games, loading, models, height, setHeight
     const draw = simulation?.totalPowerDraw;
     const power = simulation?.recommendedPower;
     const detailNote = !current ? (Object.keys(tiers).length ? '当前分辨率暂无基准数据。' : '该游戏暂无这套硬件的帧率数据。')
+        : current.source === 'sample' ? current.detail
         : current.source === 'cpu' ? '当前读数仅依据处理器基准。'
         : current.source === 'gpu' ? '当前读数仅依据显卡基准。'
         : null;
@@ -122,7 +123,7 @@ export function RadioGamePerformance({ games, loading, models, height, setHeight
                             </span>
                         )}
                         <header className="radio-poster-copy">
-                            <span className="radio-poster-label">游戏帧率预估</span>
+                            <span className="radio-poster-label">{current?.label || '游戏帧率预估'}</span>
                             <h3>{selected.name}</h3>
                             <p className="radio-poster-models">{models.join(' / ')}</p>
                         </header>
@@ -137,7 +138,7 @@ export function RadioGamePerformance({ games, loading, models, height, setHeight
                                         <span className="radio-tier-label">{key === '1440p' ? '2K' : key}</span>
                                         <span className="radio-tier-reading"><strong>{row?.fps ?? '—'}</strong><small>平均 FPS</small></span>
                                         <span className="radio-tier-low"><b>{row?.lowFps ?? '—'}</b><small>1% Low</small></span>
-                                        {row && row.source !== 'both' && <small className="radio-tier-source">{row.source === 'gpu' ? '仅显卡' : '仅处理器'}</small>}
+                                        {row && row.source !== 'both' && <small className="radio-tier-source">{row.label || (row.source === 'gpu' ? '仅显卡' : '仅处理器')}</small>}
                                         {row && <i className="radio-tier-meter" aria-hidden="true"><b /></i>}
                                     </button>
                                 );
@@ -160,7 +161,7 @@ export function RadioGamePerformance({ games, loading, models, height, setHeight
                                         aria-pressed={game === selected} aria-controls={id} onClick={() => setSelection(game.name)}>
                                         <span aria-hidden="true"><GameIcon name={game.name} className="radio-game-icon" /></span>
                                         <span className="radio-perf-game-name">{game.name}
-                                            {estimate && estimate.source !== 'both' && <small>{estimate.source === 'gpu' ? '仅显卡' : '仅处理器'}</small>}
+                                            {estimate && estimate.source !== 'both' && <small>{estimate.label || (estimate.source === 'gpu' ? '仅显卡' : '仅处理器')}</small>}
                                         </span>
                                         <strong className="radio-perf-game-avg">{estimate?.fps ?? '—'}</strong>
                                     </button>

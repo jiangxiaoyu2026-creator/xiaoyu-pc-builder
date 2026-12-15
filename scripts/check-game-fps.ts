@@ -1,0 +1,75 @@
+// Run with node --import tsx scripts/check-game-fps.ts
+import assert from 'node:assert/strict';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MeasuredFps, findMeasuredGame } from '../src/components/client/MeasuredFps';
+import { benchmarks } from '../src/data/measuredFps';
+import { getSidebarFps, matchBenchmark } from '../src/services/buildFps';
+
+const heights = { '1080p': 1080, '1440p': 1440, '4K': 2160 };
+const keys = new Set<string>();
+for (const b of benchmarks) {
+    const key = [b.cpu, b.gpu, b.resolution].join('/');
+    assert(!keys.has(key), key);
+    keys.add(key);
+    const page = renderToStaticMarkup(createElement(MeasuredFps, { initial: b }));
+    assert(page.includes(b.source), key);
+    assert(b.readings.length);
+    const sidebar = getSidebarFps(b.cpu, b.gpu, heights[b.resolution]);
+    const incompleteModel = b.cpu === '265（没调）';
+    const matched = matchBenchmark(b.cpu, b.gpu, b.resolution);
+    assert.equal(matched, incompleteModel ? undefined : b, key);
+    for (const r of b.readings) {
+        assert(Number.isFinite(r.fps) && r.fps > 0);
+        assert(r.low === undefined || (r.low > 0 && r.low <= r.fps));
+        assert(page.includes(r.game) && page.includes('>' + r.fps + '<'), key);
+        if (incompleteModel || r.generation || b.readings.filter(x => x.game === r.game && !x.generation).length > 1) continue;
+        const item = sidebar.find(x => x.name === r.game);
+        assert.equal(item?.fps, r.fps, key);
+        assert.equal(item?.lowFps, r.low, key);
+    }
+}
+const sheet = benchmarks.filter(b => !b.url);
+assert.equal(sheet.length, 66);
+assert.equal(sheet.flatMap(b => b.readings).filter(r => r.game === '无畏契约').length, 63);
+assert.equal(matchBenchmark('9800X3D', 'RTX 5070', '1440p')?.readings.find(r => r.game === '无畏契约')?.fps, 504);
+assert.equal(findMeasuredGame('CS2'), '反恐精英 2');
+assert.equal(findMeasuredGame('永劫'), '永劫无间');
+assert.equal(matchBenchmark('5600X', '5060', '1080p'), undefined);
+assert.equal(matchBenchmark('R7-5700X3D散片', 'RTX 5060', '1080p'), undefined);
+assert.equal(matchBenchmark('i5-14600K', '5060', '1080p'), undefined);
+assert.equal(matchBenchmark('i5-13400EF', '5060', '1080p'), undefined);
+assert.equal(matchBenchmark('Ultra 7 265KF', 'RTX 5060', '1080p'), undefined);
+assert.equal(matchBenchmark('9800X3D', 'RTX 5090 D 32G', '1080p'), undefined);
+assert.equal(matchBenchmark('9800X3D', '5090D 黑火神OC 24G V2', '1080p')?.gpu, 'RTX 5090 D V2');
+assert.equal(matchBenchmark('9600X', 'RTX 5060 Mobile', '1080p'), undefined);
+assert.equal(matchBenchmark('R5-9600X盒包', 'RTX5060TI魔刃MAX OC16G', '1440p')?.gpu, 'RTX 5060 Ti');
+assert.equal(matchBenchmark('9600X', 'RTX5060TI EAGLE OC8G', '1440p')?.gpu, 'RTX 5060 Ti 8GB');
+assert.equal(matchBenchmark('R7-9800X3D', 'RTX5070Ti', '1440p')?.readings[0].fps, 320);
+assert.equal(matchBenchmark('R7-9800X3D', 'RTX5070', '1440p')?.readings[0].fps, 269);
+assert.equal(matchBenchmark('9800X3D', '5060', '1440p')?.readings.some(r => r.game === '赛博朋克 2077' && r.generation === 4), false);
+assert.equal(getSidebarFps('12600KF','RTX 5060',1080).find(r => r.name === '反恐精英 2')?.label, '预估');
+for (const cpu of ['7400F', '250K PLUS', '270K Plus']) {
+    for (const height of Object.values(heights)) {
+        assert(getSidebarFps(cpu, 'RTX5060TI 16G', height).length >= 12);
+    }
+}
+console.log(`Verified ${keys.size} CPU/GPU/resolution combinations and ${benchmarks.flatMap(b => b.readings).length} readings`);
+
+import { referenceGames, HowManyFps1080 } from '../src/components/client/HowManyFps1080';
+const extra = referenceGames('');
+assert.equal(new Set(extra.map(g => g.name)).size, extra.length);
+assert.equal(referenceGames('GTA5')[0].name, 'Grand Theft Auto V Enhanced');
+assert.equal(referenceGames('black myth')[0].zh, '黑神话：悟空');
+for (const game of extra) {
+    assert.match(game.url, /^https:\/\/howmanyfps\.com\/games\//);
+    assert.equal(new Set(game.rows.map(r => r.gpu)).size, 8);
+    assert.deepEqual(game.rows.map(r => r.gpu).sort(), extra[0].rows.map(r => r.gpu).sort());
+    assert(game.rows.every(r => r.avg >= r.low && r.low > 0));
+}
+const html1080 = renderToStaticMarkup(createElement(HowManyFps1080, { initialSearch: '黑神话' }));
+assert.match(html1080, /悟空/);
+assert.match(html1080, />50</);
+assert.match(html1080, />40</);
+assert(!html1080.includes('GTA 5 增强版'));
+console.log('Verified extra games:', extra.length);

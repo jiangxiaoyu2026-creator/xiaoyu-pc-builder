@@ -10,7 +10,8 @@ import { getIconByCategory } from './Shared';
 import { AiGenerateModal } from './AiGenerateModal';
 import PC3DViewer from './PC3DViewer';
 import { motion, useMotionValue, useTransform, animate } from 'framer-motion';
-import { gamesFpsData, gamesList, Resolution } from '../../data/gameFpsData';
+import { availableIconNames } from '../../services/gameFpsApi';
+import { getSidebarFps } from '../../services/buildFps';
 import { normalizeBrand } from '../../utils/hardwareCompatibility';
 
 const MODAL_ITEM_BATCH_SIZE = 40;
@@ -275,9 +276,7 @@ function VisualBuilder({
         errors: string[];
         warnings: string[];
     } | null>(null);
-    const [fpsData, setFpsData] = useState<any[]>([]);
     const [resolution, setResolution] = useState<number>(1080);
-    const [loadingFps, setLoadingFps] = useState(false);
 
     useEffect(() => {
         storage.getSystemAnnouncement().then(setSysAnnouncement);
@@ -317,131 +316,11 @@ function VisualBuilder({
          });
     }, [buildList]);
 
-    useEffect(() => {
-        const cpuItem = buildList.find(b => b.category === 'cpu')?.item;
-        const gpuItem = buildList.find(b => b.category === 'gpu')?.item;
-        
-        if (!cpuItem && !gpuItem) { 
-            setFpsData(gamesList.slice(0, 8).map((gameName: string) => ({ name: gameName, fps: 0 })));
-            setLoadingFps(false);
-            return; 
-        }
-
-        setLoadingFps(true);
-        const resMap: Record<number, Resolution> = { 1080: '1080p', 1440: '1440p', 2160: '4K' };
-        const resKey = resMap[resolution] || '1080p';
-
-        // Match CPU/GPU model names to keys in gamesFpsData
-        const findKey = (item: HardwareItem | null | undefined, type: 'cpu' | 'gpu') => {
-            if (!item) return null;
-            const rawModel = item.model.toUpperCase();
-            const modelStr = `${item.brand} ${item.model}`.toUpperCase().replace(/[^A-Z0-9]/g, '');
-            const modelOnly = rawModel.replace(/[^A-Z0-9]/g, '');
-            const canUseKey = (key: string) => {
-                const upperKey = key.toUpperCase();
-                if (type === 'gpu' && /\b[45]090D\b|RTX\s*[45]090D/.test(rawModel) && !/\b[45]090\s*D\b/.test(upperKey)) return false;
-                if (type === 'cpu' && /13400EF/.test(rawModel) && !/13400EF|13400F/.test(upperKey)) return false;
-                return true;
-            };
-            
-            for (const game of Object.keys(gamesFpsData)) {
-                const entries = Object.keys(gamesFpsData[game][type] || {});
-                for (const key of entries) {
-                    const cleanKey = key.toUpperCase().replace(/[^A-Z0-9]/g, '');
-                    if (modelStr.includes(cleanKey) || cleanKey.includes(modelStr) || modelOnly.includes(cleanKey) || cleanKey.includes(modelOnly)) {
-                        if (canUseKey(key)) return key;
-                    }
-                }
-            }
-            
-            if (type === 'cpu') {
-                const match = rawModel.match(/\d{4,5}[A-Z]{0,3}/);
-                if (match) {
-                    const identifier = match[0];
-                    for (const game of Object.keys(gamesFpsData)) {
-                        const entries = Object.keys(gamesFpsData[game][type] || {});
-                        for (const key of entries) {
-                            if (key.toUpperCase().includes(identifier) && canUseKey(key)) return key;
-                        }
-                    }
-                    const numMatch = identifier.match(/\d+/);
-                    if (numMatch) {
-                        for (const game of Object.keys(gamesFpsData)) {
-                            const entries = Object.keys(gamesFpsData[game][type] || {});
-                            for (const key of entries) {
-                                if (key.toUpperCase().includes(numMatch[0]) && canUseKey(key)) return key;
-                            }
-                        }
-                    }
-                }
-            }
-            
-            if (type === 'gpu') {
-                const numMatch = item.model.match(/\d{4}/);
-                if (numMatch) {
-                    const num = numMatch[0];
-                    const isTi = /TI/i.test(item.model);
-                    const isSuper = /SUPER/i.test(item.model);
-                    const isXTX = /XTX/i.test(item.model);
-                    const isXT = /XT\b/i.test(item.model) && !isXTX;
-                    const isGRE = /GRE/i.test(item.model);
-                    
-                    for (const game of Object.keys(gamesFpsData)) {
-                        const entries = Object.keys(gamesFpsData[game][type] || {});
-                        for (const key of entries) {
-                            const upperKey = key.toUpperCase();
-                            if (upperKey.includes(num)) {
-                                const keyTi = /TI/i.test(upperKey);
-                                const keySuper = /SUPER/i.test(upperKey);
-                                const keyXTX = /XTX/i.test(upperKey);
-                                const keyXT = /XT\b/i.test(upperKey) && !keyXTX;
-                                const keyGRE = /GRE/i.test(upperKey);
-                                
-                                if (isTi === keyTi && isSuper === keySuper && isXTX === keyXTX && isXT === keyXT && isGRE === keyGRE) {
-                                    if (canUseKey(key)) return key;
-                                }
-                            }
-                        }
-                    }
-                    for (const game of Object.keys(gamesFpsData)) {
-                        const entries = Object.keys(gamesFpsData[game][type] || {});
-                        for (const key of entries) {
-                            if (key.toUpperCase().includes(num) && canUseKey(key)) return key;
-                        }
-                    }
-                }
-            }
-            
-            return null;
-        };
-
-        const cpuKey = findKey(cpuItem, 'cpu');
-        const gpuKey = findKey(gpuItem, 'gpu');
-
-        const results: { name: string; fps: number; lowFps?: number }[] = [];
-        const preferredGames = ["黑神话：悟空", "赛博朋克 2077", "荒野大镖客：救赎 2", "三角洲行动", "反恐精英 2", "无畏契约", "绝地求生", "Apex 英雄", "刀塔 2", "守望先锋 2"];
-        
-        for (const gameName of preferredGames) {
-            const gd = gamesFpsData[gameName];
-            if (!gd) continue;
-
-            const cData = cpuKey ? gd.cpu[cpuKey]?.[resKey] : null;
-            const gData = gpuKey ? gd.gpu[gpuKey]?.[resKey] : null;
-            if (cData && gData) {
-                results.push({ name: gameName, fps: Math.min(cData.avg, gData.avg), lowFps: Math.min(cData.low, gData.low) });
-            } else if (gData) {
-                results.push({ name: gameName, fps: gData.avg, lowFps: gData.low });
-            } else if (cData) {
-                results.push({ name: gameName, fps: cData.avg, lowFps: cData.low });
-            }
-
-        }
-
-        setTimeout(() => {
-            setFpsData(results.slice(0, 8));
-            setLoadingFps(false);
-        }, 300);
-    }, [buildList, resolution]);
+    const fpsData = useMemo(() => getSidebarFps(
+        buildList.find(b => b.category === 'cpu')?.item?.model || '',
+        buildList.find(b => b.category === 'gpu')?.item?.model || '',
+        resolution,
+    ), [buildList, resolution]);
 
     const resetModalFilters = () => {
         setModalSearch('');
@@ -891,18 +770,14 @@ function VisualBuilder({
                 </div>
             </div>
             <div className="space-y-3.5 lg:space-y-2 relative z-10 min-h-[140px] lg:min-h-[96px]">
-                {loadingFps ? (
-                    <div className="py-12 lg:py-8 flex flex-col items-center justify-center text-indigo-400 gap-3 lg:gap-2">
-                        <RefreshCw size={24} className="animate-spin opacity-80 lg:w-5 lg:h-5" />
-                        <div className="text-xs lg:text-[10px] font-black tracking-widest uppercase opacity-80">测算帧率数据中...</div>
-                    </div>
-                ) : fpsData.length > 0 ? (
-                    fpsData.slice(0, 6).map((item, idx) => (
-                            <div key={idx} className="group/item">
+                {fpsData.length > 0 ? (
+                    fpsData.slice(0, 6).map(item => (
+                            <div key={item.name} title={item.detail} className="group/item">
                                 <div className="flex justify-between items-center text-[11px] lg:text-[10px] mb-2 lg:mb-1.5">
                                     <span className="font-bold text-slate-700 dark:text-slate-300 group-hover/item:text-slate-900 dark:group-hover/item:text-white transition-colors flex items-center gap-1.5 flex-1 min-w-0 pr-2">
-                                        <img src={`/images/games/icons/${item.name}.png`} alt="" className="w-4 h-4 rounded-[4px] object-cover bg-slate-100 dark:bg-slate-800 shadow-sm shrink-0" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                                        {availableIconNames.has(item.name) && <img src={`/images/games/icons/${item.name}.png`} alt="" className="w-4 h-4 rounded-[4px] object-cover bg-slate-100 dark:bg-slate-800 shadow-sm shrink-0" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
                                         <span className="truncate">{item.name}</span>
+                                        <span className="shrink-0 text-[10px] opacity-75">{item.label}</span>
                                     </span>
                                     <div className="flex items-baseline gap-1.5 shrink-0">
                                         {item.lowFps && (
@@ -942,7 +817,7 @@ function VisualBuilder({
                     ) : (
                         <div className="py-12 lg:py-8 flex flex-col items-center justify-center text-slate-500 gap-3 lg:gap-2 opacity-60">
                             <div className="w-12 h-12 lg:w-10 lg:h-10 rounded-2xl lg:rounded-xl bg-slate-50 dark:bg-[#1A1A24] flex items-center justify-center border border-slate-200 dark:border-[#2D3748]"><Gamepad2 size={24} className="text-slate-400 lg:w-5 lg:h-5" /></div>
-                            <div className="text-xs lg:text-[10px] font-black text-slate-400 mt-2 lg:mt-1">添加 CPU/显卡 后展示帧率</div>
+                            <div className="text-xs lg:text-[10px] font-black text-slate-400 mt-2 lg:mt-1">{buildList.some(b => b.item && (b.category === 'cpu' || b.category === 'gpu')) ? '暂无该配置的帧率数据' : '添加 CPU 或显卡后展示帧率'}</div>
                         </div>
                     )}
                 </div>

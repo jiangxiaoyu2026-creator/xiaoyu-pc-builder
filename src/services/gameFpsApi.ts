@@ -167,7 +167,7 @@ const gameDisplayNames: Record<string, string> = {
     'star-wars-jedi-fallen-order': '星球大战 绝地：陨落的武士团',
 };
 
-const availableIconNames = new Set([
+export const availableIconNames = new Set([
     '黑神话：悟空',
     '逃离塔科夫',
     '守望先锋 2',
