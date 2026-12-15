@@ -66,14 +66,13 @@ const Talk=(()=>{
  }
  function sidebar(visible){
   $('#desk').classList.toggle('talking',visible);root.hidden=!visible;
-  const undo=$('#top [data-act=undo]');if(undo)undo.hidden=visible;
   if(!visible){root.innerHTML='';return}
   const k=isOpen()?st.kind:'';
   const hint=k==='market'?'点左侧型号筛选商品，点曲线定住某一天的价格。':k==='mix'?'直接点 CPU 或显卡改搭配。没有可靠的参考数据时显示「—」。':
    k?st.fixed[k]?'两组按同一搭配预估，帧数相等时无法据此判断单件差距。':'点画面上的 A、B 换型号。点主游戏名称可从 21 款游戏里选。':'选一个工具开始讲解，客户的配置和报价都会保留。';
   root.innerHTML='<div class="talkNav"><strong>主播讲解</strong>'+B('talk:exit','返回配单 <kbd>Esc</kbd>','','returnBtn')+'</div>'+
    '<div class="talkChoices">'+choices(k)+'</div>'+
-   '<p class="talkNote">'+hint+'</p><div class="talkQuote"><small>'+(frozen?'观众画面已定格':'原单已保留')+'</small><b>'+esc(t.title)+'</b><strong>'+money(pay())+'</strong></div>';
+   '<p class="talkNote">'+hint+'</p><div class="talkQuote"><small>原单已保留</small><b>'+esc(t.title)+'</b><strong>'+money(pay())+'</strong></div>';
  }
  function initial(k,p=item(k)){
   if(!p?.n)return '';
@@ -497,10 +496,6 @@ const Talk=(()=>{
     '<div class="tRange"><b>'+mmdd(start)+' — '+mmdd(end)+'</b><span>最低 <b>'+money(Math.min(...vals))+'</b></span><span>最高 <b>'+money(Math.max(...vals))+'</b></span></div>'+
      lineChart(points,avg)+'</main><footer class="tFoot marketFoot"><button title="刷新报价" aria-label="刷新报价" data-act="talk:reload">'+I('time',24)+'<strong class="quoteStatus">'+fetchStatus(c,id)+'</strong></button><span>'+esc(tail)+'</span></footer>'
  }
- function held(){
-  const undo=$('#top [data-act=undo]');if(undo)undo.hidden=true;
-  const label=root.querySelector('.talkQuote small');if(label)label.textContent=frozen?'观众画面已定格':'原单已保留'
- }
  function screen(){return isMarket()?market():sampleLine()}
- return {init,choices,shortcuts,act,sidebar,screen,reset,key,held,fitModels}
+ return {init,choices,shortcuts,act,sidebar,screen,reset,key,fitModels}
 })();

@@ -134,17 +134,16 @@ const Desk=(()=>{
    const text=$('#checkout')
    if($('#checkout .liveMetaInput')||$('#liveDeal'))return
    const profit='<div id="profit" aria-live="polite">'+Quote.margin(t)+'</div>'
-   const saveButton=D('save','保存到广场','btn')
+   const saveRow='<div class="keyrow">'+D('save','保存到广场','btn primary','save')+'</div>'
    if(t.final){
-     text.innerHTML='<div class="title"><strong>已确认 '+money(pay())+'</strong>'+B('revise','修改报价','','sub')+'</div>'+profit+'<div class="keyrow">'+saveButton+B('export','保存报价图','save','btn primary')+'</div>'
+     text.innerHTML='<div class="title"><strong>已确认 '+money(pay())+'</strong>'+B('revise','修改报价','','sub')+'</div>'+profit+saveRow
      return
    }
    const v=gross(t),r=Offer6.quote(v)
    const data=[{name:'标准售价',price:r.standard},...r.tiers.filter(row=>row.multiplier!==1)]
    const hint=r.source==='live'?'后台方案':r.source==='cached'?'上次同步':'12/14 快照'
    const bill='<div class="tiers">'+data.map(row=>'<div title="'+esc(row.name)+'"><span>'+esc(row.name)+'</span><b>'+(v?money(row.price):'—')+'</b></div>').join('')+'</div>'
-   text.innerHTML='<div class="title"><strong>'+(t.requote?'请重新报价':'推荐报价')+'</strong>'+D('syncOffer',hint+' · 含 '+N(r.rate*100)+'% 服务费','sub offerNote')+'</div>'+bill+profit+
-    '<div class="keyrow">'+saveButton+B('review','核对并截图','camera','btn primary')+'</div>'
+   text.innerHTML='<div class="title"><strong>'+(t.requote?'请重新报价':'推荐报价')+'</strong>'+D('syncOffer',hint+' · 含 '+N(r.rate*100)+'% 服务费','sub offerNote')+'</div>'+bill+profit+saveRow
  }
  function reset(){
    const wasOpen=browsing()
