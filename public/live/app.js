@@ -80,7 +80,8 @@ function productImage(x,kind='main'){
  if((!src || photoRefs.has(x)) && photoMarker(x))queuePhoto(x)
  if(!src){
    if(kind==='select')return `<span ${photoMarker(x)}>${I(x.c,40)}</span>`
-   return kind==='main'?'':`<span hidden ${photoMarker(x)}></span>`
+   if(kind==='trial')return `<span class="noPreview" ${photoMarker(x)}>${I(x.c,24)}暂无图</span>`
+   return ''
  }
  if(!cast && src.startsWith('https://dlcdnwebimgs.asus.com.cn/gain/'))watchVendorPhoto(x,src)
  const cls=kind==='main'&&x.img!=='858c1131'?'onwhite':''

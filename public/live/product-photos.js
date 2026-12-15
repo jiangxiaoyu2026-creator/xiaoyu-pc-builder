@@ -798,6 +798,526 @@ window.livePhotoReferences = {
     "note": "玩嘉天际 X200 系列外观参考。本单为带屏幕版，屏幕配置和颜色以实际选购版本为准。",
     "alternate": "https://img.alicdn.com/bao/uploaded/i4/2206446207729/O1CN01aCTIVhrgPCG1chua_!!2206446207729.png_500x500q90",
     "alternateNote": "玩嘉天际 X200 系列外观参考。本单为带屏幕版，屏幕配置和颜色以实际选购版本为准。"
+  },
+  "28cdc80a-c445-44f2-92d8-1526828894dc": {
+    "src": "https://www.incehesap.com/resim/urun/202405/664361364ca526.01956186_ekogfjhpnqlmi.webp",
+    "label": "同系列外观",
+    "note": "雷克沙战神铠 DDR4 系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "7a60705a-cf99-4134-8c65-34f9747d1e31": {
+    "src": "https://www.predatorstorage.com/wp-content/uploads/2024/12/Predator_Pallas-II_A3.jpg",
+    "label": "同系列外观",
+    "note": "宏碁掠夺者凌霜 系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "8c83f195-a275-47a3-87af-98a260f69c02": {
+    "src": "https://www.jinyingpc.com/up/images/20261212/4a0386b8ad50d4a1558d29a0e66e7e5d.jpg",
+    "label": "同系列外观",
+    "note": "佰维 HW100 系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "bc24cc26-c709-411e-9d1a-dc8ff82c75f2": {
+    "src": "https://r2.delbosinformatique.re/products/AR16571-2.webp",
+    "label": "同系列外观",
+    "note": "图为雷克沙 THOR 二代外观，颜色和规格以实物为准。"
+  },
+  "2c7739f3-c7ce-4540-87e9-93203507ae65": {
+    "src": "https://www.predatorstorage.com/wp-content/uploads/2024/12/Predator_Pallas-II_A3.jpg",
+    "label": "同系列外观",
+    "note": "宏碁掠夺者凌霜 系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "6d5ce554-2aec-41fa-b7e2-db3c7a82ea9a": {
+    "src": "https://www.jinyingpc.com/up/images/20261212/4a0386b8ad50d4a1558d29a0e66e7e5d.jpg",
+    "label": "同系列外观",
+    "note": "佰维 HW100 系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "dcad9de8-cfac-4300-8c0c-e48f51367f90": {
+    "src": "https://www.jib.co.th/img_master/product/original/2024032513215866377_1.jpg",
+    "label": "同系列外观",
+    "note": "图为雷克沙战神之翼 ARES RGB外观参考，具体版本、容量和条数以实物为准。"
+  },
+  "63867427-4a93-4297-8a04-fba2066dee2b": {
+    "src": "https://www.predatorstorage.com/wp-content/uploads/2024/12/Predator_Pallas-II_A3.jpg",
+    "label": "同系列外观",
+    "note": "宏碁掠夺者凌霜 系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "b9018f34-c8bd-4759-a1e9-c3c674d34435": {
+    "src": "https://www.predatorstorage.com/wp-content/uploads/2024/12/Predator_Pallas-II_A3.jpg",
+    "label": "同系列外观",
+    "note": "宏碁掠夺者凌霜 系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "6e02e3ed-43bf-4ce7-bc6e-d71e7fb2fe61": {
+    "src": "https://cn.biwintech.com/wp-content/uploads/2025/02/1-biwin-hx100-memory-1.png",
+    "label": "同系列外观",
+    "note": "佰维 HX100 无灯系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "2375d017-5e1d-46ba-b726-a6ee3fd6a97d": {
+    "src": "https://www.predatorstorage.com/wp-content/uploads/2024/12/Predator_Pallas-II_A3.jpg",
+    "label": "同系列外观",
+    "note": "宏碁掠夺者凌霜 系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "6f94897a-442d-4948-a41c-b93a71185df7": {
+    "src": "https://cn.biwintech.com/wp-content/uploads/2025/02/1-biwin-hx100-memory-1.png",
+    "label": "同系列外观",
+    "note": "佰维 HX100 无灯系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "5a31ffd5-54aa-4788-989e-6b13981494d4": {
+    "src": "https://www.jib.co.th/img_master/product/original/2024032513215866377_1.jpg",
+    "label": "同系列外观",
+    "note": "图为雷克沙战神之翼 ARES RGB外观参考，具体版本、容量和条数以实物为准。"
+  },
+  "9d509a98-d27f-4bde-96a7-d71b70d2952c": {
+    "src": "https://www.predatorstorage.com/wp-content/uploads/2024/12/Predator_Pallas-II_A3.jpg",
+    "label": "同系列外观",
+    "note": "宏碁掠夺者凌霜 系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "74ec49bc-bde7-4b38-ac4c-7f76d0b2548c": {
+    "src": "https://cn.biwintech.com/wp-content/uploads/2025/02/1-biwin-hx100-memory-1.png",
+    "label": "同系列外观",
+    "note": "佰维 HX100 无灯系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "75a7bc12-32b3-4e59-9077-6a488312f7a4": {
+    "src": "https://www.jib.co.th/img_master/product/original/2024032513215866377_1.jpg",
+    "label": "同系列外观",
+    "note": "图为雷克沙战神之翼 ARES RGB外观参考，具体版本、容量和条数以实物为准。"
+  },
+  "003319f4-ba68-48db-b9de-335070e322e9": {
+    "src": "https://cn.biwintech.com/wp-content/uploads/2025/02/1-biwin-hx100-memory-1.png",
+    "label": "同系列外观",
+    "note": "佰维 HX100 无灯系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "7c5a76bd-6f5b-455a-9585-e6ca7b89de14": {
+    "src": "https://www.predatorstorage.com/wp-content/uploads/2025/06/2-predator-oc-lab-hera-memory-kit-192gb-with-smooth-performance-for-demanding-work-1.jpg",
+    "label": "同系列外观",
+    "note": "图为影锋 OC LAB 192 GB 套装，版本与时序以配单为准。"
+  },
+  "7f0f0496-3ef1-413c-bd1a-c9b4d7f1e28d": {
+    "src": "https://cn.biwintech.com/wp-content/uploads/2025/02/1-biwin-hx100-memory-1.png",
+    "label": "同系列外观",
+    "note": "佰维 HX100 无灯系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "b78eb393-bb21-45bb-82ee-ac6d7229bc5f": {
+    "src": "https://storage-asset.msi.cn/global/picture/product/product_1767752617def79604cf3291d90a99e2e9c26795ee.png",
+    "label": "型号参考",
+    "note": "微星 MAG Z890M GAMING PLUS WIFI 外观参考。"
+  },
+  "8562d194-98ff-4d98-beac-cf006668a072": {
+    "src": "https://cn.biwintech.com/wp-content/uploads/2025/02/1-biwin-dw100-memory-black-1.webp",
+    "label": "同系列外观",
+    "note": "佰维 DW100 灯条系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "61a74b6e-4649-4596-8fdc-26b45f059caa": {
+    "src": "https://cn.biwintech.com/wp-content/uploads/2025/02/1-biwin-dw100-memory-black-1.webp",
+    "label": "同系列外观",
+    "note": "佰维 DW100 灯条系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "b39c6503-d538-4bf6-bf05-2cddf4d5be03": {
+    "src": "https://cn.biwintech.com/wp-content/uploads/2025/02/1-biwin-dw100-memory-black-1.webp",
+    "label": "同系列外观",
+    "note": "佰维 DW100 灯条系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "7d9dd6ef-0b95-4c73-af15-140af78c1fde": {
+    "src": "https://cn.biwintech.com/wp-content/uploads/2025/02/1-biwin-dw100-memory-black-1.webp",
+    "label": "同系列外观",
+    "note": "佰维 DW100 灯条系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "b9398c68-b0c5-4a9e-b767-c141e059c724": {
+    "src": "https://cn.biwintech.com/wp-content/uploads/2025/02/1-biwin-dw100-memory-black-1.webp",
+    "label": "同系列外观",
+    "note": "佰维 DW100 灯条系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "15e1b03e-d178-46fe-8063-656784b825f6": {
+    "src": "https://www.jinyingpc.com/uploads/memory/202612/20261212_b440b6b1eb3b565acec1.png",
+    "label": "同系列外观",
+    "note": "佰维 OC LAB 系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "5e31dc5d-b175-4288-8d25-cad25a9fdf17": {
+    "src": "https://a.zdmimg.com/202602/05/698467e12c59a8503.jpg_e1080.jpg",
+    "label": "同系列外观",
+    "note": "图为金百达星刃黑无光版，容量、频率和时序见配单。"
+  },
+  "ac0c5414-5dee-408b-94db-5f37c798b798": {
+    "src": "https://25244609.s21i.faiusr.com/2/ABUIABACGAAgl52TrQYoyJ-TDDDADDjADA.jpg",
+    "label": "同系列外观",
+    "note": "图为金百达黑刃 RGB 系列，容量和条数以配单为准。"
+  },
+  "be82e6dc-1826-412a-82d8-c46d894a95ce": {
+    "src": "https://a.zdmimg.com/202602/05/698467e12c59a8503.jpg_e1080.jpg",
+    "label": "同系列外观",
+    "note": "图为金百达星刃黑无光版，容量、频率和时序见配单。"
+  },
+  "b899ccc3-3152-40c2-806e-a8a4d36e9ac4": {
+    "src": "https://www.kingbank.com/uploads/20260327/d8b1a80b3f88b2ccf4f9635f41a6c9f3.jpg",
+    "label": "同系列外观",
+    "note": "图为金百达星刃黑 RGB外观参考，具体版本、容量和条数以实物为准。"
+  },
+  "20c8de6f-a953-497f-a2e7-750ac5e19dd4": {
+    "src": "https://www.ask-corp.jp/products/images/msi/mag-b850-gaming-plus-max-wifi_01.jpg",
+    "label": "同系列外观",
+    "note": "图为微星 MAG B850 GAMING PLUS MAX WIFI，具体无线模块以实物为准。"
+  },
+  "1da64bad-cecd-4e18-9e68-e8f923ed2452": {
+    "src": "https://media.ldlc.com/r1600/ld/products/00/05/98/50/LD0005985098.jpg",
+    "label": "同系列外观",
+    "note": "图为微星 B650I EDGE WIFI，TI 版配色及接口可能不同。"
+  },
+  "38e6cdbb-8030-40e1-a114-c492552c3b70": {
+    "src": "https://dlcdnwebimgs.asus.com/gain/18D61A36-0FD0-4286-BE07-2F808FC400F9/w1000/h732",
+    "label": "同系列外观",
+    "note": "图为华硕 ROG STRIX B850-A GAMING WIFI7 NEO，具体无线模块以实物为准。"
+  },
+  "69a6587b-3590-41b4-b1e6-ad88dfc772b5": {
+    "src": "https://c1.neweggimages.com/productimage/nb640/B7VES2308130QTP1S92.jpg",
+    "label": "型号参考",
+    "note": "技嘉 B760M GAMING X AX DDR5 外观参考。"
+  },
+  "3f9e17ed-1756-4a4b-bf55-aceb0f298502": {
+    "src": "https://c1.neweggimages.com/productimage/nb1280/BP4YS2503110E540N1A.jpg",
+    "label": "型号参考",
+    "note": "蓝宝石 NITRO+ B650M WIFI 外观参考。"
+  },
+  "156b6aa6-1d37-4834-89bc-91ed82fbd1fe": {
+    "src": "https://solankienterprises.com/wp-content/uploads/2025/06/Ryzen-5-3400G-copy.png",
+    "label": "型号参考",
+    "note": "AMD Ryzen 5 3400G 外观参考。包装、附件和保修以实际供货为准。"
+  },
+  "5ef974e9-4a4a-4a9b-bfbe-d913a5719fab": {
+    "src": "https://brightstarcomp.com/cdn/shop/files/BSWEB1_8161bbca-7fd5-49b0-8c57-420276854e15.jpg?v=1790925075",
+    "label": "型号参考",
+    "note": "钛钽幻世 NEOX 360 外观参考。配色以实物为准。"
+  },
+  "2cca2f9a-86a2-4425-a297-db1dbdf8ef5a": {
+    "src": "https://www.thermalright.com/wp-content/uploads/2026/08/levita-vision-360-ub-argb-black.png",
+    "label": "同系列外观",
+    "note": "图为利民悠浮视界 360 UB ARGB 黑色版，风扇版本以实物为准。"
+  },
+  "aec31056-5f14-4b97-91eb-50e988114880": {
+    "src": "https://www.thermalright.com/wp-content/uploads/2026/10/Levita-Vision-360-ARGB-WHITE-V2_1500-1500.png",
+    "label": "同系列外观",
+    "note": "图为利民悠浮视界 360 ARGB 白色 V2，风扇版本以实物为准。"
+  },
+  "1cbff0d6-37ad-4d50-9f36-c24a159a9852": {
+    "src": "https://vnstore.aoc.com/cdn/shop/files/arcane-72.jpg?v=1767557677",
+    "label": "型号参考",
+    "note": "AOC Q27G4K 外观参考。"
+  },
+  "ecc0aee5-a122-4c54-af6a-2829deac0e83": {
+    "src": "https://cdn.sanity.io/images/hf5b3axp/production/512faf5ac403214f8bd10fc752cee033b36a74d1-5280x4920.png?w=720",
+    "label": "同系列外观",
+    "note": "图为 AOC Q27G4 系列，不同地区的底座和刷新率可能有差异。"
+  },
+  "b892f274-ba17-4a9f-aa91-783229272691": {
+    "src": "https://x0.ifengimg.com/res/2026/43D317A5F97760DB31C447811AE22DB5266E8E25_size224_w1440_h1080.jpg",
+    "label": "型号参考",
+    "note": "AOC Q24G40ZE/WS 外观参考。"
+  },
+  "eb732b24-6720-4984-84f4-5b68ff1286c3": {
+    "src": "https://sota.store/image/cache/catalog/imp_3957172127/2/f5-6000j2836g32gx2-tr5s-568625-2234060-1600x1600.webp",
+    "label": "同系列外观",
+    "note": "图为芝奇皇家戟 DDR5外观参考，具体版本、容量和条数以实物为准。"
+  },
+  "ebc66bea-2a76-4715-ad29-cb19535e74d5": {
+    "src": "https://www.impacto.com.pe/storage/products/1644957985.jpg",
+    "label": "同系列外观",
+    "note": "图为英睿达 DDR4 台式机普条外观参考，具体版本、容量和条数以实物为准。"
+  },
+  "c11ede62-1565-492a-b774-bc8f349386c5": {
+    "src": "https://touch.com.ua/upload/iblock/4cb/xff27gxu7lffimbch15f8guuln1otd9h.jpg",
+    "label": "同系列外观",
+    "note": "图为英睿达 Pro OC 6400 C38 白色版，散热片颜色以实物为准。"
+  },
+  "9bf3a7e5-afc5-4fb1-a667-b000c175b620": {
+    "src": "https://media2.nbb-cdn.de/images/products/Micron-Crucial-DDR5-PRO-OC-Black-2er-Hero_d251_1.jpg",
+    "label": "同系列外观",
+    "note": "图为英睿达 Pro OC DDR5 6400 C32外观参考，具体版本、容量和条数以实物为准。"
+  },
+  "ed9faada-99ee-4824-8eac-93cfd529bca7": {
+    "src": "https://brightstarcomp.com/cdn/shop/files/BSWEB1_8161bbca-7fd5-49b0-8c57-420276854e15.jpg?v=1790925075",
+    "label": "型号参考",
+    "note": "钛钽幻世 NEOX 360 外观参考。配色以实物为准。"
+  },
+  "e6136780-d664-4283-b404-8b2b0ac91b7d": {
+    "src": "https://i.ebayimg.com/images/g/gSkAAeSwuVlozkSr/s-l400.jpg",
+    "label": "型号参考",
+    "note": "七彩虹 iGame RTX 5070 火神白 外观参考。"
+  },
+  "1f4a60c4-c0d9-4604-b4ef-c80fbd2569d5": {
+    "src": "https://img.alicdn.com/i4/1131669773/O1CN01LX0Cy82M45feLgWHa_!!1131669773.jpg",
+    "label": "型号参考",
+    "note": "HKC T3252U 外观参考。"
+  },
+  "29c50e2e-f839-4c25-9acc-36dec938733c": {
+    "src": "https://www.hkcglobal.net/upload/goods/2025-10/6902d8e771164.jpg",
+    "label": "同系列外观",
+    "note": "图为 G24H3D 同系列外观，经典版底座和接口可能不同。"
+  },
+  "ff9b759f-7774-46b9-b036-612e2bbcdc08": {
+    "src": "https://www.jieoo.cn/upload/HKCG27H2MAX.png",
+    "label": "型号参考",
+    "note": "HKC G27H2 MAX 外观参考。"
+  },
+  "96328af6-89f7-457b-a648-c5323b6d24a8": {
+    "src": "https://n.sinaimg.cn/spider20260424/640/w720h720/20260424/2444-d0d7ee7813c4cc43424f6099462adc2c.png",
+    "label": "型号参考",
+    "note": "HKC 神盾 25Q380 外观参考。"
+  },
+  "0c12d803-5713-473d-a77e-7e206245365d": {
+    "src": "https://yipingjingren.com/api/files/uploads/1780974815033-5qks4x.png",
+    "label": "型号参考",
+    "note": "HKC 领航 M8 外观参考。"
+  },
+  "0defd2b6-83ff-4be9-b53f-dc1d72fe2b11": {
+    "src": "https://aosspic10001.websiteonline.cn/pmt674bfb/image/zppv.jpg",
+    "label": "同系列外观",
+    "note": "挚科无界系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "aebe6382-2cb0-4df8-8ccd-d2da314b286d": {
+    "src": "https://aosspic10001.websiteonline.cn/pmt674bfb/image/1-M-6000-C28-2.jpg",
+    "label": "同系列外观",
+    "note": "挚科白鸽系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "0f981759-911f-480b-b423-5f934a491a12": {
+    "src": "https://aosspic10001.websiteonline.cn/pmt674bfb/image/rgsq.jpg",
+    "label": "同系列外观",
+    "note": "挚科暗影系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "3b780c6f-8ee7-4922-bcc1-4b640c9c12f6": {
+    "src": "https://aosspic10001.websiteonline.cn/pmt674bfb/image/1-M-8400-C40-2.jpg",
+    "label": "同系列外观",
+    "note": "挚科琉光系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "ef578cd6-9d3a-4b57-81c1-1f88c0e544b9": {
+    "src": "https://aosspic10001.websiteonline.cn/pmt674bfb/image/zppv.jpg",
+    "label": "同系列外观",
+    "note": "挚科无界系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "eb3ae934-e43c-4d79-b6bb-7578aa8fe8e7": {
+    "src": "https://aosspic10001.websiteonline.cn/pmt674bfb/image/zppv.jpg",
+    "label": "同系列外观",
+    "note": "挚科无界系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "580282c8-e8b0-4609-b837-c0927b6620af": {
+    "src": "https://aosspic10001.websiteonline.cn/pmt674bfb/image/rgsq.jpg",
+    "label": "同系列外观",
+    "note": "挚科暗影系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "adb6be6d-27d2-49b1-8d3e-dd7faadd6e5c": {
+    "src": "https://media2.nbb-cdn.de/images/products/Micron-Crucial-DDR5-PRO-OC-Black-2er-Hero_d251_1.jpg",
+    "label": "同系列外观",
+    "note": "图为英睿达 Pro OC DDR5 6400 C32外观参考，具体版本、容量和条数以实物为准。"
+  },
+  "17b3d69d-7266-4caf-9d88-571033da5005": {
+    "src": "https://img.terabyteshop.com.br/produto/g/memoria-ddr5-xpg-lancer-rgb-32gb-5600mhz-white-ax5u5600c3632g-clarwh_220777.jpg",
+    "label": "同系列外观",
+    "note": "图为威刚龙耀 LANCER RGB 白色外观参考，具体版本、容量和条数以实物为准。"
+  },
+  "1b896d76-d222-4177-bae5-c1f5e902f885": {
+    "src": "https://cdlw.oss-cn-hangzhou.aliyuncs.com/cdlw/1/712/20251011/c49d30fa539d49e5a956cb9858aad621.jpg",
+    "label": "型号参考",
+    "note": "HKC V2718Q 外观参考。"
+  },
+  "968f9b21-8cb2-46c4-8686-b8fa3f5e6492": {
+    "src": "https://25244609.s21i.faiusr.com/2/ABUIABACGAAgx9OfqAYo6bCPlQYwgAo41QY.jpg",
+    "label": "同系列外观",
+    "note": "图为金百达银爵 DDR4外观参考，具体版本、容量和条数以实物为准。"
+  },
+  "0d11a8c2-23c5-484f-aab5-a63179e7cbda": {
+    "src": "https://www.visaovip.com/imagem/cpu-intel/processador-intel-core-i5-14600kf-socket-lga-1700-5-3ghz-24mb/2/597742.jpg?pfdrid_c=true",
+    "label": "型号参考",
+    "note": "Intel Core i5-14600KF 外观参考。包装、附件和保修以实际供货为准。"
+  },
+  "ad78ee32-629a-49ce-9523-e1a0ca30462e": {
+    "src": "https://www.predatorstorage.com/wp-content/uploads/2024/12/predator-hera-rgb-ddr5-ram-with-a-distinctive-streamlined-x-shaped-design.jpg",
+    "label": "同系列外观",
+    "note": "宏碁掠夺者影锋 系列外观示意。颜色以实物为准，容量、频率和时序见配单。"
+  },
+  "a78f04fa-541b-40c0-9056-d484a92c0f73": {
+    "src": "https://cn.biwintech.com/wp-content/uploads/2025/02/2-biwin-dw100-memory-white.png",
+    "label": "同系列外观",
+    "note": "图为白色 DW100 灯条。套装容量、频率和时序见配单。"
+  },
+  "a88417d9-5cd1-47f7-9100-5042449dc99c": {
+    "src": "https://pegasus.hk/cdn-cgi/imagedelivery/gTpMHUmncPYPe7GoYL67Ag/bb4416cd-3afd-4954-ab5a-06f9f772b800/public",
+    "label": "型号参考",
+    "note": "宏碁冰刃 RGB 白色 32 GB DDR5 6000 C28 外观参考。"
+  },
+  "3b80424a-cb41-4e09-8e0f-150ea53b5e64": {
+    "src": "https://www.ryans.com/storage/products/main/intel-13th-gen-raptor-lake-core-i3-13100-11706611903.webp",
+    "label": "型号参考",
+    "note": "Intel Core i3-13100 外观参考。包装、附件和保修以实际供货为准。"
+  },
+  "a256cf29-a829-40cd-9c72-8b6e707604f2": {
+    "src": "https://www.ryans.com/storage/products/main/intel-13th-gen-raptor-lake-core-i5-13600kf-31712125094.webp",
+    "label": "型号参考",
+    "note": "Intel Core i5-13600KF 外观参考。包装、附件和保修以实际供货为准。"
+  },
+  "6e4e9a21-16d6-45ad-a368-1bb4bd2987fa": {
+    "src": "https://cdn.ibertronica.es/product/MIBX8071514100F_00001.jpeg",
+    "label": "型号参考",
+    "note": "Intel Core i3-14100F 外观参考。包装、附件和保修以实际供货为准。"
+  },
+  "32676da5-b515-45aa-a98a-c546bcbe986a": {
+    "src": "https://www.itcn.cc/d/file/2026/01/13/718a9f7a818a0aab8765469c93d5de67.jpg",
+    "label": "型号参考",
+    "note": "HKC 银河 V7 外观参考。"
+  },
+  "c818e1c0-c2cc-442d-a1e3-72b52c524891": {
+    "src": "https://img14.360buyimg.com/pop/jfs/t1/379554/28/12906/35920/694a3908Ffd959319/650f0959f9600256.jpg",
+    "label": "型号参考",
+    "note": "HKC 星际 G7 外观参考。"
+  },
+  "5f9339a5-4fae-4fd9-90af-98969a2b8891": {
+    "src": "https://dlcdnwebimgs.asus.com/gain/50E51B47-EC01-433C-9D79-C5895A6EB73D/w800",
+    "label": "型号参考",
+    "note": "华硕雷神三代 1200P3 黑色 外观参考。线材以实物为准。"
+  },
+  "ad42dead-75a9-49da-b2ca-de20280ff33b": {
+    "src": "https://dlcdnwebimgs.asus.com/gain/4FDB3C0B-9E37-486B-9BD4-E7DF6CB3373D/w800",
+    "label": "型号参考",
+    "note": "华硕雷神三代 1200P3 白色 外观参考。线材以实物为准。"
+  },
+  "5150b772-d8e4-4078-a4f8-a224bcbb7299": {
+    "src": "https://www.alternate.de/p/600x600/0/5/ASUS_ROG_STRIX_1200P_GAMING__PC_Netzteil%40%40100118950_1.jpg",
+    "label": "型号参考",
+    "note": "华硕 ROG-STRIX-1200P-GAMING 外观参考。"
+  },
+  "2748eead-5285-4347-8259-7cef858e3118": {
+    "src": "https://dlcdnwebimgs.asus.com/gain/CDD02E08-A125-44D4-88CD-9A1E8E2D8EB9/w1000/h732",
+    "label": "型号参考",
+    "note": "华硕 ROG-LOKI-1200P-SFX-L-GAMING 外观参考。"
+  },
+  "58f07617-ed49-47c9-8fd3-0ceadfa865eb": {
+    "src": "https://img.advice.co.th/cdn-cgi/image/format%3Dauto%2Cwidth%3D700%2Cquality%3D82%2Cfit%3Dcontain/images_nas/pic_product4/A0183288/A0183288OK_BIG_1.jpg",
+    "label": "同系列外观",
+    "note": "图为 VG27AQ5F 系列，L 版底座和接口可能不同。"
+  },
+  "6b1fca92-d77d-4188-8792-ce9fd2e67830": {
+    "src": "https://static.gigabyte.com/StaticFile/Image/Global/c785a4898b7830e28fd63dec0622c742/ProductRemoveBg/40849",
+    "label": "型号参考",
+    "note": "技嘉 TRX50 AI TOP 外观参考。"
+  },
+  "1281e296-2978-4bee-848c-6f64f8264312": {
+    "src": "https://static.gigabyte.com/StaticFile/Image/Global/9a8fd2d7f753cfc454562aa24a2ef01f/ProductRemoveBg/38143",
+    "label": "型号参考",
+    "note": "技嘉 TRX50 AERO D 外观参考。"
+  },
+  "79a47558-936f-45ae-a5c8-1eec04050616": {
+    "src": "https://img.terabyteshop.com.br/produto/g/placa-mae-gigabyte-x870e-aero-x3d-dark-wood-chipset-x870e-amd-am5-atx-wifi-7-ddr5_278587.jpg",
+    "label": "型号参考",
+    "note": "技嘉 X870E AERO X3D DARK WOOD 外观参考。"
+  },
+  "eaaa3bea-a115-43d9-903a-219c7a747807": {
+    "src": "https://www.gigabyte.com/FileUpload/Global/KeyFeature/4155/innergigabyte/images/product/hero.png",
+    "label": "型号参考",
+    "note": "技嘉 X870E AORUS ELITE X3D ICE 外观参考。"
+  },
+  "6fefc072-d199-4dc3-b681-bdce68f6254a": {
+    "src": "https://www.gigabyte.com/FileUpload/Global/KeyFeature/4150/innergigabyte/images/product/hero.png",
+    "label": "型号参考",
+    "note": "技嘉 X870E AORUS ELITE X3D 外观参考。"
+  },
+  "4327602b-17b8-4883-8a9f-13d8cdabe8dc": {
+    "src": "https://www.gigabyte.com/FileUpload/Global/KeyFeature/4346/innergigabyte/images/product/hero.png",
+    "label": "型号参考",
+    "note": "技嘉 B840M FORCE WIFI6E 外观参考。"
+  },
+  "f90dcda2-a525-4c7e-9d0e-b789122c11ee": {
+    "src": "https://www.gigabyte.com/FileUpload/Global/KeyFeature/3563/innergigabyteimages/kf-img.png",
+    "label": "型号参考",
+    "note": "技嘉 B650 EAGLE AX 外观参考。"
+  },
+  "4d8d052b-0ad3-4767-a0cd-5aa4eb653714": {
+    "src": "https://www.gigabyte.com/FileUpload/Global/KeyFeature/2197/innergigabyteimages/box.png",
+    "label": "型号参考",
+    "note": "技嘉 B650M AORUS PRO AX 外观参考。"
+  },
+  "b1d238d9-6458-408a-98b5-5004e5539bae": {
+    "src": "https://www.gigabyte.com/FileUpload/Global/KeyFeature/3796/innergigabyte/images/kf-img.png",
+    "label": "型号参考",
+    "note": "技嘉 P750BS 外观参考。工包所含配件以实物为准。"
+  },
+  "204fd270-8fb3-4aef-968e-a7a74949cfa8": {
+    "src": "https://www.maxsun.com.cn/uploadfile/2025/0117/20250117103736409.jpg",
+    "label": "同系列外观",
+    "note": "图为青岚 X8 系列。商品名未注明接口，请核对实物。"
+  },
+  "8b141c0a-529c-4d0c-92cd-5c0e63df862e": {
+    "src": "https://www.maxsun.com.cn/uploadfile/2025/0117/20250117103736409.jpg",
+    "label": "同系列外观",
+    "note": "图为青岚 X8 系列。商品名未注明接口，请核对实物。"
+  },
+  "c12dc7be-47ae-4d51-8f32-e163f5d4688f": {
+    "src": "https://www.maxsun.com.cn/uploadfile/2025/0117/20250117103736409.jpg",
+    "label": "同系列外观",
+    "note": "图为青岚 X8 系列。商品名未注明接口，请核对实物。"
+  },
+  "dbe2778b-a1ec-4757-9db1-5d24fadae7e1": {
+    "src": "https://www.maxsun.com.cn/uploadfile/2025/0117/20250117103736409.jpg",
+    "label": "同系列外观",
+    "note": "图为青岚 X8 系列。商品名未注明接口，请核对实物。"
+  },
+  "5d8d9636-7ca9-4cf4-923f-d47e989d2cac": {
+    "src": "https://www.maxsun.com.cn/uploadfile/2024/1111/20241111020150794.jpg",
+    "label": "同系列外观",
+    "note": "图为铭瑄青岚 NM6 NVMe 系列，具体容量以配单为准。"
+  },
+  "8b879bc9-0753-43d8-9bb6-7769e7db706a": {
+    "src": "https://www.maxsun.com.cn/uploadfile/2024/1111/20241111020150794.jpg",
+    "label": "同系列外观",
+    "note": "图为铭瑄青岚 NM6 NVMe 系列，具体容量以配单为准。"
+  },
+  "d09d1bc2-ad81-4492-8eed-49a55148b0e0": {
+    "src": "https://www.maxsun.com.cn/uploadfile/2024/1111/20241111020150794.jpg",
+    "label": "同系列外观",
+    "note": "图为铭瑄青岚 NM6 NVMe 系列，具体容量以配单为准。"
+  },
+  "1ccaaa42-fbd1-441f-a529-a6a93c557954": {
+    "src": "https://www.maxsun.com.cn/uploadfile/2022/1104/20221104022041759.jpg",
+    "label": "同系列外观",
+    "note": "图为铭瑄 R5 220 重锤 2G，不同批次的散热器和接口可能有差异。"
+  },
+  "6d33d86b-6654-44ab-a41b-181e75132095": {
+    "src": "https://www.maxsun.com.cn/uploadfile/2018/0904/20180904095706949.jpg",
+    "label": "同系列外观",
+    "note": "图为铭瑄 R5 230 重锤 II 2G，不同批次的散热器和接口可能有差异。"
+  },
+  "84cb9f02-6c52-4f52-988d-8c0ebbe0ce23": {
+    "src": "https://www.maxsun.com.cn/uploadfile/2025/0412/20250412032434722.jpg",
+    "label": "同系列外观",
+    "note": "图为铭瑄 GT710 重锤 II 2G，不同批次的散热器和接口可能有差异。"
+  },
+  "f62dfdc3-e6f6-4e65-a4b0-8308797b7eb8": {
+    "src": "https://www.maxsun.com.cn/uploadfile/2025/0412/20250412032339590.jpg",
+    "label": "同系列外观",
+    "note": "图为铭瑄 GT710 重锤 II 1G，不同批次的散热器和接口可能有差异。"
+  },
+  "3f09bf83-0fa3-4456-a004-3fb0f0a9109b": {
+    "src": "https://www.maxsun.com.cn/uploadfile/2024/0618/20240618033930475.jpg",
+    "label": "同系列外观",
+    "note": "图为铭瑄 GT730 重锤 4G V1，不同批次的散热器和接口可能有差异。"
+  },
+  "19516308-a0d6-41b4-81f8-60de5d54dc00": {
+    "src": "https://www.maxsun.com.cn/uploadfile/2025/0412/20250412032434722.jpg",
+    "label": "同系列外观",
+    "note": "图为铭瑄 GT710 重锤 II 2G，不同批次的散热器和接口可能有差异。"
+  },
+  "5cd8d67d-c69e-461c-9db0-c53bc7abb12a": {
+    "src": "https://www.maxsun.com.cn/uploadfile/2018/0804/20180804111622387.jpg",
+    "label": "同系列外观",
+    "note": "图为铭瑄 GTX 1050 Ti 变形金刚 4G M.4，不同批次的散热器和接口可能有差异。"
+  },
+  "4de76ce7-7cd4-4b28-a8e5-ba98011ebd98": {
+    "src": "https://www.maxsun.com.cn/uploadfile/2025/0327/20250327045259556.jpg",
+    "label": "同系列外观",
+    "note": "图为铭瑄 RTX 3050 TF 6G S2，不同批次的散热器和接口可能有差异。"
+  },
+  "19f3d90a-5b2f-413a-bac8-020d2c344206": {
+    "src": "https://www.maxsun.com.cn/uploadfile/2026/0820/20260820031038809.png",
+    "label": "同系列外观",
+    "note": "图为铭瑄 RTX 3050 BMB 6G L0，不同批次的散热器和接口可能有差异。"
+  },
+  "09ecb38b-7da4-4e36-81c9-312c94b1560c": {
+    "src": "https://dlcdnwebimgs.asus.com/gain/7c8816e7-7e38-45b8-aafa-9ca8c1269df1/w800",
+    "label": "型号参考",
+    "note": "华硕 TUF GAMING B650EM-PLUS WIFI 外观参考。"
   }
 };
 
