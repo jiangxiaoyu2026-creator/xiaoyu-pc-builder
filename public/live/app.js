@@ -367,7 +367,54 @@ function publicBoard(){
 function broadcastView(){if(cast)return;let msg={s:frozen||publicBoard(),margin};try{bc?.postMessage(msg);localStorage.setItem(broadcast,JSON.stringify(msg))}catch{}}
 function received(v){if(!v?.s)return;margin=v.margin||0;board.innerHTML=v.s;board.querySelectorAll('.liveInvite,.th .loadHere').forEach(el=>el.remove());scaled();fitText();Talk.fitModels()}
 function refreshBoard(){if(Desk.browsing())return;board.innerHTML=mode==='talk'?Talk.screen():mode==="compare"&&state.orders[compare]?compared():stage();fitText();if(mode==='talk')Talk.fitModels();broadcastView()}
-function headUI(){$('#top').innerHTML=`<div class="wordmark"><img class="logo" src="logo.svg" alt="DIYXX"><i></i><span class="name">直播配单台</span>${B('help','商品快照 · 12/14','','tagtime','数据与快捷键')}</div><div class="cluster">${B('undo','','undo','round','撤销上一步')+B('help','','help','round discreet','使用说明') }<span class="sep"></span>${B('hold',frozen?'恢复同步':'画面定格',frozen?'air':'camera','btn hold '+(frozen?'primary':'') )+B('phone','手机预览','phone','btn')+B('cast','直播窗口','split','btn ink')}</div>`}
+// Keep the host's call clock independent of order history, redraws and the audience feed.
+let callTimer
+function createCallTimer(){
+ const key='diyxx-live-call-timer'
+ const button=document.createElement('button')
+ button.type='button'
+ button.className='callTimer'
+ button.innerHTML='<b role="timer" aria-label="连麦时长"></b><span></span>'
+ const digits=button.firstElementChild, action=button.lastElementChild
+ let start=0, elapsed=0, tick
+ try{
+   const saved=JSON.parse(sessionStorage.getItem(key))
+   const now=Date.now()
+   if(saved?.start>0&&Number.isFinite(saved.start)&&saved.start<=now&&now-saved.start<12*3600000)start=saved.start
+   if(saved?.elapsed>=0&&Number.isFinite(saved.elapsed))elapsed=saved.elapsed
+ }catch{}
+ function update(){
+   clearTimeout(tick)
+   const ms=start?Math.max(0,Date.now()-start):elapsed
+   const seconds=Math.floor(ms/1000)
+   const pad=n=>String(n).padStart(2,'0')
+   digits.textContent=pad(Math.floor(seconds/60))+':'+pad(seconds%60)
+   if(start)tick=setTimeout(update,1000-ms%1000)
+ }
+ function render(){
+   button.classList.toggle('running',!!start)
+   action.textContent=start?'结束计时':'开始计时'
+   button.title=start?'结束本次连麦计时':'从零开始连麦计时'
+   button.setAttribute('aria-label',action.textContent)
+   update()
+ }
+ button.addEventListener('mousedown',e=>e.preventDefault())
+ button.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')e.stopPropagation()})
+ button.addEventListener('click',()=>{
+   const now=Date.now()
+   elapsed=start?Math.max(0,now-start):0
+   start=start?0:now
+   try{sessionStorage.setItem(key,JSON.stringify({start,elapsed}))}catch{}
+   render()
+ })
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&start)update()})
+ render()
+ return button
+}
+function headUI(){
+ $('#top').innerHTML=`<div class="wordmark"><img class="logo" src="logo.svg" alt="DIYXX"><i></i><span class="name">直播配单台</span>${B('help','商品快照 · 12/14','','tagtime','数据与快捷键')}</div><div class="cluster">${B('undo','','undo','round','撤销上一步')+B('help','','help','round discreet','使用说明') }<span class="sep"></span>${B('hold',frozen?'恢复同步':'画面定格',frozen?'air':'camera','btn hold '+(frozen?'primary':'') )+B('phone','手机预览','phone','btn')+B('cast','直播窗口','split','btn ink')}</div>`
+ $('#top .wordmark').after(callTimer)
+}
 function planUI(){
  const i=state.lastIdx!==state.idx&&state.orders[state.lastIdx]?state.lastIdx:state.orders.findLastIndex((a,n)=>n!==state.idx)
  const prev=state.orders[i]
@@ -500,7 +547,7 @@ function phone(){dialog(frozen?'观众视角 · 已定格':'观众视角',`<div 
 function setPhone(k){let el=$('#phonebox');if(!el)return;el.dataset.shift=k;let w=el.clientWidth,scale=w/1040*(1-margin/100);el.style.height=w*896/1040+'px';let mb=el.firstElementChild;mb.style.width=w+'px';mb.style.height=el.clientHeight+'px';mb.firstElementChild.style.transform=`translate(${w*margin/200+k*w*.05}px,${w*margin/200*896/1040}px) scale(${scale})`;for(let b of $$('#cropOpts button'))b.classList.toggle('on',+b.dataset.act.slice(5)===k)}
 function imageChoices(){dialog('切换展示图片',`<p class="note">选择要放大的配件。点“固定为首图”后，结束讲解会恢复这张图。</p><div class="photoSelect">${keys.filter(k=>item(k)).map(k=>B('see:'+k,productImage(item(k),"select")+cats[k]+(photoRefs.has(item(k))&&item(k).img?' · '+photoLabel(item(k)):''),'',k===t.pic?'on':'')).join('')||'配单后可选图'}</div>`,B('close','完成'))}
 function archive(){dialog('配单历史',`<p class="note">保存在当前浏览器。切回上一位时，正在写的配单也会保留。</p>${state.orders.map((a,i)=>`<button class="lineItem" data-act="plan:${i}"><span><b>${i===state.idx?'当前 · ':''}${esc((a.nickname?a.nickname+' · ':'')+a.title)}</b><small>${a.final?'已确认 '+esc(a.doneAt):'草稿'} · ${db.games[a.game]}${a.plazaSerial?' · '+esc(a.plazaSerial.slice(-8)):''}</small></span>${money(pay(a))}${I('next',16)}</button>`).reverse().join('')}`,B('seed','载入示例','','btn')+B('reuse','沿用当前配件','','btn')+B('new','新建配单','new','btn primary'))}
-function showHelp(){dialog('直播台怎么用',`<div class="help"><b>连麦与报价</b><p>点「新建」直接开空白单。「上一单」可切回刚才的配单，「历史」可找回之前的草稿和已确认配单。填上屏昵称后回车填预算，再回车选 CPU。点昵称、预算原位改。点「选需求」或已选用途，可多选并修改标题，点「完成」或空白处收起。昵称会出现在直播和截图中，保存到广场时不会带入。预算可填 8000、8k 或 1.2万。</p><p>右下角预估利润为手填报价减去已计价配件，百分比按报价计算。主板等未选项、待核价件和自带件不计。点「填成本」录入实际总成本可重算毛利，清空恢复原估算。修改配件会清除旧报价和手填成本。</p><br><b>随时回到配单</b><p>点搜索框上方的“返回配单”或按 Esc。弹窗中的 Esc 先返回上一步。候选占用原来的帧率栏，左边保留原单，确认后才改价。风扇与显示器可跳过。</p><br><b>直播讲解</b><p>点配单上的参考帧率看本单表现，点「钱花在哪」看预算分布。点类别看产品图，点型号换件，点单价设置数量和自带。鼠标移到配件行，点价格右侧的叉号删除。触屏点型号后可见叉号，也可点价格后选「移除」。误删可撤销。显卡和 CPU 性能对比、游戏表现、硬件行情可在右侧直接点选。点直播画面里的型号，输入关键词，用上下键和回车选款。点游戏名、分辨率或行情分类直接切换，观众能同步看到筛选。讲解时保留客户原单。按 Esc 或点「返回配单」继续。</p><br><b>配置广场与手填价</b><p>点右侧上方的「载入配置」，输入单号、标题或型号。上下键选择，回车看明细，再回车载入新单。搜索和明细会显示在观众画面。原广场价格仅供参考。左下的已选小计和合计均为标准售价。配件金额加服务费后整单向下取整，自带件不计入。右下按后台方案推荐优惠价。手填报价已含所有费用，不会重复加收。点击画面底部中间填写最终总价，回车确认，清空回车可撤掉。改配件后请重新报价。点「保存到广场」核对公开内容并登录 DIYXX，再确认发布。</p><br><b>键盘配单</b><p>点任意一行，或直接输入型号。上下键选候选，回车确认并跳到下一项，空输入回车跳过。换掉自带配件时默认按新购买计价，Shift + 回车可直接选为自带。Esc 收起，/ 搜全库，Ctrl 或 ⌘ + Z 撤销。</p><br><b>抖音直播伴侣</b><p>用浏览器打开“直播窗口”，在直播伴侣中采集该窗口的网页内容。候选、预估差价和讲解画面会同步，广场搜索和明细同步展示。推荐价、利润、登录表单和未确认的手填报价仅在主播侧显示。可用“手机预览”调留白。点“画面定格”，上一位还在截图时你就能写下一位，点“恢复同步”后再切给观众。</p><br><b>商品与估算</b><p>本版使用 DIYXX 2026-12-14 商品快照，10 类共 ${db.list.length} 款。图片是商品参考图。无图时可换首图。兼容初筛依赖已有规格，未核 BIOS、线材和实际装机干涉。</p><p>帧率优先使用同配置参考值，按组件估算时取同游戏、同分辨率下 CPU 和显卡两者的较小值。1K 为 1080p，2K 为 1440p。跑分仅加总 CPU 和显卡已录分值。功耗相加已知配件记录，未含缺失值。</p><p>讲解和配单共用 DIYXX 游戏参考库（HowManyFPS）。缺少数据或读数存疑时显示「—」。平均帧、1% 低帧分别按对应指标估算，具体画质与驱动会影响结果。内存、显卡、CPU、硬盘单品走势按站内调价记录还原，品类均价受在售型号变化影响。</p></div>`,B('close','明白了','','btn primary'))}
+function showHelp(){dialog('直播台怎么用',`<div class="help"><b>连麦与报价</b><p>上麦时点顶部「开始计时」，切换配单会继续计时。点「结束计时」保留本次时长，下次从零开始。计时仅在配单台显示。</p><p>点「新建」直接开空白单。「上一单」可切回刚才的配单，「历史」可找回之前的草稿和已确认配单。填上屏昵称后回车填预算，再回车选 CPU。点昵称、预算原位改。点「选需求」或已选用途，可多选并修改标题，点「完成」或空白处收起。昵称会出现在直播和截图中，保存到广场时不会带入。预算可填 8000、8k 或 1.2万。</p><p>右下角预估利润为手填报价减去已计价配件，百分比按报价计算。主板等未选项、待核价件和自带件不计。点「填成本」录入实际总成本可重算毛利，清空恢复原估算。修改配件会清除旧报价和手填成本。</p><br><b>随时回到配单</b><p>点搜索框上方的“返回配单”或按 Esc。弹窗中的 Esc 先返回上一步。候选占用原来的帧率栏，左边保留原单，确认后才改价。风扇与显示器可跳过。</p><br><b>直播讲解</b><p>点配单上的参考帧率看本单表现，点「钱花在哪」看预算分布。点类别看产品图，点型号换件，点单价设置数量和自带。鼠标移到配件行，点价格右侧的叉号删除。触屏点型号后可见叉号，也可点价格后选「移除」。误删可撤销。显卡和 CPU 性能对比、游戏表现、硬件行情可在右侧直接点选。点直播画面里的型号，输入关键词，用上下键和回车选款。点游戏名、分辨率或行情分类直接切换，观众能同步看到筛选。讲解时保留客户原单。按 Esc 或点「返回配单」继续。</p><br><b>配置广场与手填价</b><p>点右侧上方的「载入配置」，输入单号、标题或型号。上下键选择，回车看明细，再回车载入新单。搜索和明细会显示在观众画面。原广场价格仅供参考。左下的已选小计和合计均为标准售价。配件金额加服务费后整单向下取整，自带件不计入。右下按后台方案推荐优惠价。手填报价已含所有费用，不会重复加收。点击画面底部中间填写最终总价，回车确认，清空回车可撤掉。改配件后请重新报价。点「保存到广场」核对公开内容并登录 DIYXX，再确认发布。</p><br><b>键盘配单</b><p>点任意一行，或直接输入型号。上下键选候选，回车确认并跳到下一项，空输入回车跳过。换掉自带配件时默认按新购买计价，Shift + 回车可直接选为自带。Esc 收起，/ 搜全库，Ctrl 或 ⌘ + Z 撤销。</p><br><b>抖音直播伴侣</b><p>用浏览器打开“直播窗口”，在直播伴侣中采集该窗口的网页内容。候选、预估差价和讲解画面会同步，广场搜索和明细同步展示。推荐价、利润、登录表单和未确认的手填报价仅在主播侧显示。可用“手机预览”调留白。点“画面定格”，上一位还在截图时你就能写下一位，点“恢复同步”后再切给观众。</p><br><b>商品与估算</b><p>本版使用 DIYXX 2026-12-14 商品快照，10 类共 ${db.list.length} 款。图片是商品参考图。无图时可换首图。兼容初筛依赖已有规格，未核 BIOS、线材和实际装机干涉。</p><p>帧率优先使用同配置参考值，按组件估算时取同游戏、同分辨率下 CPU 和显卡两者的较小值。1K 为 1080p，2K 为 1440p。跑分仅加总 CPU 和显卡已录分值。功耗相加已知配件记录，未含缺失值。</p><p>讲解和配单共用 DIYXX 游戏参考库（HowManyFPS）。缺少数据或读数存疑时显示「—」。平均帧、1% 低帧分别按对应指标估算，具体画质与驱动会影响结果。内存、显卡、CPU、硬盘单品走势按站内调价记录还原，品类均价受在售型号变化影响。</p></div>`,B('close','明白了','','btn primary'))}
 function bulk(){dialog('按客户的顺序写单',`<label class="field"><span>每行一件，空格分开品牌和型号</span><textarea id="bulk" rows="6" placeholder="CPU 9800X3D 盒&#10;微星 B850 GAMING PLUS WIFI6E&#10;自带 显卡 5060"></textarea></label><p class="note">可以跳着写。加“自带”不计价，有多款匹配时由你选择。分类明确、未找到同款的可保留原话。</p><div id="matches"></div>`,B('fillExample','填入示例')+B('match','核对候选','q','btn primary'),'wide');$('#bulk').focus({preventScroll:true})}
 function match(){let ls=$('#bulk').value.split(/\n|；|;/).map(x=>x.trim()).filter(Boolean);if(ls.length<1||ls.length>10)return toast('请填入 1 到 10 行型号');proposal=ls.map(l=>{let own=l.includes('自带'),key=l.replace(/客户自带|自带/g,'').trim(),k=keys.find(k=>key.toLowerCase().startsWith(cats[k].toLowerCase()));if(k)key=key.slice(cats[k].length).replace(/^[\s:：]+/,'');let rr=find(key,k);return {own,k:k||rr[0]?.c,raw:key,l,rr:rr.slice(0,60)}});$('#matches').innerHTML=proposal.map((p,i)=>`<div class="twoCol">${opt('mv'+i,esc(p.l),[...p.rr.map(x=>[x.id,full(x)+' '+money(x.p)]),['raw','保留原话 · 待核对'],['skip','跳过']],p.rr.length===1?p.rr[0].id:p.rr.length?'wait':'raw').replace('<select ', '<select ').replace(/(<select[^>]*>)/,p.rr.length>1?'$1<option selected value="wait">请选择 · '+p.rr.length+' 款候选</option>':'$1')}${opt('mc'+i,'手填所属分类',[['','请选择'],...Object.entries(cats)],p.k||'')}</div>`).join('');$('#sheet .footerBtns').innerHTML=B('match','重新匹配')+B('applyList','写入配单','ok','btn primary');$('#bulk').oninput=()=>{proposal=null;$('#matches').innerHTML='';$('#sheet .footerBtns').innerHTML=B('match','重新匹配')}}
 function applyList(){let batch=[],catsUsed=new Set();for(let [i,o] of proposal.entries()){let id=$('#mv'+i).value,k=$('#mc'+i).value;if(id==='skip')continue;if(id==='wait')return toast('请确认每一行的具体款式');let p=byID[id]||temp(k,o.raw);if(!p.c||!p.n)return toast('手填项需选择分类、填写型号');if(catsUsed.has(p.c))return toast(cats[p.c]+'重复，请选其中一项');catsUsed.add(p.c);batch.push([p,o.own])}if(!batch.length)return toast('请选择要写入的商品');change(()=>batch.forEach(([p,own])=>{put(t,p);if(t.own.includes(p.c)!==own)toggleOwn(p.c)}));dismiss();toast('已写入 '+batch.length+' 项')}
@@ -625,6 +672,7 @@ if(bc){bc.onmessage=e=>received(e.data);bc.postMessage('hello')}window.addEventL
 }else{
 if(bc)bc.onmessage=e=>{if(e.data==='hello')broadcastView()};
 Talk.init();Desk.init();Quote.init();
+callTimer=createCallTimer()
 $('#iconQ').innerHTML=I('q');draw();
 document.addEventListener('click',e=>{if(e.target.id==='curtain')return backDialog();let b=e.target.closest('[data-act]');if(!b||b.disabled)return;let a=b.dataset.act;lastEdit='';if(t.final&&/^(row:|item:|price$|shipping$|paste$|try:|manual|goOwn|choose:|go$|own:)/.test(a)){let key=a.split(':')[1];unlockReady();if(a.startsWith('row:'))return openSearch(key)}act(a)});
 document.addEventListener('change',e=>{if(e.target.id==='manCat')$('#iq').disabled=!['ram','fan'].includes(e.target.value)});document.addEventListener('input',e=>{if(e.target.id==='safe'){margin=+e.target.value;$('#padLabel').textContent=margin+'%';setPhone(+$('#phonebox').dataset.shift);broadcastView();return}});

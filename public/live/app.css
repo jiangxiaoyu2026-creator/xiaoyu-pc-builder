@@ -261,3 +261,33 @@ body:not(.cast) #board .part:before{right:0}
 /* Show one complete panel of these tall product galleries in the small search tile. */
 .tryPart img[src$="67a34985-a305-42e7-b7d4-6cdb37885497-b6ecbd9bae3542ed.webp"]{object-fit:cover;object-position:center top}
 .tryPart img[src$="1b896d76-d222-4177-bae5-c1f5e902f885-e3eb08b0028bc628.webp"]{object-fit:cover;object-position:center 55%}
+
+/* Host-only call timer. Keep the toolbar height and the capture area unchanged. */
+.callTimer{height:38px;flex:none;gap:12px;padding:0 13px;border:1px solid #ddd9ff;border-radius:9px;background:var(--lav);color:var(--vio);white-space:nowrap}
+.callTimer b{font:650 19px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.callTimer span{display:flex;align-items:center;gap:7px;padding-left:12px;border-left:1px solid #cac5f9;font-size:14px;font-weight:600}
+.callTimer span::before{content:"";border:5px solid transparent;border-left:8px solid currentColor;border-right:0}
+.callTimer:hover{border-color:currentColor}
+.callTimer.running,.callTimer.running:hover{background:#ecfaf4;border-color:#bce8d8;color:var(--green)}
+.callTimer.running span{border-color:#bce8d8}
+.callTimer.running span::before{border:0;background:currentColor;width:9px;height:9px;border-radius:2px}
+@media(max-width:900px){#top .wordmark :is(.name,i){display:none}}
+@media(max-width:740px){
+ #top .btn svg{display:none}
+ #top .btn{padding:0 6px;font-size:13px}
+ .callTimer{height:34px;gap:7px;padding:0 8px}
+ .callTimer b{font-size:16px}
+ .callTimer span{padding-left:7px;font-size:13px}
+}
+@media(max-width:540px){
+ #top .wordmark{display:none}
+ #top{gap:6px}
+ #top .cluster{width:auto}
+}
+@media(max-width:425px){.callTimer span{font-size:0;gap:0;border:0;padding:0}}
+@media(max-width:370px){
+ #top{padding:0 5px;gap:3px}
+ #top .btn{padding:0 3px;font-size:12px}
+ #top .cluster{gap:2px}
+ .callTimer{padding:0 5px;gap:4px}
+}
