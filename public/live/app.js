@@ -82,6 +82,7 @@ function productImage(x,kind='main'){
    if(kind==='select')return `<span ${photoMarker(x)}>${I(x.c,40)}</span>`
    return kind==='main'?'':`<span hidden ${photoMarker(x)}></span>`
  }
+ if(!cast && src.startsWith('https://dlcdnwebimgs.asus.com.cn/gain/'))watchVendorPhoto(x,src)
  const cls=kind==='main'&&x.img!=='858c1131'?'onwhite':''
  return `<img ${photoMarker(x)} class="${cls}" referrerpolicy="no-referrer" src="${esc(src)}" alt="${esc(full(x))}">`
 }
@@ -90,6 +91,27 @@ function productImage(x,kind='main'){
 // must never replace another model, change the quote, or reset a search field.
 const photoQueue=new Set(), nextLookup=new Map(), failedSource=new Map()
 let photoTimer
+// Some regional CDN requests stall without firing an error. Race an identical
+// asset only while the current product is still visible and waiting.
+const watchedPhotos=new Set()
+function watchVendorPhoto(x,src){
+ if(watchedPhotos.has(x))return
+ watchedPhotos.add(x)
+ const waiting=()=>photoURL(x)===src && $$('img[data-product-photo="'+x.id+'"]').some(el=>
+   el.getAttribute('src')===src && !el.naturalWidth && el.getClientRects().length && !el.closest('[data-quote-copy]'))
+ setTimeout(()=>{
+   watchedPhotos.delete(x)
+   if(!waiting())return
+   const backup=new Image()
+   backup.referrerPolicy='no-referrer'
+   backup.onload=()=>{
+     if(!waiting())return
+     x.img=backup.src
+     repaintPhoto(x)
+   }
+   backup.src=src.replace('dlcdnwebimgs.asus.com.cn/','dlcdnwebimgs.asus.com/')
+ },1200)
+}
 function queuePhoto(x){
  if(cast || !Plaza6.uuid(x.id) || Date.now()<(nextLookup.get(x.id)||0))return
  photoQueue.add(x)
@@ -122,7 +144,7 @@ function handlePhotoError(event){
  }
  // The vendor specification page uses a smaller WebP of this exact variant.
  if(/^https:\/\/dlcdnwebimgs\.asus\.com(?:\.cn)?\/gain\/[a-f0-9-]+\/w800$/i.test(src)){
-   const small=src.replace(/w800$/,'w250/fwebp')
+   const small=src.replace('dlcdnwebimgs.asus.com.cn/','dlcdnwebimgs.asus.com/').replace(/w800$/,'w250/fwebp')
    if(!cast && src===photoURL(x))x.img=small
    el.src=small
    return
