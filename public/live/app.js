@@ -73,7 +73,12 @@ function photoMarker(x){
 function productImage(x,kind='main'){
  const failure=failedSource.get(x)
  if(failure && Date.now()>=failure.retryAt){
-   if(!x.img)x.img=failure.img
+   if(!x.img){
+     // Start a new attempt at the primary image, even if the backup failed last.
+     const ref=photoRefs.has(x) && window.livePhotoReferences?.[Plaza6.uuid(x.id)]
+     if(ref)photoRefs.set(x,ref)
+     x.img=ref?ref.src:failure.img
+   }
    failedSource.delete(x)
  }
  const src=photoURL(x)
