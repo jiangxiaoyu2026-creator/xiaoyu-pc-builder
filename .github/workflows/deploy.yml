@@ -28,18 +28,6 @@ jobs:
           npm install
           npm run build
 
-      - name: Stage verified catalog photos for this import
-        if: contains(github.event.head_commit.message, '[photo-import]')
-        run: |
-          if [ -z "$(fc-list :lang=zh)" ]; then
-            sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends fonts-wqy-zenhei
-          fi
-          test -n "$(fc-list :lang=zh)"
-          npm install --no-save --ignore-scripts --prefix "$RUNNER_TEMP/phototools" sharp@0.34.5
-          node -e "const file='./server_py/scripts/photos/catalog-images.json'; const ids='1da64bad 392375fa a76ba221 ebff7a6f aebe6382 0f981759 580282c8 a88417d9 32676da5 098bd2c1 03de14f8 58f07617 09a96381 33a07b8b 632b0486 e5bbd126 eaaa3bea 6fefc072 ff1af483 4c4c6885 b9cc0181 4327602b f90dcda2 4d8d052b b1d238d9 3da52f32 5519c6bc 5d8d9636 8b879bc9 d09d1bc2 f62dfdc3'.split(' '); require('fs').writeFileSync(file, JSON.stringify(require(file).filter(r => ids.includes(r.id.slice(0,8)))))"
-          NODE_PATH="$RUNNER_TEMP/phototools/node_modules" node server_py/scripts/photos/stage.cjs
-
       # 只上传运行所需文件，避免把 node_modules 等构建缓存传到服务器
       - name: Copy files via SSH
         uses: appleboy/scp-action@v0.1.7
@@ -149,8 +137,8 @@ jobs:
               fallback_deploy
             fi
 
-            if [ -d "$SERVER_SRC/scripts/photos/staged" ]; then
-              docker exec xiaoyu-pc-builder python /app/server_py/scripts/photos/import_photos.py --apply
+            if [ "${{ contains(github.event.head_commit.message, '[catalog-1215]') }}" = "true" ]; then
+              docker exec xiaoyu-pc-builder python /app/server_py/scripts/photos/finish1215.py
             fi
 
             echo "--- Ready ---"
