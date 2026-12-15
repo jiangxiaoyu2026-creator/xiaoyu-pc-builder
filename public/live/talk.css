@@ -63,7 +63,6 @@
 .tArt.portrait:after{inset-inline:29%;background-position:50% 12%;mask-image:linear-gradient(90deg,transparent,#000 22% 78%,transparent)}
 .vHero:after,.tProduct:after{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(90deg,#061125df,#0a152a90 30%,#0b152211 48%,#0b152217 55%,#0a152a95 75%,#061125db),linear-gradient(0deg,#060d1dec 0%,#09112499 34%,#08122b18 75%)}
 .tProduct:before{content:"";position:absolute;right:50px;top:-280px;height:900px;width:320px;transform:skewX(-34deg);border-inline:68px solid #a38dff42;background:repeating-linear-gradient(90deg,#ffffff21 0 2px,transparent 2px 12px);z-index:-1}
-.gameBadge{display:grid;place-items:center;width:42px;height:42px;flex:none;letter-spacing:-.4px;font:bold 16px Arial;color:#fff;border-radius:10px;background:linear-gradient(135deg,var(--sky),#131a33)}
 .ridge{--sky:#367c70;--glow:#f6cb8b}
 .city{--sky:#745193;--glow:#ffa687}
 .orbit{--sky:#3054a0;--glow:#72defc}
@@ -82,7 +81,7 @@
 .gameHead small{font-size:24px;color:#f3f6ff;font-weight:560;white-space:nowrap}
 .gamePick{font-size:35px;font-weight:650;gap:13px;letter-spacing:-.8px;white-space:nowrap;min-height:52px;min-width:0;text-shadow:inherit}
 .gamePick span,.tName span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-.gamePick :is(img,svg){flex:none}
+.gamePick :is(img,svg),.tName img,.chooseGame img{flex:none}
 .tName{min-width:0}
 .gamePick img{height:45px;width:45px;border-radius:10px;object-fit:cover}
 .gamePick:hover:not(:disabled),.gamePick[aria-expanded=true]{color:#b6fff0}

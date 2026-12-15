@@ -427,12 +427,11 @@ const Talk=(()=>{
   return '<div aria-hidden="true" class="tArt'+(portrait?' portrait':'')+'" style="background-image:url(&quot;'+esc(cover)+'&quot;)"></div>'
  }
  function gameLabel(g){
-  const icon=g<6?'data:image/webp;base64,'+db.icons[g]:g<legacy.length?'games/'+g+'.png':''
-  // Keep the menu light. Only the active title loads its full-size artwork.
-  const info=gameInfo[g], initials=info.name.match(/[a-z0-9]+/gi)||[]
-  const tag=(initials.length>1?initials.map(s=>s[0]).join(''):info.name).slice(0,3).toUpperCase()
-  const badge=icon?'<img alt="" src="'+icon+'">':'<i aria-hidden="true" class="gameBadge '+theme(g)+'">'+esc(tag)+'</i>'
-  return badge+'<span>'+esc(info.zh)+'</span>'
+  const {zh}=gameInfo[g]
+  // Only the original games have fixed numeric IDs. Match additions by their unique title.
+  const icon=g<6?'data:image/webp;base64,'+db.icons[g]:
+   g<legacy.length?'games/'+g+'.png':'games/'+encodeURIComponent(zh)+'.webp'
+  return '<img alt="" src="'+icon+'"><span>'+esc(zh)+'</span>'
  }
  function calculate(g,low=false){
   const k=st.kind;
