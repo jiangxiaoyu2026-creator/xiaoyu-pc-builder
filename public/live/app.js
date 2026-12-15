@@ -11,6 +11,14 @@ const base=t=>({id:Math.random().toString(36).slice(2),items:{},own:[],extras:[]
 const init=()=>({orders:db.presets.map(base),idx:0}),storeKey='diyxx-live-26-v2',broadcast='diyxx-cast-v2',cast=new URLSearchParams(location.search).has('cast');
 let state=init(),historyStack=[],mode='',q='',cur='gpu',sel=0,scope='',lastEdit='',photo='',compare=null,timer,dupKey='',cachedResults=[],modal='',margin=0,proposal=null,safeMode=false,bc,frozen='',scopeHit='';
 try{let saved=JSON.parse(localStorage.getItem(storeKey));if(saved?.orders?.[saved.idx])state=saved;bc=new BroadcastChannel(broadcast)}catch{}
+// Preserve saved quotes as manual entries when a board leaves the catalog.
+for(const order of state.orders){
+ const old=Plaza6.archivedPart(order.items?.mainboard)
+ if(!old)continue
+ order.manual??={}
+ order.manual.mainboard=old
+ delete order.items.mainboard
+}
 let t=state.orders[state.idx];const qEl=$('#query'),board=$('#board');
 let rows=()=>catArr(t),item=(k,a=t)=>byID[a.items[k]]||a.manual[k],qty=(k,a=t)=>a.qty[k]||1,unit=(k,a=t)=>a.prices[k]??item(k,a)?.p??0,cost=(k,a=t)=>a.own.includes(k)?0:unit(k,a)*qty(k,a),parts=(a=t)=>Object.fromEntries(keys.filter(k=>item(k,a)).map(k=>[k,{...item(k,a),qty:qty(k,a)}])),gross=(a=t)=>+keys.reduce((s,k)=>s+cost(k,a),0).toFixed(2),pay=(a=t)=>Desk.amount(a)??Math.max(0,+(Desk.standard(a)+a.shipping-a.cut-a.coupon).toFixed(2)),value=(id,limit=9999999)=>Math.min(limit,Math.max(0,Math.round((parseFloat($(id)?.value)||0)*100)/100)),checks=(a=t)=>checkBuild(parts(a));
 function fps(a,g=a.game){
@@ -141,6 +149,10 @@ function repaintPhoto(x){
 }
 function handlePhotoError(event){
  const el=event.target, x=byID[el?.dataset?.productPhoto]
+ if(el?.dataset?.previewOnly!==undefined){
+   el.outerHTML='<span>图片暂不可用</span>'
+   return
+ }
  if(!x || el.tagName!=='IMG' || !el.isConnected || el.closest?.('[data-quote-copy]'))return
  const src=el.getAttribute('src')
  const ref=window.livePhotoReferences?.[Plaza6.uuid(x.id)]
@@ -192,7 +204,9 @@ async function loadPhotos(){
      if(x.id==='5cd03183' && /5167731a-f3ea-4238-9c7d-f950d0ef838c/i.test(src))continue
      if(!src || src===photoURL(x) || src===failedSource.get(x)?.src)continue
      if(src===window.liveSupersededPhotos?.[record.id])continue
-     photoRefs.delete(x)
+     if(src.startsWith(photoOrigin+'/uploads/ref-')){
+       photoRefs.set(x,{label:'外观参考',note:'图片仅供外观参考，版本和数量以配单为准。'})
+     }else photoRefs.delete(x)
      failedSource.delete(x)
      x.img=src
      repaintPhoto(x)
@@ -271,8 +285,53 @@ let result=[];for(let {x,long,short} of index){if(k&&x.c!==k)continue;let match=
 function put(a,x){let k=x.c;delete a.manual[k];delete a.prices[k];a.items[k]=x.id;if(x.manual){delete a.items[k];a.manual[k]=x}if(!core.includes(k)&&!a.extras.includes(k))a.extras.push(k)}
 function remainsOwn(x){return t.own.includes(x.c)&&item(x.c)?.id===x.id}
 function trial(x){let a=cp(t);if(!remainsOwn(x))a.own=a.own.filter(k=>k!==x.c);put(a,x);a.final=false;Desk.preview(t,a);return a}
+// Preview non-quotable parts only when there are no selectable results.
+// Fetch the public category once, keeping the caller's search terms local.
+let accessories, accessoryRequest, accessoryTimer
+function previewMatches(value){
+ const fold=s=>compact(s).replace(/星曜/g,'星耀').replace(/rtx(?=5080)/g,'')
+ const terms=value.split(/\s+/).map(fold).filter(Boolean)
+ if(!terms.length||terms.join('').length<2)return []
+ return [window.livePhotoOnly,...(accessories||[])].filter(x=>{
+   if(!x||!trustedPhoto(x.image))return false
+   const target=fold(x.brand+x.model)
+   return terms.every(s=>target.includes(s))
+ }).slice(0,3)
+}
+async function loadAccessories(){
+ if(accessories||accessoryRequest||cast||mode!=='search'||cachedResults.length)return
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),5000)
+ accessoryRequest=true
+ try{
+   const res=await fetch(photoOrigin+'/api/products?category=accessory&page_size=100',{
+     signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'
+   })
+   if(!res.ok)return
+   const data=await res.json()
+   if(!Array.isArray(data.items))return
+   accessories=data.items.filter(x=>x?.category==='accessory'&&x.status==='active'&&typeof x.model==='string'&&trustedPhoto(x.image))
+   if(mode==='search'&&!cachedResults.length&&!Desk.browsing()&&previewMatches(q).length){
+     refreshBoard()
+     drawTools()
+   }
+ }catch{ /* Leave manual entry available offline. */ }
+ finally{clearTimeout(timeout);accessoryRequest=false}
+}
+function previewPanel(matches){
+ const tiles=matches.map(x=>{
+   const name=esc(x.brand+' '+x.model)
+   return `<figure><img data-preview-only referrerpolicy="no-referrer" src="${esc(trustedPhoto(x.image))}" alt="${name}"><figcaption>${name}</figcaption></figure>`
+ }).join('')
+ return `<section class="rail pickRail" aria-label="配件预览"><div class="pickHead"><div><b>配件预览</b><span>未计入总价</span></div></div><div class="previewTiles">${tiles}</div></section>`
+}
 const pageSize=5
 function candidates(rr,chosen){
+ clearTimeout(accessoryTimer)
+ if(!rr.length&&compact(q).length>=2){
+   const previews=previewMatches(q)
+   if(previews.length)return previewPanel(previews)
+   if(!accessories&&!accessoryRequest&&!cast)accessoryTimer=setTimeout(loadAccessories,200)
+ }
  const at=rr[chosen],k=at?.c||scope||cur,first=Math.floor(chosen/pageSize)*pageSize, count=Math.ceil(rr.length/pageSize)
  const mixed=rr.some(x=>x.c!==k)
  const title=rr.length?(mixed?'配件':cats[k])+'候选':'搜索配件'
@@ -355,6 +414,8 @@ function drawTools(){
       info+=`<div class="tryPart">${productImage(x,"trial")}<div><h3>${esc(full(x))}</h3><small>${photoRefs.has(x)&&x.img?photoLabel(x)+' · ':''}${money(x.p)}${qty(k)>1?' × '+qty(k):''}　${remainsOwn(x)?'自带':diff}</small></div></div>
       <div class="fitLine ${flag?flag.level:st.status}">${I(flag?'warn':'shield',18)}${flag?esc(flag.detail):st.msg}</div>
       <div class="keyrow">${B('goOwn',remainsOwn(x)?'改为购买':'选为自带','','btn')+B('go',remainsOwn(x)?'确认自带':t.own.includes(k)?'确认购买':'确认选用','ok','btn primary')}</div>`
+   }else if(search&&previewMatches(q).length){
+      info+='<p class="note">仅展示图片，当前配单和总价保持不变。</p>'
    }else if(search){
       info+=`<p class="note">${q?'没找到同款。可先记下客户说的型号，稍后核价。':'输入型号或品牌，左侧会保留完整配单。'}</p>${q?B('manual','记录待核型号','','btn fill'):''}`
    }else{

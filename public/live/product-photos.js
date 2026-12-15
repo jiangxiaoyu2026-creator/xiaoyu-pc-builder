@@ -775,6 +775,16 @@ window.liveProductPhotos = {
 
 // Only shown until the catalog has a dedicated photo. Keep the label visible.
 window.livePhotoReferences = {
+  "3da52f32-b2f6-4ade-aa0a-8784c00b2c4d": {
+    "src": "https://diyxx.com/uploads/ref-3da52f32-b2f6-4ade-aa0a-8784c00b2c4d-90eea49e992eb1a9.jpg",
+    "label": "AI 示意图",
+    "note": "AI 生成的 850W 电源外观示意图，接口和线材以实物为准。"
+  },
+  "5519c6bc-a65a-4b2f-b55f-5a4749f0c8fd": {
+    "src": "https://diyxx.com/uploads/ref-5519c6bc-a65a-4b2f-b55f-5a4749f0c8fd-817429e5d724583f.jpg",
+    "label": "AI 示意图",
+    "note": "AI 生成的 750W 电源外观示意图，接口和线材以实物为准。"
+  },
   "841fca27-9c23-45e3-8a90-1584fc50a85a": {
     "src": "https://dlcdnwebimgs.asus.com.cn/gain/5167731A-F3EA-4238-9C7D-F950D0EF838C/w800",
     "label": "同系列外观",
@@ -1304,3 +1314,6 @@ window.liveSupersededPhotos = {
   "2f87a389-53bf-4a5e-bfd7-540ec71266ca": "https://storage-asset.msi.com/global/picture/product/product_17416594346802d2d63080240d2cb512c2ad1b794f.webp",
   "4756977e-69d3-4701-98b7-1331e80b907c": "https://storage-asset.msi.com/global/picture/product/product_1720160714927c3ed712b270856b51727baf417327.webp"
 };
+
+// This newer GPU has no vetted quote in the offline catalog. Display only.
+window.livePhotoOnly = {"id":"ebff7a6f-dfd2-480d-955f-944eac7171d6","brand":"影驰","model":"5080星耀NOX OC 白","image":"/uploads/product-ebff7a6f-dfd2-480d-955f-944eac7171d6-5671135c9bcfc9bc.jpg"};

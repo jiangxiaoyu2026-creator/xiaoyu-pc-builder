@@ -137,9 +137,5 @@ jobs:
               fallback_deploy
             fi
 
-            if [ "${{ contains(github.event.head_commit.message, '[catalog-1215]') }}" = "true" ]; then
-              docker exec xiaoyu-pc-builder python /app/server_py/scripts/photos/finish1215.py
-            fi
-
             echo "--- Ready ---"
             docker ps

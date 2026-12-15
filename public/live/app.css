@@ -253,3 +253,11 @@ body:not(.cast) #board .part:before{right:0}
 #sheet.mobilePreview .miniBox{overflow:clip}
 #sheet.mobilePreview{width:min(460px,100%,max(300px,calc((var(--dialog-h,90dvh) - 283px) * 1.16 + 32px)))}
 @media(max-width:680px){#sheet.mobilePreview{width:min(460px,100%)}}
+
+.previewTiles{display:flex;flex-direction:column;flex:1;min-height:0;gap:12px;padding:14px;background:white}
+.previewTiles figure{margin:0;min-height:0;flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:8px}
+.previewTiles img{min-height:0;width:100%;flex:1;object-fit:contain}
+.previewTiles figcaption{font-size:18px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+/* Show one complete panel of these tall product galleries in the small search tile. */
+.tryPart img[src$="67a34985-a305-42e7-b7d4-6cdb37885497-b6ecbd9bae3542ed.webp"]{object-fit:cover;object-position:center top}
+.tryPart img[src$="1b896d76-d222-4177-bae5-c1f5e902f885-e3eb08b0028bc628.webp"]{object-fit:cover;object-position:center 55%}
