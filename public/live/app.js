@@ -43,13 +43,24 @@ function trustedPhoto(value){
  if(/^https:\/\/www\.jonsbo\.com\/Upfiles\/Prod_X\/\d+\.webp$/.test(value))return value
  if(value==='https://cn.deepcool.com/public/ProductFile/DEEPCOOL/Cases/CH270/Gallery/608X760/01.jpg')return value
  if(value==='https://imgheybox.max-c.com/web/bbs/2026/05/25/e97790f7783f741619371f44e2ad891c/thumb.png')return value
+ if(value==='https://cdnfile.sspai.com/2026/10/29/article/54ec2c7694d35a8e55de63d92aa15efc.png?imageView2%2F2%2Fw%2F1120%2Fq%2F90%2Finterlace%2F1%2Fignore-error%2F1%2Fformat%2Fwebp=')return value
  if(value.startsWith(photoOrigin+'/uploads/'))value=value.slice(photoOrigin.length)
  if(/^\/uploads\/[\w-]+\.(?:avif|webp|png|jpe?g)$/i.test(value))return photoOrigin+value
  if(/^https:\/\/(?:dlcdnwebimgs\.asus\.com(?:\.cn)?|storage-asset\.msi\.com)\/[\w./%()-]+$/i.test(value))return value
  return ''
 }
+const photoRefs=new Map()
 for(const x of db.list){
- if(!x.img)x.img=trustedPhoto(window.liveProductPhotos?.[Plaza6.uuid(x.id)])
+ const uuid=Plaza6.uuid(x.id),ref=window.livePhotoReferences?.[uuid]
+ if(!x.img)x.img=trustedPhoto(window.liveProductPhotos?.[uuid])
+ if(!x.img && ref && trustedPhoto(ref.src)){
+   x.img=ref.src
+   photoRefs.set(x,ref)
+ }
+}
+function photoLabel(x){
+ if(!x?.img)return '信息'
+ return photoRefs.get(x)?.label || (x.id==='2843c4f8'?'实拍参考':'参考图')
 }
 function photoURL(x){
  if(!x?.img||x.manual)return ''
@@ -59,9 +70,14 @@ function photoMarker(x){
  return x?.id && byID[x.id]===x ? 'data-product-photo="'+x.id+'"':''
 }
 function productImage(x,kind='main'){
+ const failure=failedSource.get(x)
+ if(failure && Date.now()>=failure.retryAt){
+   if(!x.img)x.img=failure.img
+   failedSource.delete(x)
+ }
  const src=photoURL(x)
+ if((!src || photoRefs.has(x)) && photoMarker(x))queuePhoto(x)
  if(!src){
-   if(photoMarker(x))queuePhoto(x)
    if(kind==='select')return `<span ${photoMarker(x)}>${I(x.c,40)}</span>`
    return kind==='main'?'':`<span hidden ${photoMarker(x)}></span>`
  }
@@ -81,13 +97,18 @@ function queuePhoto(x){
 }
 function repaintPhoto(x){
  const selector='[data-product-photo="'+x.id+'"]'
- if($('#board '+selector)&&!cast&&!Desk.browsing())refreshBoard()
+ // Photo responses must leave in-progress nickname, budget and price edits intact.
+ const panel=$('#board .rail '+selector)?.closest('.rail')
+ if(panel&&!cast&&!Desk.browsing()&&item(x.c)===x){
+   panel.outerHTML=rail(t,x.c,mode)
+   broadcastView()
+ }
  if($('#focus '+selector)&&mode==='search')drawTools()
  if(modal==='切换展示图片' && $('#sheet '+selector))imageChoices()
 }
 function handlePhotoError(event){
  const el=event.target, x=byID[el?.dataset?.productPhoto]
- if(!x || el.tagName!=='IMG' || !el.isConnected)return
+ if(!x || el.tagName!=='IMG' || !el.isConnected || el.closest?.('[data-quote-copy]'))return
  const src=el.getAttribute('src')
  // The vendor specification page uses a smaller WebP of this exact variant.
  if(/^https:\/\/dlcdnwebimgs\.asus\.com(?:\.cn)?\/gain\/[a-f0-9-]+\/w800$/i.test(src)){
@@ -101,13 +122,13 @@ function handlePhotoError(event){
    return
  }
  if(src!==photoURL(x))return
- failedSource.set(x.id,src)
+ failedSource.set(x,{src,img:x.img,retryAt:Date.now()+60000})
  x.img=''
  repaintPhoto(x)
  queuePhoto(x)
 }
 async function loadPhotos(){
- const pending=[...photoQueue].filter(x=>!x.img && $('[data-product-photo="'+x.id+'"]'))
+ const pending=[...photoQueue].filter(x=>(!x.img || photoRefs.has(x)) && $('[data-product-photo="'+x.id+'"]'))
  photoQueue.clear()
  if(!pending.length)return
  const ids=pending.map(x=>Plaza6.uuid(x.id))
@@ -123,14 +144,14 @@ async function loadPhotos(){
    const products=new Map(rows.map(p=>[p.id,p]))
    for(const x of pending){
      const record=products.get(Plaza6.uuid(x.id))
-     if(record?.category!==x.c || x.img)continue
+     if(record?.category!==x.c || (x.img && !photoRefs.has(x)))continue
      const src=trustedPhoto(record.image)
      // The old Cronox entry points to a Hyperion chassis. Never restore that photo.
      if(x.id==='5cd03183' && /5167731a-f3ea-4238-9c7d-f950d0ef838c/i.test(src))continue
-     if(!src || failedSource.get(x.id)===src){
-       failedSource.delete(x.id)
-       continue
-     }
+     if(!src || src===photoURL(x) || src===failedSource.get(x)?.src)continue
+     if(src===window.liveSupersededPhotos?.[record.id])continue
+     photoRefs.delete(x)
+     failedSource.delete(x)
      x.img=src
      repaintPhoto(x)
    }
@@ -141,7 +162,8 @@ async function loadPhotos(){
 function specs(x,k){
 let s=x.s||{}, f=(a,u='')=>s[a]?String(s[a])+u:'', values=({cpu:[f('socket'),f('cores',' 核'),f('threads',' 线程')],mainboard:[f('socket'),f('formFactor'),f('memoryType')],ram:[f('memoryType'),f('capacity',' GB'),f('speed')],gpu:[f('vramCapacity'),f('length',' mm'),f('powerConnector')],power:[f('wattageRated',' W')||f('wattage',' W'),f('formFactor'),f('length',' mm')],case:[f('formFactor'),s.maxGpuLength?'显卡限长 '+f('maxGpuLength',' mm'):''],cooling:[f('type'),f('radiatorSizeMm',' mm')||f('height',' mm')],monitor:[f('screenSize',' 英寸'),f('resolution'),f('refreshRate',' Hz')],fan:[f('type')]})[k]||[];
 return values.filter(v=>v&&v.length<18).map(esc)}
-function picHTML(x,k){return productImage(x) || `<div class="fallback" ${photoMarker(x)}>${I(k,54)}<span>${x?(specs(x,k).join(' · ')||cats[k]+' · '+esc(x.b||'待核实')):'未选'+cats[k]}</span></div>`}
+function picHTML(x,k){return productImage(x) || photoFallback(x,k)}
+function photoFallback(x,k){return `<div class="fallback" ${photoMarker(x)}>${I(k,54)}<span>${x?(specs(x,k).join(' · ')||cats[k]+' · '+esc(x.b||'待核实')):'未选'+cats[k]}</span></div>`}
 function scaled(){
  const w=Math.min(innerWidth,document.documentElement.clientWidth||innerWidth),h=innerHeight,small=innerWidth<=980
  const usable=w-$('#desk').offsetWidth-(innerWidth<=1150?41:62)
@@ -164,9 +186,9 @@ function listHTML(a,active,st){let all=catArr(a);return `<section class="parts">
 function gameRows(a){return `<div class="fps"><div class="fpsTop">${B('performance','参考帧率','','label')}<div class="gameRes">${res.map((r,i)=>B('res:'+i,r,'',i===a.res?'on':'')).join('')}</div></div>${db.games.map((g,i)=>{let val=fps(a,i);return `<button class="game ${i===a.game?'on':''}" data-act="game:${i}" title="${g} · ${res[a.res]} 参考 FPS"><img src="data:image/webp;base64,${db.icons[i]}" alt=""><span><span class="gname">${g.replace('赛博朋克 2077','赛博朋克 2077')}</span><span class="track"><i style="width:${val?Math.min(100,val/6.5):0}%"></i></span></span><b>${val||'—'}</b></button>`}).join('')}</div>`}
 function stats(a){let p=parts(a),pts=p.cpu?.score&&p.gpu?.score?((p.cpu.score+p.gpu.score)/10000).toFixed(1):'—',w=Object.values(p).reduce((n,x)=>n+(Number(x.watts)||0)*x.qty,0);return [pts,w&&p.cpu&&p.gpu?w:'—']}
 function rail(a,pic,what){let k=pic||a.pic||'case',x=item(k,a);if(!x&&!pic){k=keys.find(k=>item(k,a)?.img)||'case';x=item(k,a)}
-let [pts,w]=stats(a);return `<section class="rail"><div class="outer"><div class="beauty"><svg class="orb" viewBox="0 0 300 260" fill="none" aria-hidden="true"><g stroke="#cfd2f4" opacity=".45"><circle cx="150" cy="139" r="111"/><circle cx="150" cy="139" r="130"/><circle cx="150" cy="139" r="150"/></g></svg><div class="deck"></div><button class="photoArea" data-act="see:${k}">${picHTML(x,k)}<span class="desc" style="font-size:${full(x).length>28?14:17}px">${esc(full(x))}</span></button>${B('pics',cats[k]+(x?.img?(x.id==='2843c4f8'?'实拍参考 ':'参考图 '):'信息 ')+I('down',15),'','imgTag')+B('see:'+k,'','full','enlarge','放大商品图')+B('picshift:-1','','prev','picStep prev','上一张')+B('picshift:1','','next','picStep next','下一张')}</div>
+let [pts,w]=stats(a);return `<section class="rail"><div class="outer"><div class="beauty"><svg class="orb" viewBox="0 0 300 260" fill="none" aria-hidden="true"><g stroke="#cfd2f4" opacity=".45"><circle cx="150" cy="139" r="111"/><circle cx="150" cy="139" r="130"/><circle cx="150" cy="139" r="150"/></g></svg><div class="deck"></div><button class="photoArea" data-act="see:${k}">${picHTML(x,k)}<span class="desc" style="font-size:${full(x).length>28?14:17}px">${esc(full(x))}</span></button>${B('pics',cats[k]+photoLabel(x)+' '+I('down',15),'','imgTag')+B('see:'+k,'','full','enlarge','放大商品图')+B('picshift:-1','','prev','picStep prev','上一张')+B('picshift:1','','next','picStep next','下一张')}</div>
 <button class="totals" data-act="performance"><span><small>CPU + GPU 跑分</small><strong>${pts}<i> 万</i></strong></span><span><small>已知功耗合计</small><strong>${w}<i> W</i></strong></span></button>${gameRows(a)}${pane(a,k,what)}</div></section>`}
-function pane(a,k,what){let title='',s='',x=item(k,a);if(what==='image'){title=cats[k]+(x?.img?'参考图':'信息');s=`<div class="paneContent">${picHTML(x,k)}<div class="focusName">${esc(full(x))}</div><div class="statText">${!x?.img?'此型号暂无商品图，可切换其他配件。':x.id==='2843c4f8'?'装机实拍仅供参考，内部配件需另购。图片来源为电玩帮。':k==='case'?'机箱商品图，图中内部配件仅供外观参考。':'商品图片仅供参考，以具体型号为准。'}</div>${B('pics','切换配件图片','pic','btn')}</div>`}
+function pane(a,k,what){let title='',s='',x=item(k,a);if(what==='image'){title=cats[k]+photoLabel(x);s=`<div class="paneContent">${picHTML(x,k)}<div class="focusName">${esc(full(x))}</div><div class="statText">${!x?.img?'此型号暂无商品图，可切换其他配件。':photoRefs.has(x)?esc(photoRefs.get(x).note):x.id==='2843c4f8'?'装机实拍仅供参考，内部配件需另购。图片来源为电玩帮。':k==='case'?'机箱商品图，图中内部配件仅供外观参考。':'商品图片仅供参考，以具体型号为准。'}</div>${B('pics','切换配件图片','pic','btn')}</div>`}
 if(what==='budget'){
  title='钱花在哪'
  const total=Desk.standard(a),fee=+(total-gross(a)).toFixed(2)
@@ -231,7 +253,7 @@ function candidates(rr,chosen){
 function stage(){
 let searching=mode==='search',rr=searching?find(q,scope):[],a=t,selected=null;
 scopeHit='';if(searching&&scope&&!rr.length&&norm(q).length>=3&&/\d/.test(q)){let alt=find(q,'');if(alt.length&&alt.every(x=>x.c===alt[0].c)){rr=alt;scopeHit=rr[0].c}}
-cachedResults=rr;sel=Math.min(sel,Math.max(0,rr.length-1));if(searching&&rr[sel]){selected=rr[sel];a=trial(selected)}let curPic=mode==='item'&&item(cur,t)?.img?cur:photo||t.pic;
+cachedResults=rr;sel=Math.min(sel,Math.max(0,rr.length-1));if(searching&&rr[sel]){selected=rr[sel];a=trial(selected)}let curPic=mode==='item'&&item(cur,t)?cur:photo||t.pic;
 const marked=searching?selected?.c||scope:mode==='item'?cur:'';
 const original=statuses(t)
 return header(t)+`<div class="stage">${listHTML(t,marked,original)}${searching?candidates(rr,sel):rail(t,curPic,mode)}</div>`+bottom(a,selected?statuses(a):original,!!selected,pay(t))
@@ -288,7 +310,7 @@ function drawTools(){
    info=`<div class="product"><div class="title"><strong>${search?'试选详情':'编辑'+cats[k]}</strong>${B('manual','手填型号','edit','sub')}</div>`
    if(search&&x){
       const diff=signed(+(pay(a)-pay(t)).toFixed(2))
-      info+=`<div class="tryPart">${productImage(x,"trial")}<div><h3>${esc(full(x))}</h3><small>${money(x.p)}${qty(k)>1?' × '+qty(k):''}　${remainsOwn(x)?'自带':diff}</small></div></div>
+      info+=`<div class="tryPart">${productImage(x,"trial")}<div><h3>${esc(full(x))}</h3><small>${photoRefs.has(x)&&x.img?photoLabel(x)+' · ':''}${money(x.p)}${qty(k)>1?' × '+qty(k):''}　${remainsOwn(x)?'自带':diff}</small></div></div>
       <div class="fitLine ${flag?flag.level:st.status}">${I(flag?'warn':'shield',18)}${flag?esc(flag.detail):st.msg}</div>
       <div class="keyrow">${B('goOwn',remainsOwn(x)?'改为购买':'选为自带','','btn')+B('go',remainsOwn(x)?'确认自带':t.own.includes(k)?'确认购买':'确认选用','ok','btn primary')}</div>`
    }else if(search){
@@ -309,7 +331,7 @@ function drawTools(){
 }
 function payUI(){Desk.checkout()}
 function draw(){if(cast)return;headUI();planUI();refreshBoard();drawTools();payUI();scaled();if($('#focus'))$('#focus').scrollTop=0}
-function dismiss(){Desk.reset();Talk.reset();returnPages=[];mode='';q='';sel=0;photo='';qEl.value='';scope='';compare=null;qEl.blur();$('#curtain').hidden=true;modal='';draw()}
+function dismiss(keepPhoto=''){Desk.reset();Talk.reset();returnPages=[];mode='';q='';sel=0;photo=keepPhoto;qEl.value='';scope='';compare=null;qEl.blur();$('#curtain').hidden=true;modal='';draw()}
 function openSearch(k='',v='',focus=true){if(innerWidth<=680&&window.scrollY>0&&window.scrollY<430)window.scrollTo(0,0);mode='search';q=v;scope=k;if(k)cur=k;sel=0;photo='';refreshBoard();drawTools();if(focus){qEl.focus({preventScroll:true});qEl.setSelectionRange(q.length,q.length)}}
 function seeNext(k){const a=rows();let n=a.indexOf(k);if(n===a.length-1||n<0){dismiss();return}cur=a[n+1];mode='item';scope=cur;q='';photo='';sel=0;draw();qEl.focus({preventScroll:true})}
 function choose(i,own=false){let x=cachedResults[i];if(!x)return;let k=x.c,include=own?!remainsOwn(x):remainsOwn(x);change(()=>{put(t,x);if(t.own.includes(k)!==include)toggleOwn(k)});lastEdit=k;seeNext(k)}
@@ -373,14 +395,58 @@ ${t.own.length?'<p class="note">自带不计价 · '+t.own.map(k=>esc(full(item(
 <div class="fitLine ${s.status}">${I(s.status==='ok'?'shield':'warn')}${s.msg}</div>${s.e.concat(s.w).map(checkRow).join('')}${s.count?'<div class="note">需补齐型号或单价 · '+[...s.miss,...s.p].map(k=>cats[k]).join('、')+'</div>':''}${pay()<=0?'<p class="error">请核对单价和优惠，实付须大于 0。</p>':''}<div class="note">${t.coupon?'平台券以结算时可用金额为准。':''}确认后会保留本版，再修改可从历史找回。</div>`,B('shipping','运费与赠品','','sub')+B('price','修改报价')+(bad?B('back','回去调整','','btn primary'):B('ready','确认这份报价','camera','btn primary')))}
 function phone(){dialog(frozen?'观众视角 · 已定格':'观众视角',`<div class="phoneStage mock" id="phonebox"><div class="miniBox"><div class="board">${frozen||publicBoard()}</div></div></div><div class="miniFill">${I('air')}下半屏留给主播和连麦</div><div class="tabs" id="cropOpts">${B('crop:0','居中','','on')+B('crop:-1','偏左 5%','','')+B('crop:1','偏右 5%','','')}</div><label class="field"><span>直播窗口安全留白 · <b id="padLabel">${margin}%</b></span><input type="range" min="0" max="20" value="${margin}" id="safe"></label><div class="tiny">模拟窗口构图。留白同步到独立直播窗口，偏移仅供预览。</div>`,B('close','完成','','btn primary'),'mobilePreview');$('#phonebox').inert=true;setPhone(0)}
 function setPhone(k){let el=$('#phonebox');if(!el)return;el.dataset.shift=k;let w=el.clientWidth,scale=w/1040*(1-margin/100);el.style.height=w*896/1040+'px';let mb=el.firstElementChild;mb.style.width=w+'px';mb.style.height=el.clientHeight+'px';mb.firstElementChild.style.transform=`translate(${w*margin/200+k*w*.05}px,${w*margin/200*896/1040}px) scale(${scale})`;for(let b of $$('#cropOpts button'))b.classList.toggle('on',+b.dataset.act.slice(5)===k)}
-function imageChoices(){dialog('切换展示图片',`<p class="note">选择要放大的配件。点“固定为首图”后，结束讲解会恢复这张图。</p><div class="photoSelect">${keys.filter(k=>item(k)).map(k=>B('see:'+k,productImage(item(k),"select")+cats[k],'',k===t.pic?'on':'')).join('')||'配单后可选图'}</div>`,B('close','完成'))}
+function imageChoices(){dialog('切换展示图片',`<p class="note">选择要放大的配件。点“固定为首图”后，结束讲解会恢复这张图。</p><div class="photoSelect">${keys.filter(k=>item(k)).map(k=>B('see:'+k,productImage(item(k),"select")+cats[k]+(photoRefs.has(item(k))&&item(k).img?' · '+photoLabel(item(k)):''),'',k===t.pic?'on':'')).join('')||'配单后可选图'}</div>`,B('close','完成'))}
 function archive(){dialog('配单历史',`<p class="note">保存在当前浏览器。切回上一位时，正在写的配单也会保留。</p>${state.orders.map((a,i)=>`<button class="lineItem" data-act="plan:${i}"><span><b>${i===state.idx?'当前 · ':''}${esc((a.nickname?a.nickname+' · ':'')+a.title)}</b><small>${a.final?'已确认 '+esc(a.doneAt):'草稿'} · ${db.games[a.game]}${a.plazaSerial?' · '+esc(a.plazaSerial.slice(-8)):''}</small></span>${money(pay(a))}${I('next',16)}</button>`).reverse().join('')}`,B('seed','载入示例','','btn')+B('reuse','沿用当前配件','','btn')+B('new','新建配单','new','btn primary'))}
 function showHelp(){dialog('直播台怎么用',`<div class="help"><b>连麦与报价</b><p>点「新建」直接开空白单。「上一单」可切回刚才的配单，「历史」可找回之前的草稿和已确认配单。填上屏昵称后回车填预算，再回车选 CPU。点昵称、预算原位改。点「选需求」或已选用途，可多选并修改标题，点「完成」或空白处收起。昵称会出现在直播和截图中，保存到广场时不会带入。预算可填 8000、8k 或 1.2万。</p><p>右下角预估利润为手填报价减去已计价配件，百分比按报价计算。主板等未选项、待核价件和自带件不计。点「填成本」录入实际总成本可重算毛利，清空恢复原估算。修改配件会清除旧报价和手填成本。</p><br><b>随时回到配单</b><p>点搜索框上方的“返回配单”或按 Esc。弹窗中的 Esc 先返回上一步。候选占用原来的帧率栏，左边保留原单，确认后才改价。风扇与显示器可跳过。</p><br><b>直播讲解</b><p>点配单上的参考帧率看本单表现，点「钱花在哪」看预算分布。点类别看产品图，点型号换件，点单价设置数量和自带。鼠标移到配件行，点价格右侧的叉号删除。触屏点型号后可见叉号，也可点价格后选「移除」。误删可撤销。显卡和 CPU 性能对比、游戏表现、硬件行情可在右侧直接点选。点直播画面里的型号，输入关键词，用上下键和回车选款。点游戏名、分辨率或行情分类直接切换，观众能同步看到筛选。讲解时保留客户原单。按 Esc 或点「返回配单」继续。</p><br><b>配置广场与手填价</b><p>点右侧上方的「载入配置」，输入单号、标题或型号。上下键选择，回车看明细，再回车载入新单。搜索和明细会显示在观众画面。原广场价格仅供参考。左下的已选小计和合计均为标准售价。配件金额加服务费后整单向下取整，自带件不计入。右下按后台方案推荐优惠价。手填报价已含所有费用，不会重复加收。点击画面底部中间填写最终总价，回车确认，清空回车可撤掉。改配件后请重新报价。点「保存到广场」核对公开内容并登录 DIYXX，再确认发布。</p><br><b>键盘配单</b><p>点任意一行，或直接输入型号。上下键选候选，回车确认并跳到下一项，空输入回车跳过。换掉自带配件时默认按新购买计价，Shift + 回车可直接选为自带。Esc 收起，/ 搜全库，Ctrl 或 ⌘ + Z 撤销。</p><br><b>抖音直播伴侣</b><p>用浏览器打开“直播窗口”，在直播伴侣中采集该窗口的网页内容。候选、预估差价和讲解画面会同步，广场搜索和明细同步展示。推荐价、利润、登录表单和未确认的手填报价仅在主播侧显示。可用“手机预览”调留白。点“画面定格”，上一位还在截图时你就能写下一位，点“恢复同步”后再切给观众。</p><br><b>商品与估算</b><p>本版使用 DIYXX 2026-12-14 商品快照，10 类共 ${db.list.length} 款。图片是商品参考图。无图时可换首图。兼容初筛依赖已有规格，未核 BIOS、线材和实际装机干涉。</p><p>帧率取站内 CPU 与显卡同游戏同分辨率估算较小值，非实测。1K 为 1080p，2K 为 1440p。跑分仅加总 CPU 和显卡已录分值。功耗相加已知配件记录，未含缺失值。</p><p>讲解使用 DIYXX 游戏参考库（HowManyFPS，2026-06-25）。平均帧、1% 低帧分别按对应指标估算，具体画质与驱动会影响结果。内存、显卡、CPU、硬盘单品走势按站内调价记录还原，品类均价受在售型号变化影响。</p></div>`,B('close','明白了','','btn primary'))}
 function bulk(){dialog('按客户的顺序写单',`<label class="field"><span>每行一件，空格分开品牌和型号</span><textarea id="bulk" rows="6" placeholder="CPU 9800X3D 盒&#10;微星 B850 GAMING PLUS WIFI6E&#10;自带 显卡 5060"></textarea></label><p class="note">可以跳着写。加“自带”不计价，有多款匹配时由你选择。分类明确、未找到同款的可保留原话。</p><div id="matches"></div>`,B('fillExample','填入示例')+B('match','核对候选','q','btn primary'),'wide');$('#bulk').focus({preventScroll:true})}
 function match(){let ls=$('#bulk').value.split(/\n|；|;/).map(x=>x.trim()).filter(Boolean);if(ls.length<1||ls.length>10)return toast('请填入 1 到 10 行型号');proposal=ls.map(l=>{let own=l.includes('自带'),key=l.replace(/客户自带|自带/g,'').trim(),k=keys.find(k=>key.toLowerCase().startsWith(cats[k].toLowerCase()));if(k)key=key.slice(cats[k].length).replace(/^[\s:：]+/,'');let rr=find(key,k);return {own,k:k||rr[0]?.c,raw:key,l,rr:rr.slice(0,60)}});$('#matches').innerHTML=proposal.map((p,i)=>`<div class="twoCol">${opt('mv'+i,esc(p.l),[...p.rr.map(x=>[x.id,full(x)+' '+money(x.p)]),['raw','保留原话 · 待核对'],['skip','跳过']],p.rr.length===1?p.rr[0].id:p.rr.length?'wait':'raw').replace('<select ', '<select ').replace(/(<select[^>]*>)/,p.rr.length>1?'$1<option selected value="wait">请选择 · '+p.rr.length+' 款候选</option>':'$1')}${opt('mc'+i,'手填所属分类',[['','请选择'],...Object.entries(cats)],p.k||'')}</div>`).join('');$('#sheet .footerBtns').innerHTML=B('match','重新匹配')+B('applyList','写入配单','ok','btn primary');$('#bulk').oninput=()=>{proposal=null;$('#matches').innerHTML='';$('#sheet .footerBtns').innerHTML=B('match','重新匹配')}}
 function applyList(){let batch=[],catsUsed=new Set();for(let [i,o] of proposal.entries()){let id=$('#mv'+i).value,k=$('#mc'+i).value;if(id==='skip')continue;if(id==='wait')return toast('请确认每一行的具体款式');let p=byID[id]||temp(k,o.raw);if(!p.c||!p.n)return toast('手填项需选择分类、填写型号');if(catsUsed.has(p.c))return toast(cats[p.c]+'重复，请选其中一项');catsUsed.add(p.c);batch.push([p,o.own])}if(!batch.length)return toast('请选择要写入的商品');change(()=>batch.forEach(([p,own])=>{put(t,p);if(t.own.includes(p.c)!==own)toggleOwn(p.c)}));dismiss();toast('已写入 '+batch.length+' 项')}
 function temp(c,n){return {c,n:n.slice(0,54),p:0,manual:true,b:'',img:'',s:{}}}
-async function savePic(){dismiss();try{await Promise.all([...board.querySelectorAll('img')].map(el=>el.decode().catch(()=>null)));const url=await htmlToImage.toPng(board,{filter:node=>!node.classList?.contains('quickRemove')&&!node.classList?.contains('liveMetaInput')&&node.id!=='liveDeal',pixelRatio:2,style:{transform:'none',borderRadius:'0',width:'1040px',height:'896px'},skipFonts:true});const a=document.createElement('a');a.href=url;a.download='小鱼装机-'+t.title+'-'+pay()+'.png';a.click();toast('报价图已生成')}catch{toast('无法直接保存，画面已保留，可用系统截图')}}
+// Freeze a copy for export. An external image may display normally but refuse
+// cross-origin reads. In that case keep the model and specs on the quote.
+async function embedProduct(img,signal){
+ const response=await fetch(img.src,{signal,credentials:'omit',referrerPolicy:'no-referrer'})
+ if(!response.ok)throw Error('photo')
+ const blob=await response.blob()
+ if(!/^image\/(png|webp|avif|jpeg)$/i.test(blob.type))throw Error('format')
+ img.src=await new Promise((resolve,reject)=>{
+   const reader=new FileReader()
+   reader.onload=()=>resolve(reader.result)
+   reader.onerror=reject
+   reader.readAsDataURL(blob)
+ })
+ await img.decode()
+}
+async function savePic(){
+ dismiss(mode==='item'&&item(cur)?cur:photo)
+ const file='小鱼装机-'+t.title+'-'+pay()+'.png', copy=document.createElement('div')
+ copy.className='board'
+ copy.style.cssText='position:fixed;left:-12000px;top:0;pointer-events:none'
+ copy.setAttribute('aria-hidden','true')
+ copy.setAttribute('data-quote-copy','')
+ copy.innerHTML=publicBoard()
+
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),6000)
+ let missed=false
+ try{
+   document.body.append(copy)
+   const img=copy.querySelector('img[data-product-photo]')
+   if(img){
+     try{await embedProduct(img,controller.signal)}
+     catch{
+       const x=byID[img.dataset.productPhoto]
+       img.outerHTML=photoFallback(x,x.c)
+       copy.querySelector('.imgTag').textContent=cats[x.c]+'信息'
+       missed=true
+     }
+   }
+   const url=await htmlToImage.toPng(copy,{pixelRatio:2,style:{position:'relative',left:'0',borderRadius:'0',width:'1040px',height:'896px'},skipFonts:true,fetchRequestInit:{signal:controller.signal}})
+   const a=document.createElement('a')
+   a.href=url;a.download=file;a.click()
+   toast(missed?'报价图已生成，商品图无法嵌入，已保留型号和规格':'报价图已生成')
+ }catch{toast('无法直接保存，画面已保留，可用系统截图')}
+ finally{clearTimeout(timeout);copy.remove()}
+}
 
 
 function act(a){
