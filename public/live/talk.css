@@ -1,7 +1,7 @@
 /* Keep the tool chooser inside the host desk, out of the captured area. */
 #desk:not(.talking) .quickGroup .quickItem small{font-size:14px}
 #desk .quickGroup [data-act=more] i{color:#116b74;background:#e5f6f5}
-#desk.talking>:is(#orders,#checkout,#tools){display:none}
+#desk.talking>:is(#orders,#tools){display:none}
 #talkDesk{display:flex;flex-direction:column;gap:16px;padding:18px;border-radius:16px;border:1px solid var(--edge);background:white;width:100%;height:100%;min-height:0;overflow:auto}
 .talkNav,.talkQuote{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .talkNav strong{font-size:18px}

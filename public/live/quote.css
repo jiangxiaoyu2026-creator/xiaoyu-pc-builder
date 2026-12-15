@@ -70,7 +70,7 @@
 .tryPart>div{min-width:0}
 /* Compact candidate editing on short monitors. Keep the host action row visible. */
 @media(min-width:981px){
- .tight #desk:has(.product):has(.profitCard) #checkout>:is(.title,.tiers){display:none}
+ .tight #desk:has(.product):has(.profitCard) #quoteDetails>:is(.title,.tiers){display:none}
  .tight #desk:has(.product):has(.profitCard) #checkout .profitCard{margin-top:0}
  .tight #desk:has(.product):has(.profitCard) .profitLine span:before{content:"原单 · ";font-size:13px}
  .tight #desk .product{padding-top:8px}
@@ -89,5 +89,5 @@
  .short #desk:has(.product) .tryPart img{width:38px;height:38px}
  .short #desk .quickGroup .quickItem small{display:none}
  .short #desk #qHint:has(.chip):not(:has(.talkShortcut)){display:none}
- .short #desk:has(.product) #checkout>:is(.title,.tiers){display:none}
+ .short #desk:has(.product) #quoteDetails>:is(.title,.tiers){display:none}
 }

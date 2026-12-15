@@ -368,7 +368,6 @@ function broadcastView(){if(cast)return;const msg={s:publicBoard()};try{bc?.post
 function received(v){if(!v?.s)return;margin=v.margin||0;board.innerHTML=v.s;board.querySelectorAll('.liveInvite,.th .loadHere').forEach(el=>el.remove());scaled();fitText();Talk.fitModels()}
 function refreshBoard(){if(Desk.browsing())return;board.innerHTML=mode==='talk'?Talk.screen():mode==="compare"&&state.orders[compare]?compared():stage();fitText();if(mode==='talk')Talk.fitModels();broadcastView()}
 // Keep the host's call clock independent of order history, redraws and the audience feed.
-let callTimer
 function createCallTimer(){
  const key='diyxx-live-call-timer'
  const button=document.createElement('button')
@@ -413,7 +412,6 @@ function createCallTimer(){
 }
 function headUI(){
  $('#top').innerHTML=`<div class="wordmark" title="商品快照 · 12/14"><img class="logo" src="logo.svg" alt="DIYXX"><i></i><span class="name">直播配单台</span></div>${B('cast','直播窗口','split','btn ink')}`
- $('#top .wordmark').after(callTimer)
 }
 function planUI(){
  const i=state.lastIdx!==state.idx&&state.orders[state.lastIdx]?state.lastIdx:state.orders.findLastIndex((a,n)=>n!==state.idx)
@@ -665,7 +663,6 @@ if(bc){bc.onmessage=e=>received(e.data);bc.postMessage('hello')}window.addEventL
 }else{
 if(bc)bc.onmessage=e=>{if(e.data==='hello')broadcastView()};
 Talk.init();Desk.init();Quote.init();
-callTimer=createCallTimer()
 headUI()
 $('#iconQ').innerHTML=I('q');draw();
 document.addEventListener('click',e=>{if(e.target.id==='curtain')return backDialog();let b=e.target.closest('[data-act]');if(!b||b.disabled)return;let a=b.dataset.act;lastEdit='';if(t.final&&/^(row:|item:|price$|shipping$|paste$|try:|manual|goOwn|choose:|go$|own:)/.test(a)){let key=a.split(':')[1];unlockReady();if(a.startsWith('row:'))return openSearch(key)}act(a)});

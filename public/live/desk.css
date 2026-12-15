@@ -28,9 +28,15 @@
 .tiers>div+div{border-left:1px solid var(--edge)}
 .tiers span{font-size:13px;color:#606782;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .tiers b{font:bold 18px/1.25 Arial;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
-#checkout .btn{padding:0 7px;height:41px;font-size:14px}
+#checkout .btn{padding:0 7px;font-size:14px}
+#quoteActions button{height:41px}
 #checkout .keyrow{gap:8px;margin-top:9px}
-#desk.shelving>:not(#shelfDesk){display:none!important}
+#desk.shelving>:not(#shelfDesk,#checkout){display:none!important}
+/* During a comparison or a plaza save, keep just the clock below the host panel. */
+#desk:is(.talking,.shelving) #checkout{order:1;background:none;border:0;box-shadow:none;padding:0}
+#desk:is(.talking,.shelving) #quoteDetails,
+#desk:is(.talking,.shelving) #quoteActions .btn{display:none}
+#desk:is(.talking,.shelving) #quoteActions{margin:0}
 #shelfDesk{border:1px solid #e0e3ef;border-radius:16px;background:white;padding:18px 16px;display:flex;flex-direction:column;gap:13px;min-height:0;height:100%;overflow:auto;scrollbar-width:thin}
 #shelfDesk>*{flex-shrink:0}
 #shelfDesk>.title strong{font-size:18px}
@@ -78,7 +84,7 @@
 .sqDone b{font:bold 23px Arial}
 .sqOpen{color:var(--vio);font-size:14px;text-decoration:none}
 @media(min-width:981px){
- .tight #checkout .btn{height:37px}
+ .tight #quoteActions button{height:37px}
  .tight .tiers{padding:8px 0 3px}
  .short .tiers{padding:6px 0 1px}
  .short .tiers>div{gap:3px}

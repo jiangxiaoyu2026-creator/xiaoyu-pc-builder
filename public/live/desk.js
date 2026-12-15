@@ -131,19 +131,18 @@ const Desk=(()=>{
    el.focus({preventScroll:true});el.select()
  }
  function checkout(){
-   const text=$('#checkout')
+   const text=$('#quoteDetails')
    if($('#checkout .liveMetaInput')||$('#liveDeal'))return
    const profit='<div id="profit" aria-live="polite">'+Quote.margin(t)+'</div>'
-   const saveRow='<div class="keyrow">'+D('save','保存到广场','btn primary','save')+'</div>'
    if(t.final){
-     text.innerHTML='<div class="title"><strong>已确认 '+money(pay())+'</strong>'+B('revise','修改报价','','sub')+'</div>'+profit+saveRow
+     text.innerHTML='<div class="title"><strong>已确认 '+money(pay())+'</strong>'+B('revise','修改报价','','sub')+'</div>'+profit
      return
    }
    const v=gross(t),r=Offer6.quote(v)
    const data=[{name:'标准售价',price:r.standard},...r.tiers.filter(row=>row.multiplier!==1)]
    const hint=r.source==='live'?'后台方案':r.source==='cached'?'上次同步':'12/14 快照'
    const bill='<div class="tiers">'+data.map(row=>'<div title="'+esc(row.name)+'"><span>'+esc(row.name)+'</span><b>'+(v?money(row.price):'—')+'</b></div>').join('')+'</div>'
-   text.innerHTML='<div class="title"><strong>'+(t.requote?'请重新报价':'推荐报价')+'</strong>'+D('syncOffer',hint+' · 含 '+N(r.rate*100)+'% 服务费','sub offerNote')+'</div>'+bill+profit+saveRow
+   text.innerHTML='<div class="title"><strong>'+(t.requote?'请重新报价':'推荐报价')+'</strong>'+D('syncOffer',hint+' · 含 '+N(r.rate*100)+'% 服务费','sub offerNote')+'</div>'+bill+profit
  }
  function reset(){
    const wasOpen=browsing()
@@ -463,10 +462,14 @@ const Desk=(()=>{
    if(notify)toast(ok?'后台报价已更新':'无法更新，继续使用已有方案')
  }
  function init(){
+   // Keep the same button and focus when editing an order or refreshing prices.
+   const actions=$('#quoteActions')
+   actions.innerHTML=D('save','保存到广场','btn primary','save')
+   actions.append(createCallTimer())
    list=Plaza6.snapshot
    syncOffer()
    document.addEventListener('click',e=>{
-     if(pending&&!e.target.closest('#shelfDesk')){e.preventDefault();e.stopImmediatePropagation()}
+     if(pending&&!e.target.closest('#shelfDesk,.callTimer')){e.preventDefault();e.stopImmediatePropagation()}
    },true)
    window.addEventListener('pagehide',()=>{session=null;if(area==='save'||area==='receipt')reset()})
  }
