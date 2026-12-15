@@ -28,6 +28,17 @@ jobs:
           npm install
           npm run build
 
+      - name: Stage verified catalog photos for this import
+        if: contains(github.event.head_commit.message, '[photo-import]')
+        run: |
+          if [ -z "$(fc-list :lang=zh)" ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends fonts-wqy-zenhei
+          fi
+          test -n "$(fc-list :lang=zh)"
+          npm install --no-save --ignore-scripts --prefix "$RUNNER_TEMP/phototools" sharp@0.34.5
+          NODE_PATH="$RUNNER_TEMP/phototools/node_modules" node server_py/scripts/photos/stage.cjs
+
       # 只上传运行所需文件，避免把 node_modules 等构建缓存传到服务器
       - name: Copy files via SSH
         uses: appleboy/scp-action@v0.1.7
@@ -135,6 +146,10 @@ jobs:
               echo "Compose deploy succeeded"
             else
               fallback_deploy
+            fi
+
+            if [ -d "$SERVER_SRC/scripts/photos/staged" ]; then
+              docker exec xiaoyu-pc-builder python /app/server_py/scripts/photos/import_photos.py --apply
             fi
 
             echo "--- Ready ---"
