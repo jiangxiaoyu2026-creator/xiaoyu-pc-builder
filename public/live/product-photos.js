@@ -731,14 +731,14 @@ window.liveProductPhotos = {
   "632b0486-fced-4438-ad8e-833c4a84ef67": "https://dlcdnwebimgs.asus.com.cn/gain/1B13CB54-1C46-4007-8300-2DEBDAE2275F/w800",
   "2fcb4d0b-ea44-445a-8ad9-566edd795ee7": "https://dlcdnwebimgs.asus.com.cn/gain/EED05902-600D-4D1F-979B-CE73C4334101/w800",
   "6bcc3e0b-fdd7-47e1-b6fe-a185373b0149": "https://dlcdnwebimgs.asus.com.cn/gain/36695645-0F1D-4CBC-855B-6E3F6CCC38D4/w800",
-  "ce66fc85-7a60-41bc-92c9-4c979cdd8e5c": "https://dlcdnwebimgs.asus.com.cn/gain/C1FE0FFF-D18E-463F-854B-7098D1551682/w800",
+  "ce66fc85-7a60-41bc-92c9-4c979cdd8e5c": "https://dlcdnwebimgs.asus.com/gain/C1FE0FFF-D18E-463F-854B-7098D1551682/w800",
   "36a5a683-6c12-4903-990e-086cd7a69ac6": "https://dlcdnwebimgs.asus.com.cn/gain/F3960D00-9F95-42A3-9443-5F47E6695F59/w800",
   "9c33d70e-b47b-45c8-b2b9-34b25dac8990": "https://dlcdnwebimgs.asus.com.cn/gain/74D561D3-2ADC-444C-9D30-16C1C556269F/w800",
   "30938b06-8ef3-48cd-b7aa-041140e58f9e": "https://dlcdnwebimgs.asus.com.cn/gain/1FFA596F-A01A-41E3-8661-0491C4922C93/w800",
   "6673399a-306b-45f1-8e03-5d0b11f9f79d": "https://dlcdnwebimgs.asus.com.cn/gain/A1D6D78A-00BE-4F89-A360-2790312CDDAD/w800",
   "a08a6703-e720-437f-95ff-e8dfe6492875": "https://dlcdnwebimgs.asus.com.cn/gain/E9D21454-AF6D-4D15-8A1A-62B50BD8A467/w800",
   "50d3bb99-9724-43ed-954c-7c7a21a4cf52": "https://dlcdnwebimgs.asus.com/gain/FAB54FF6-9777-4FE3-8A24-CBB891477CE3/w800",
-  "8598c18c-c79b-40bb-9c1d-bf19fd394474": "https://dlcdnwebimgs.asus.com.cn/gain/FA7BF8CE-410A-472B-930E-E7BC80152FBE/w800",
+  "8598c18c-c79b-40bb-9c1d-bf19fd394474": "https://dlcdnwebimgs.asus.com/gain/FA7BF8CE-410A-472B-930E-E7BC80152FBE/w800",
   "cf6937f5-1b5b-4119-959d-acc2f0a1c93a": "https://dlcdnwebimgs.asus.com.cn/gain/188ADCD8-F13E-4A24-9906-0D38D834359C/w800",
   "09768651-2412-4557-88c0-6aeb5863736e": "https://dlcdnwebimgs.asus.com/gain/4AD1A5AF-03E6-49EC-BD4B-18A665ACB983/w800",
   "bd91b2b7-0572-4cf0-8c07-93716294da5f": "https://dlcdnwebimgs.asus.com/gain/50E51B47-EC01-433C-9D79-C5895A6EB73D/w800",
@@ -786,9 +786,16 @@ window.livePhotoReferences = {
     "note": "图为黑色 A23 标准版外观，本款为青春版，不含 Type-C 接口。"
   },
   "a43cfd84-4f72-4c27-b173-2945f52fc3cb": {
-    "src": "https://cdnfile.sspai.com/2026/10/29/article/54ec2c7694d35a8e55de63d92aa15efc.png?imageView2%2F2%2Fw%2F1120%2Fq%2F90%2Finterlace%2F1%2Fignore-error%2F1%2Fformat%2Fwebp=",
+    "src": "https://zhongces3.sina.com.cn/product/20251111/08f01cb664f4d5d8a24518d0ca47f719.jpeg",
     "label": "实拍参考",
-    "note": "黑色海王星 EVO 装机实拍，图中配件需另购。图片来源为少数派。"
+    "note": "黑色海王星 EVO 实拍，图片来自新浪众测。图中其他配件需另购。",
+    "alternate": "https://am.zdmimg.com/202610/29/6ae2ffb7280941979.png_e1080.jpg",
+    "alternateNote": "黑色海王星 EVO 实拍，图片来自什么值得买。图中其他配件需另购。"
+  },
+  "9aee5e5c-dc1c-48f0-926d-ddb8a7e98bc5": {
+    "src": "https://img.alicdn.com/bao/uploaded/i4/2206446207729/O1CN01aCTIVhrgPCG1chua_!!2206446207729.png_500x500q90",
+    "label": "同系列外观",
+    "note": "玩嘉天际 X200 系列外观参考。本单为带屏幕版，屏幕配置和颜色以实际选购版本为准。"
   }
 };
 

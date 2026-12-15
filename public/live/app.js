@@ -38,12 +38,13 @@ const prettyName=x=>!x?'':fmt(x.n),full=x=>!x?'':(x.b&&!x.n.startsWith(x.b)?x.b+
 const markPrice=(k,a=t)=>a.own.includes(k)?'自带':a.manual[k]&&!unit(k,a)?'待核价':money(cost(k,a));
 // Keep local WebPs fast. Match other photos by full product ID, never by model name.
 const photoOrigin='https://diyxx.com'
+const referenceSources=new Set(Object.values(window.livePhotoReferences||{}).flatMap(ref=>[ref.src,ref.alternate]).filter(Boolean))
 function trustedPhoto(value){
  if(typeof value!=='string')return ''
  if(/^https:\/\/www\.jonsbo\.com\/Upfiles\/Prod_X\/\d+\.webp$/.test(value))return value
  if(value==='https://cn.deepcool.com/public/ProductFile/DEEPCOOL/Cases/CH270/Gallery/608X760/01.jpg')return value
  if(value==='https://imgheybox.max-c.com/web/bbs/2026/05/25/e97790f7783f741619371f44e2ad891c/thumb.png')return value
- if(value==='https://cdnfile.sspai.com/2026/10/29/article/54ec2c7694d35a8e55de63d92aa15efc.png?imageView2%2F2%2Fw%2F1120%2Fq%2F90%2Finterlace%2F1%2Fignore-error%2F1%2Fformat%2Fwebp=')return value
+ if(referenceSources.has(value))return value
  if(value.startsWith(photoOrigin+'/uploads/'))value=value.slice(photoOrigin.length)
  if(/^\/uploads\/[\w-]+\.(?:avif|webp|png|jpe?g)$/i.test(value))return photoOrigin+value
  if(/^https:\/\/(?:dlcdnwebimgs\.asus\.com(?:\.cn)?|storage-asset\.msi\.com)\/[\w./%()-]+$/i.test(value))return value
@@ -110,6 +111,15 @@ function handlePhotoError(event){
  const el=event.target, x=byID[el?.dataset?.productPhoto]
  if(!x || el.tagName!=='IMG' || !el.isConnected || el.closest?.('[data-quote-copy]'))return
  const src=el.getAttribute('src')
+ const ref=window.livePhotoReferences?.[Plaza6.uuid(x.id)]
+ if(ref?.alternate && src===ref.src){
+   if(!cast && src===photoURL(x)){
+     x.img=ref.alternate
+     photoRefs.set(x,{...ref,note:ref.alternateNote})
+     repaintPhoto(x)
+   }else el.src=ref.alternate
+   return
+ }
  // The vendor specification page uses a smaller WebP of this exact variant.
  if(/^https:\/\/dlcdnwebimgs\.asus\.com(?:\.cn)?\/gain\/[a-f0-9-]+\/w800$/i.test(src)){
    const small=src.replace(/w800$/,'w250/fwebp')
