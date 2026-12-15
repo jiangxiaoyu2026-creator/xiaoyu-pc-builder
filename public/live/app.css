@@ -87,13 +87,18 @@ kbd{font:12px Arial,sans-serif;padding:2px 6px;color:#73788c;background:#f8f9fc;
 .pickHead span,.optionPager span{font-size:16px;color:#5b6281;font-variant-numeric:tabular-nums}
 .pickHead small{font-size:17px;font-weight:550;color:#343865;line-height:1.17;overflow-wrap:anywhere}
 .optionList{flex:1;display:flex;flex-direction:column;padding:7px;gap:4px;min-height:0;background:#fff}
-.optionCard{display:flex;flex-direction:column;align-items:stretch;flex:1;max-height:117px;min-height:0;gap:5px;padding:7px 10px;text-align:left;position:relative;border:2px solid transparent;border-radius:11px}
+.optionCard{--thumb-size:62px;display:flex;flex-direction:column;align-items:stretch;flex:1;max-height:117px;min-height:0;gap:4px;padding:5px calc(var(--thumb-size) + 15px) 5px 9px;text-align:left;position:relative;border:2px solid transparent;border-radius:11px}
+.optionThumb{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:var(--thumb-size);height:var(--thumb-size);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#fff;border-radius:8px;overflow:hidden;pointer-events:none}
+.optionThumb img{width:100%;min-height:0;flex:1;object-fit:contain}
+.optionThumb small{font-size:12px;line-height:15px;color:#626b85}
+.optionThumb.missing{background:#f4f5fa;color:#8990a6}
 .optionCard+.optionCard:not(.picked):after{content:'';position:absolute;top:-4px;left:9px;right:9px;height:1px;background:#e9e9f1}
 .optionCard.picked+.optionCard:after{display:none}
 .optionCard.picked{border-color:#6254e7;background:#f0efff;color:#4131c9}
 .optionCard.picked .optionPrice small{color:#453bb5}
 .optionCard:hover:not(.picked){background:#f6f6ff}
 .optionTitle{display:flex;align-items:center;text-align:left;font-weight:620;line-height:1.17;overflow-wrap:anywhere;text-wrap:pretty;min-height:0;max-height:66px}
+.optionTitle>span{min-width:0}
 .optionPrice{flex-shrink:0;color:inherit}
 .optionPrice b{font:700 22px/1 Arial;letter-spacing:-.4px}
 .optionPrice small{font-size:16px;font-weight:550;color:#626b85}
@@ -242,8 +247,8 @@ body:not(.cast) #board .part:before{right:0}
 .previewTiles img{min-height:0;width:100%;flex:1;object-fit:contain}
 .previewTiles figcaption{font-size:18px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
 /* Show one complete panel of these tall product galleries in the small search tile. */
-.tryPart img[src$="67a34985-a305-42e7-b7d4-6cdb37885497-b6ecbd9bae3542ed.webp"]{object-fit:cover;object-position:center top}
-.tryPart img[src$="1b896d76-d222-4177-bae5-c1f5e902f885-e3eb08b0028bc628.webp"]{object-fit:cover;object-position:center 55%}
+:is(.tryPart,.optionThumb) img[src$="67a34985-a305-42e7-b7d4-6cdb37885497-b6ecbd9bae3542ed.webp"]{object-fit:cover;object-position:center top}
+:is(.tryPart,.optionThumb) img[src$="1b896d76-d222-4177-bae5-c1f5e902f885-e3eb08b0028bc628.webp"]{object-fit:cover;object-position:center 55%}
 
 /* Host-only call timer alongside the plaza action. */
 #quoteActions .callTimer{flex:1.3}

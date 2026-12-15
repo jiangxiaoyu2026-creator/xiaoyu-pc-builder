@@ -14,6 +14,8 @@ const write = (name: string, data: unknown) => writeFileSync('dist/' + dir + '/'
 const idx = labelReviewedModels(read('index.json'));
 const counts = { floor: 0, reversal: 0, invalid: 0 };
 const subset: Record<string, unknown> = {};
+const liveExtra: Record<string, unknown> = {};
+const liveGames: { zh: string; name: string; cover: string | null }[] = [];
 let processedRows = 0;
 for (const g of idx.games) {
     const file = 'games/' + g.queryName + '.json';
@@ -34,8 +36,9 @@ for (const g of idx.games) {
         write(file,d);
         if (g.queryName === 'god-of-war-ragnarök') write('games/god-of-war-ragnarok.json',d);
     }
-    const name = getGameVisual(g).displayName;
-    if (!gamesList.includes(name)) continue;
+    const { displayName: name, coverPath } = getGameVisual(g);
+    if (!publish) liveGames.push({ zh: name, name: g.name, cover: coverPath });
+    if (publish && !gamesList.includes(name)) continue;
     const compact = (kind: 'cpu'|'gpu', names: string[]) => {
         const hardware = kind === 'cpu' ? idx.cpus : idx.gpus;
         const ids = new Map(hardware.filter(h=>h.segment === 'Desktop').map(h=>[h.name,h.queryName]));
@@ -48,7 +51,9 @@ for (const g of idx.games) {
             });
         });
     };
-    subset[name] = { cpu: compact('cpu',cpuList), gpu: compact('gpu',gpuList) };
+    // Extra live-only games use the same audited rows but stay out of the desktop subset.
+    const target = gamesList.includes(name) ? subset : liveExtra;
+    target[name] = { cpu: compact('cpu',cpuList), gpu: compact('gpu',gpuList) };
 }
 const skippedRows = counts.floor + counts.reversal + counts.invalid;
 assert.equal(processedRows + skippedRows, idx.counts.expectedRows);
@@ -64,5 +69,6 @@ if (publish) {
     if (readFileSync('src/data/componentFps.json','utf8') !== json) writeFileSync('src/data/componentFps.json', json);
     mkdirSync('public/live',{ recursive: true });
     await build({ entryPoints: ['scripts/live-game-fps.ts'], bundle:true, format:'iife', target:'es2020',
+        define: { LIVE_GAMES: JSON.stringify(liveGames), LIVE_EXTRA: JSON.stringify(liveExtra) },
         outfile:'public/live/fps-reviewed.js', globalName:'ReviewedFPS', minify:true });
 }

@@ -55,7 +55,13 @@ const Desk=(()=>{
    a.lockedRate=feeRate(a)
  }
  // Bind a spoken price to the specific build, independently of the display settings.
- const signature=a=>JSON.stringify(keys.map(k=>item(k,a)?[a.items[k]||full(item(k,a)),qty(k,a),unit(k,a),a.own.includes(k)]:null).concat(a.shipping,a.cut,a.coupon));
+ function signature(a){
+   const values=keys.map(k=>item(k,a)?[a.items[k]||full(item(k,a)),qty(k,a),unit(k,a),a.own.includes(k)]:null)
+   // Keep existing quotes valid when only the wording changes.
+   const extra=noteCost(a)
+   if(extra)values.push(extra)
+   return JSON.stringify(values.concat(a.shipping,a.cut,a.coupon))
+ }
  function amount(a){return a.estimatedZero?0:a.deal>0&&a.dealKey===signature(a)?a.deal:null}
  function validateDeal(a){
    if(a.autoTitle&&a.autoTitle===a.title)a.title=a.autoTitle=(shortBuild(a)||'广场配单').slice(0,17)
@@ -71,7 +77,8 @@ const Desk=(()=>{
  function summary(){
    const rate=feeRate(), fee=round(standard()-gross())
    const manual=amount(t), diff=manual===null?0:round(manual-standard())
-   return [['配件金额',money(gross())],rate&&['服务费 '+N(rate*100)+'%（整单取整后）',money(fee)],
+   const extra=noteCost(t)
+   return [['配件金额',money(round(gross()-extra))],extra&&['备注金额',money(extra)],rate&&['服务费 '+N(rate*100)+'%（整单取整后）',money(fee)],
      (manual||t.shipping||t.cut||t.coupon)&&['标准售价',money(standard())],
      diff&&[diff<0?'手填优惠':'手填调价',signed(diff)],
      t.shipping&&['运费',money(t.shipping)],t.cut&&['店铺优惠','− '+money(t.cut)],t.coupon&&['平台券','− '+money(t.coupon)]].filter(Boolean)
@@ -245,6 +252,11 @@ const Desk=(()=>{
      details(chosen,true)
    }
  }
+ function publicRows(a){
+   const rows=keys.filter(k=>item(k,a)).map(k=>'<div class="sqPart"><span>'+cats[k]+'</span><b>'+esc(full(item(k,a)))+(qty(k,a)>1?' ×'+qty(k,a):'')+'</b><em>'+markPrice(k,a)+'</em></div>')
+   if(a.noteText||noteCost(a))rows.push('<div class="sqPart"><span>备注</span><b>'+esc(a.noteText||'定制加项')+'</b><em>'+money(noteCost(a))+'</em></div>')
+   return rows
+ }
  function details(x,keep=false){
    if(!x)return
    chosen=x
@@ -252,7 +264,7 @@ const Desk=(()=>{
    const a=base(Plaza6.toOrder(x)), count=Object.keys(parts(a)).length
    const omitted=x.parts.filter(p=>p.unsupported)
    const msg=[...new Set(x.issues)]
-   const rows=keys.filter(k=>item(k,a)).map(k=>'<div class="sqPart"><span>'+cats[k]+'</span><b>'+esc(full(item(k,a)))+(qty(k,a)>1?' ×'+qty(k,a):'')+'</b><em>'+markPrice(k,a)+'</em></div>').concat(
+   const rows=publicRows(a).concat(
      omitted.map(p=>'<div class="sqPart"><span>附加</span><b>'+esc((p.b||'')+' '+(p.n||p.c))+'</b><em>不带入</em></div>'))
    detailCount=Math.max(1,Math.ceil(rows.length/detailRows))
    const group=rows.slice(detailPage*detailRows,(detailPage+1)*detailRows)
@@ -301,11 +313,16 @@ const Desk=(()=>{
         else if(id){meta.unitPrices[k]=price;meta.priceIds[k]=id}
       }else out.items[k]=n>1?{id,quantity:n}:id
    }
+   if(a.noteText||noteCost(a)){
+     out.items.accessory={isCustom:true,name:a.noteText||'定制加项',price:noteCost(a),quantity:1}
+     if(!a.noteText)meta.notePriceOnly=true
+   }
    return out
  }
  function blockReason(){
    const st=statuses(t)
    if(!Object.keys(parts(t)).length)return '请先选择要保存的配件'
+   if(Plaza6.sensitiveNote(t.noteText))return '备注中可能有客户信息，请删除后再发布。'
    if(keys.some(k=>t.manual[k]&&/型号缺失 · 待核价/.test(t.manual[k].n)))return '请先补齐缺失的配件型号'
    if(st.p.length)return '请先核对'+st.p.map(k=>cats[k]).join('、')+'的价格'
    if(st.e.length)return '请先解决兼容冲突 · '+st.e[0].name
@@ -321,15 +338,15 @@ const Desk=(()=>{
    }
    open('save')
    const reason=blockReason(), st=statuses(t)
-   const review=keys.filter(k=>item(k,t)).map(k=>'<div class="sqPart"><span>'+cats[k]+'</span><b>'+esc(full(item(k)))+(qty(k)>1?' ×'+qty(k):'')+'</b><em>'+markPrice(k)+'</em></div>').join('')
+   const review=publicRows(t)
    shelf().innerHTML=head('保存到配置广场')+'<div class="sqScroll sqSave">'+
      '<div class="sqLead"><small>'+(amount(t)?'公开总价 · 已手填':'公开总价 · 当前合计')+'</small><b>'+money(pay())+'</b></div>'+
      (reason?'<p class="sqWarn">'+esc(reason)+'</p>':'')+
      (t.omitted?'<p class="sqWarn">原单有 '+t.omitted+' 项附件未带入，发布时仅含下列配件。</p>':'')+
      (st.miss.length?'<p class="sqWarn">未选'+st.miss.map(k=>cats[k]).join('、')+'。仅发布现有配件。</p>':'')+
      field('sqTitle','公开标题',publicTitle,'text','maxlength="48" autocomplete="off"')+
-     '<details class="sqReview"><summary>核对公开配件 · '+Object.keys(parts(t)).length+' 项</summary>'+review+'</details>'+
-     '<p class="sqCopy">发布后所有人可见。请核对标题和手填型号，避免写入客户信息。昵称、预算、毛利、手填总成本和优惠方案不会公开。</p>'+
+     '<details class="sqReview"><summary>核对公开明细 · '+review.length+' 项</summary>'+review.join('')+'</details>'+
+     '<p class="sqCopy">发布后所有人可见。请核对标题、手填型号和备注，避免写入客户信息。昵称、预算、毛利、手填总成本和优惠方案不会公开。</p>'+
      (reason?'':session?'<div class="between sqAccount"><span>发布账号　<b>'+esc(session.name)+'</b></span>'+D('logout','退出')+'</div>':
      '<div class="sqLogin"><strong>登录 DIYXX</strong><p class="sqCopy">账号密码直接发送至 diyxx.com，本页仅在当前会话内保持登录。</p>'+
      field('sqUser','用户名','','text','autocomplete="off" maxlength="120" spellcheck="false"')+

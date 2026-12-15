@@ -7,7 +7,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const B=(act,label,icon='',cl='btn',tt='')=>`<button type="button" data-act="${esc(act)}" class="${cl}" ${tt?'title="'+esc(tt)+'" aria-label="'+esc(tt)+'"':''}>${icon?I(icon):''}${label}</button>`;
 const field=(name,label,val='',type='text',extra='')=>`<label class="field"><span>${label}</span><input id="${name}" type="${type}" value="${esc(val)}" ${type==='number'?'min="0" step="any" max="9999999"':''} ${extra}></label>`;
 const opt=(id,label,arr,v)=>`<label class="field"><span>${label}</span><select id="${id}">${arr.map(([k,n])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`;
-const base=t=>({id:Math.random().toString(36).slice(2),items:{},own:[],extras:[],prices:{},qty:{},manual:{},game:3,res:1,title:'新配单',nickname:'',uses:[],budget:0,cut:0,coupon:0,shipping:0,gift:'',final:false,doneAt:'',pic:'case',...cp(t)});
+const base=t=>({id:Math.random().toString(36).slice(2),items:{},own:[],extras:[],prices:{},qty:{},manual:{},game:3,res:1,title:'新配单',nickname:'',uses:[],budget:0,cut:0,coupon:0,shipping:0,gift:'',noteText:'',notePrice:0,final:false,doneAt:'',pic:'case',...cp(t)});
 const init=()=>({orders:db.presets.map(base),idx:0}),storeKey='diyxx-live-26-v2',broadcast='diyxx-cast-v2',cast=new URLSearchParams(location.search).has('cast');
 let state=init(),historyStack=[],mode='',q='',cur='gpu',sel=0,scope='',lastEdit='',photo='',compare=null,timer,dupKey='',cachedResults=[],modal='',margin=0,proposal=null,bc,scopeHit='';
 try{let saved=JSON.parse(localStorage.getItem(storeKey));if(saved?.orders?.[saved.idx])state=saved;bc=new BroadcastChannel(broadcast)}catch{}
@@ -20,7 +20,8 @@ for(const order of state.orders){
  delete order.items.mainboard
 }
 let t=state.orders[state.idx];const qEl=$('#query'),board=$('#board');
-let rows=()=>catArr(t),item=(k,a=t)=>byID[a.items[k]]||a.manual[k],qty=(k,a=t)=>a.qty[k]||1,unit=(k,a=t)=>a.prices[k]??item(k,a)?.p??0,cost=(k,a=t)=>a.own.includes(k)?0:unit(k,a)*qty(k,a),parts=(a=t)=>Object.fromEntries(keys.filter(k=>item(k,a)).map(k=>[k,{...item(k,a),qty:qty(k,a)}])),gross=(a=t)=>+keys.reduce((s,k)=>s+cost(k,a),0).toFixed(2),pay=(a=t)=>Desk.amount(a)??Math.max(0,+(Desk.standard(a)+a.shipping-a.cut-a.coupon).toFixed(2)),value=(id,limit=9999999)=>Math.min(limit,Math.max(0,Math.round((parseFloat($(id)?.value)||0)*100)/100)),checks=(a=t)=>checkBuild(parts(a));
+const noteCost=(a=t)=>Number.isFinite(a.notePrice)&&a.notePrice>0?a.notePrice:0
+let rows=()=>catArr(t),item=(k,a=t)=>byID[a.items[k]]||a.manual[k],qty=(k,a=t)=>a.qty[k]||1,unit=(k,a=t)=>a.prices[k]??item(k,a)?.p??0,cost=(k,a=t)=>a.own.includes(k)?0:unit(k,a)*qty(k,a),parts=(a=t)=>Object.fromEntries(keys.filter(k=>item(k,a)).map(k=>[k,{...item(k,a),qty:qty(k,a)}])),gross=(a=t)=>+keys.reduce((s,k)=>s+cost(k,a),noteCost(a)).toFixed(2),pay=(a=t)=>Desk.amount(a)??Math.max(0,+(Desk.standard(a)+a.shipping-a.cut-a.coupon).toFixed(2)),value=(id,limit=9999999)=>Math.min(limit,Math.max(0,Math.round((parseFloat($(id)?.value)||0)*100)/100)),checks=(a=t)=>checkBuild(parts(a));
 function fps(a,g=a.game){
  const cpu=item('cpu',a)?.n,gpu=item('gpu',a)?.n;
  if(!cpu||!gpu)return null;
@@ -95,14 +96,23 @@ function productImage(x,kind='main'){
  }
  const src=photoURL(x)
  if((!src || photoRefs.has(x)) && photoMarker(x))queuePhoto(x)
+ // A candidate tile should identify this model, not a similar series or a generated mock-up.
+ if(kind==='option' && photoRefs.has(x) && !['型号参考','实拍参考'].includes(photoLabel(x)))return ''
  if(!src){
    if(kind==='select')return `<span ${photoMarker(x)}>${I(x.c,40)}</span>`
    if(kind==='trial')return `<span class="noPreview" ${photoMarker(x)}>${I(x.c,24)}暂无图</span>`
    return ''
  }
  if(!cast && src.startsWith('https://dlcdnwebimgs.asus.com.cn/gain/'))watchVendorPhoto(x,src)
+ if(kind==='option')return `<img ${photoMarker(x)} decoding="async" fetchpriority="low" referrerpolicy="no-referrer" src="${esc(src)}" alt="">`
  const cls=kind==='main'&&x.img!=='858c1131'?'onwhite':''
  return `<img ${photoMarker(x)} class="${cls}" referrerpolicy="no-referrer" src="${esc(src)}" alt="${esc(full(x))}">`
+}
+function optionThumb(x,failed=false){
+ const image=failed?'':productImage(x,'option')
+ if(!image)return `<span class="optionThumb missing" ${photoMarker(x)} aria-hidden="true">${I(x.c,25)}<small>暂无图</small></span>`
+ const note=photoRefs.has(x)||x.id==='2843c4f8'?`<small>${esc(photoLabel(x))}</small>`:''
+ return `<span class="optionThumb" aria-hidden="true">${image}${note}</span>`
 }
 
 // Resolve missing or broken photos only for displayed items. A delayed response
@@ -139,9 +149,10 @@ function queuePhoto(x){
 function repaintPhoto(x){
  const selector='[data-product-photo="'+x.id+'"]'
  // Photo responses must leave in-progress nickname, budget and price edits intact.
- const panel=$('#board .rail '+selector)?.closest('.rail')
- if(panel&&!cast&&!Desk.browsing()&&item(x.c)===x){
-   panel.outerHTML=rail(t,x.c,mode)
+ const searching=mode==='search'
+ const panel=$('#board .rail '+selector)?.closest(searching?'.optionThumb':'.rail')
+ if(panel&&!cast&&!Desk.browsing()&&(searching||item(x.c)===x)){
+   panel.outerHTML=searching?optionThumb(x):rail(t,x.c,mode)
    broadcastView()
  }
  if($('#focus '+selector)&&mode==='search')drawTools()
@@ -172,6 +183,8 @@ function handlePhotoError(event){
    return
  }
  if(cast){
+   const thumb=el.closest?.('.optionThumb')
+   if(thumb){thumb.outerHTML=optionThumb(x,true);return}
    el.outerHTML=`<div class="fallback">${I(x.c,54)}<span>图片暂不可用</span></div>`
    return
  }
@@ -238,7 +251,7 @@ function scaled(){
 }
 function fitText(root=board){for(let el of root.querySelectorAll('.fit')){let cap=+el.dataset.size||23,lim=+el.dataset.low||15;el.style.fontSize=cap+'px';const tx=el.firstElementChild;if(tx&&tx.scrollHeight>cap*1.6){let start=cap;while(cap>start-2&&tx.scrollHeight>cap*1.6){cap-=.5;el.style.fontSize=cap+'px'}if(tx.scrollHeight>cap*1.6){cap=start;el.style.fontSize=cap+'px'}}while(cap>lim&&Math.max(el.firstElementChild?.scrollHeight||0,el.scrollHeight)>el.clientHeight+1){cap-=.5;el.style.fontSize=cap+'px'}}}
 function header(a){return Quote.header(a)}
-function listHTML(a,active,st){let all=catArr(a);return `<section class="parts"><div class="th"><span>配件</span><span>品牌与型号</span><span>小计 / 元</span></div><div class="lines">${all.map(k=>{const x=item(k,a),err=st.e.some(r=>r.cats.includes(k)),oz=a.own.includes(k);return `<div class="part ${active===k?'selected':''} ${!x&&!core.includes(k)?'optional':''} ${err?'conflict':''}" data-cat="${k}"><button class="cat" title="查看${cats[k]}图片" data-act="see:${k}">${I(k,24)}${cats[k]}</button><button class="partname fit" data-size="23" data-low="13" data-act="row:${k}" title="${esc(full(x)||'添加'+cats[k])}"><span class="txt">${x?label(x)+(qty(k,a)>1?' × '+qty(k,a):''):`<span class="emptyRow">${core.includes(k)?'选择'+cats[k]:'选填'}</span>`}</span></button><button data-act="item:${k}" title="价格、数量与自带设置" class="amt ${oz?'own':x?.manual&&!unit(k,a)?'pend':''}">${oz?'自带 · ¥0':x?.manual&&!unit(k,a)?'待核价':x?'<span class="currency">¥</span>'+N(cost(k,a)):'—'}</button>${x&&!cast?B('remove:'+k,'','close','quickRemove','移除'+cats[k]):''}</div>`}).join('')}</div><div class="partrowEnd"><button class="stat ${st.status}" data-act="check">${I(st.status==='ok'?'shield':'warn',20)}${mode==='search'?'原单 · ':''}${st.msg}</button>${a.gift?B('shipping','赠 · '+esc(a.gift),'','smallnote'):a.own.length?B('review','自带'+a.own.map(k=>cats[k]).join('、')+'不计价','','smallnote'):a.final?'<span class="smallnote">已确认 · '+esc(a.doneAt)+'</span>':''}</div></section>`}
+function listHTML(a,active,st){let all=catArr(a);return `<section class="parts"><div class="th"><span>配件</span><span>品牌与型号</span><span>小计 / 元</span></div><div class="lines">${all.map(k=>{const x=item(k,a),err=st.e.some(r=>r.cats.includes(k)),oz=a.own.includes(k);return `<div class="part ${active===k?'selected':''} ${!x&&!core.includes(k)?'optional':''} ${err?'conflict':''}" data-cat="${k}"><button class="cat" title="查看${cats[k]}图片" data-act="see:${k}">${I(k,24)}${cats[k]}</button><button class="partname fit" data-size="23" data-low="13" data-act="row:${k}" title="${esc(full(x)||'添加'+cats[k])}"><span class="txt">${x?label(x)+(qty(k,a)>1?' × '+qty(k,a):''):`<span class="emptyRow">${core.includes(k)?'选择'+cats[k]:'选填'}</span>`}</span></button><button data-act="item:${k}" title="价格、数量与自带设置" class="amt ${oz?'own':x?.manual&&!unit(k,a)?'pend':''}">${oz?'自带 · ¥0':x?.manual&&!unit(k,a)?'待核价':x?'<span class="currency">¥</span>'+N(cost(k,a)):'—'}</button>${x&&!cast?B('remove:'+k,'','close','quickRemove','移除'+cats[k]):''}</div>`}).join('')}${Quote.noteRow(a)}</div><div class="partrowEnd"><button class="stat ${st.status}" data-act="check">${I(st.status==='ok'?'shield':'warn',20)}${mode==='search'?'原单 · ':''}${st.msg}</button>${a.gift?B('shipping','赠 · '+esc(a.gift),'','smallnote'):a.own.length?B('review','自带'+a.own.map(k=>cats[k]).join('、')+'不计价','','smallnote'):a.final?'<span class="smallnote">已确认 · '+esc(a.doneAt)+'</span>':''}</div></section>`}
 function gameRows(a){return `<div class="fps"><div class="fpsTop">${B('performance','参考帧率','','label')}<div class="gameRes">${res.map((r,i)=>B('res:'+i,r,'',i===a.res?'on':'')).join('')}</div></div>${db.games.map((g,i)=>{let val=fps(a,i);return `<button class="game ${i===a.game?'on':''}" data-act="game:${i}" title="${g} · ${res[a.res]} ${val?'参考 FPS':'暂无对应条件的预估'}"><img src="data:image/webp;base64,${db.icons[i]}" alt=""><span><span class="gname">${g.replace('赛博朋克 2077','赛博朋克 2077')}</span><span class="track"><i style="width:${val?Math.min(100,val/6.5):0}%"></i></span></span><b>${val||'—'}</b></button>`}).join('')}</div>`}
 function stats(a){let p=parts(a),pts=p.cpu?.score&&p.gpu?.score?((p.cpu.score+p.gpu.score)/10000).toFixed(1):'—',w=Object.values(p).reduce((n,x)=>n+(Number(x.watts)||0)*x.qty,0);return [pts,w&&p.cpu&&p.gpu?w:'—']}
 function rail(a,pic,what){let k=pic||a.pic||'case',x=item(k,a);if(!x&&!pic){k=keys.find(k=>item(k,a)?.img)||'case';x=item(k,a)}
@@ -249,6 +262,7 @@ if(what==='budget'){
  title='钱花在哪'
  const total=Desk.standard(a),fee=+(total-gross(a)).toFixed(2)
  const entries=keys.filter(k=>cost(k,a)>0).map(k=>[cats[k],cost(k,a)])
+ if(noteCost(a))entries.push(['备注',noteCost(a)])
  if(fee>0)entries.push(['服务费',fee])
  entries.sort((a,b)=>b[1]-a[1])
  s=`<div class="paneContent spending"><div class="statText">标准售价 · ${money(total)}</div>${entries.map(([name,price])=>{
@@ -340,9 +354,10 @@ function candidates(rr,chosen){
    const delta=+(pay(trial(x))-pay(t)).toFixed(2),own=remainsOwn(x)
    const diff=own?'自带 · 不计价':same&&delta===0?'原单型号':old?'整单 '+signed(delta):qty(x.c)>1?'× '+qty(x.c):''
    const name=(mixed?cats[x.c]+' · ':'')+full(x)
-   return `<button class="optionCard ${ix===chosen?'picked':''}" data-act="choose:${ix}" data-opt="${ix}" aria-pressed="${ix===chosen}">
-     <span class="optionTitle fit" data-size="21" data-low="13"><span>${esc(name)}</span></span>
+   return `<button class="optionCard ${ix===chosen?'picked':''}" data-act="choose:${ix}" data-opt="${ix}" aria-pressed="${ix===chosen}" title="${esc(name)}">
+     <span class="optionTitle fit" data-size="21" data-low="12"><span>${esc(name)}</span></span>
      <span class="optionPrice"><b>${money(x.p)}</b><small class="${delta<0&&!own?'save':''}">${diff}</small></span>
+     ${optionThumb(x)}
    </button>`
  }).join('')
  return `<section class="rail pickRail" aria-label="候选商品">
@@ -621,7 +636,8 @@ case 'manual':itemUI(cachedResults[sel]?.c||scope||cur,true);break;
 case 'itemGo':case 'manualGo':{const m=doit==='manualGo',k=m?$('#manCat').value:cur,pr=value('#ip'),num=['ram','fan'].includes(k)?Math.max(1,Math.round(value('#iq',99))):(k===cur?qty(k):1),own=$('#io').value==='own';
 if(!m&&!pr&&!own)return toast('请填写有效单价');if(m&&!toText('manName'))return toast('请填写型号');change(()=>{if(m)put(t,temp(k,toText('manName')));t.qty[k]=num;t.prices[k]=pr||(!m?item(k).p:0);if(t.own.includes(k)!==own)toggleOwn(k)});endDialog();if(m)seeNext(k);else dismiss();break}
 case 'remove':{
- if(!keys.includes(k)||!item(k))break
+ const note=k==='note'
+ if(note?!t.noteText&&!noteCost(t):!keys.includes(k)||!item(k))break
  const revised=t.final
  change(()=>{
    // Keep a confirmed quote intact. A single undo also discards the temporary revision.
@@ -629,11 +645,13 @@ case 'remove':{
      t={...cp(t),id:Math.random().toString(36).slice(2),title:t.title.slice(0,13)+' 改单'}
      state.lastIdx=state.idx;state.idx=state.orders.push(t)-1
    }
+   if(note){t.noteText='';t.notePrice=0;return}
    delete t.items[k];delete t.prices[k];delete t.manual[k];delete t.qty[k]
    t.extras=t.extras.filter(z=>z!==k);t.own=t.own.filter(z=>z!==k)
    if(t.pic===k)t.pic='case'
  })
- cur=k;dismiss();toast((revised?'已保留原报价，改单中':'')+'已移除'+cats[k],true);break
+ if(!note)cur=k
+ dismiss();toast((revised?'已保留原报价，改单中':'')+(note?'已清空备注及金额':'已移除'+cats[k]),true);break
 }
 case 'pics':imageChoices();break;
 case 'picshift':{let p=keys.filter(c=>item(c)?.img);if(!p.length)return toast('当前没有可用配图');let i=p.indexOf(photo||t.pic);photo=p[(i+Number(k)+p.length)%p.length];if(mode==='search'||mode==='item'){mode='';scope='';q=''}refreshBoard();drawTools();break}
@@ -681,7 +699,7 @@ if(el.matches('.liveMetaInput'))return
 if(el.closest('.useEditor')&&key==='Escape'){e.preventDefault();Quote.collapse(true);return}
 if(el.matches('.quickRemove,#toolRack button,#orders button')&&(key==='Enter'||key===' '))return
 if(Desk.key(e)||Talk.key(e))return
-if(el.closest('.callHead')&&el.tagName==='BUTTON'&&(key==='Enter'||key===' '))return
+if(el.closest('.callHead,.noteRow')&&el.tagName==='BUTTON'&&(key==='Enter'||key===' '))return
 if(el.matches('input,textarea,select')&&el!==qEl){if(key==='Enter'||key==='Escape')el.blur();return}
 if((e.metaKey||e.ctrlKey)&&lower==='z'&&(!q||el!==qEl)){e.preventDefault();act('undo');return}
 if(e.metaKey||e.ctrlKey||e.altKey)return;

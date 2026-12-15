@@ -21,6 +21,16 @@
 .liveMetaInput{position:absolute;inset:0;background:white;border:1.5px solid var(--vio);box-shadow:0 0 0 3px #5646ed1a;padding:1px 8px;border-radius:7px;height:100%;width:100%;color:#252845;font-size:20px;font-weight:600}
 .wrap-budget .liveMetaInput{left:57px;width:calc(100% - 57px);text-align:right;font-size:23px}
 .wrap-nickname .liveMetaInput{font-size:25px}
+.noteRow :is(.wrap-noteText,.wrap-notePrice){position:relative;min-width:0;height:100%}
+.noteRow .cat svg{width:23px;height:23px}
+.noteRow .partname{overflow:hidden}
+.noteRow .amt{width:100%}
+.noteRow .amt.long{font-size:16px}
+.noteRow .liveMetaInput{inset:4px 0;height:calc(100% - 8px)}
+.wrap-notePrice .liveMetaInput{text-align:right;font-variant-numeric:tabular-nums}
+.noteRow:focus-within:before{background:var(--lav);box-shadow:inset 5px 0 var(--vio)}
+.noteRow:focus-within .cat{color:var(--vio)}
+@media(hover:none){#board .noteRow .quickRemove{opacity:1;pointer-events:auto}}
 .callIdentity:has(.useEditor) .callLine{display:none}
 .useEditor{display:grid;align-items:center;gap:16px;grid-template-columns:295px minmax(0,1fr) 60px;min-width:0;flex:1}
 .useSet{display:grid;grid-template-columns:1fr 1fr 1.28fr;gap:5px 4px}

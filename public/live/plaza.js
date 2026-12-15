@@ -20,7 +20,8 @@ window.Plaza6 = (() => {
   const guid = value => typeof value === 'string' && /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value) ? value.toLowerCase() : '';
   const text = (v,max=160) => typeof v === 'string' ? v.replace(/[\x00-\x1F\x7F\u202a-\u202e\u2066-\u2069]+/g,' ').replace(/\s+/g,' ').trim().slice(0,max) : '';
   const sensitive = /(?:1[3-9]\d{9}|微信|电话|联系方式|[a-z]+:\/\/|@|收件|地址|联系我|QQ号|VX号|客户名)/i;
-  const amount = v => (typeof v === 'number' || (typeof v === 'string' && v.trim())) && Number.isFinite(+v) && +v >= 0 && +v <= 9999999 ? Math.round(+v*100)/100 : null;
+  const sensitiveNote = value => sensitive.test(text(value).normalize('NFKC').replace(/[\s-]/g,''));
+  const amount = v => (typeof v === 'number' || (typeof v === 'string' && v.trim())) && Number.isFinite(+v) && +v >= 0 && +v <= 9999999.99 ? Math.round(+v*100)/100 : null;
   const plain = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   const shortModel = (c,n) => {
     const rule = c === 'gpu' ? /(?:RTX\s*|RX\s*|GTX\s*)?\d{4}\s*(?:TI\s*SUPER|TI|SUPER|XTX|XT)?/i : /(?:[ir][3579][- ]?)?\d{4,5}(?:X3D|KF|KS|[FKXG])?|(?:Ultra\s*)?[579]\s*\d{3}K?F?/i;
@@ -35,7 +36,16 @@ window.Plaza6 = (() => {
   function item(c,value,meta){
     const x = typeof value === 'string' ? {id:value} : plain(value);
     const custom = !!x.isCustom;
-    const name = text(x.name);
+    const name = c==='accessory' && sensitiveNote(x.name) ? '' : text(x.name);
+    const qty = Number.isSafeInteger(+x.quantity) && +x.quantity>0 ? +x.quantity : 1;
+    // The main site's manual accessory is a single free-form line on the live desk.
+    if (c==='accessory' && custom){
+      const p = amount(x.price ?? 0);
+      if (p!==null && amount(p*qty)!==null){
+        const n = meta.notePriceOnly && name==='定制加项' ? '' : name;
+        return {c,b:'',n,p,qty,custom,unsupported:false};
+      }
+    }
     const own = (Array.isArray(meta.own) && meta.own.includes(c)) || (custom && (amount(x.price)===0 || x.price == null) && /^(?:自带|自备)|[（(]自带[）)]$/.test(name));
     const original = guid(x.id);
     const linked = guid(own ? meta.ownIds?.[c] : meta.priceIds?.[c]);
@@ -50,7 +60,6 @@ window.Plaza6 = (() => {
     const missing = !product && !custom && !other;
     const label = (sensitive.test(name) ? '' : name.replace(/[（(]自带[）)]$/,'').trim()) || (missing ? '型号缺失 · 待核价' : '手填'+labels[c]);
     const spec = product || other;
-    const qty = Number.isSafeInteger(+x.quantity) && +x.quantity>0 ? +x.quantity : 1;
     const p = overridePrice ?? (custom ? amount(x.price) : null) ?? spec?.p ?? 0;
     return {c,id:product ? key : '',uuid:full,b:text(spec?.b),n:text(spec?.n)||label,p,qty,own,custom,missing,archived:!!other?.archived,unsupported,override};
   }
@@ -73,7 +82,7 @@ window.Plaza6 = (() => {
     describe(p=>p.unsupported,'仅在预览中显示，未计入新单');
     describe(p=>!p.unsupported && p.missing,'型号缺失，请重新选购或核价');
     describe(p=>!p.unsupported && p.archived,'已下架，保留型号待核价');
-    describe(p=>!p.unsupported && !p.missing && !p.archived && !p.own && !p.p,'单价待核');
+    describe(p=>p.c!=='accessory' && !p.unsupported && !p.missing && !p.archived && !p.own && !p.p,'单价待核');
     const overrides = parts.filter(p=>p.override).length;
     describe(p=>p.override,'沿用手填单价');
     const unknown = Object.keys(raw).some(k=>!k.startsWith('__') && !categories.includes(k) && raw[k]);
@@ -97,6 +106,11 @@ window.Plaza6 = (() => {
     for (const p of row.parts){
       if (p.unsupported) continue;
       const c=p.c;
+      if (c==='accessory'){
+        out.noteText=p.n && p.qty>1 ? p.n+' ×'+p.qty : p.n;
+        out.notePrice=amount(p.p*p.qty);
+        continue;
+      }
       if (p.id) {
         out.items[c]=p.id;
         if(p.override) out.prices[c]=p.p;
@@ -160,5 +174,5 @@ window.Plaza6 = (() => {
       cancel();
     }
   }
-  return {asOf:'2026-12-14',snapshot,search,refresh,toOrder,saved,uuid,archivedPart};
+  return {asOf:'2026-12-14',snapshot,search,refresh,toOrder,saved,uuid,archivedPart,sensitiveNote};
 })();

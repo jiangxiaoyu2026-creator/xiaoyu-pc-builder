@@ -2,7 +2,7 @@
 // The header is mirrored. Prices used for margin calculations live only in #checkout.
 const Quote=(()=>{
  const scenarios=['游戏','直播','生产力','实用','颜值','海景房']
- const fields={title:'配单标题',nickname:'连麦昵称',budget:'预算',basis:'整单实际成本'}
+ const fields={title:'配单标题',nickname:'连麦昵称',budget:'预算',basis:'整单实际成本',noteText:'备注内容',notePrice:'备注金额'}
  const picked=a=>scenarios.filter(s=>a.uses?.includes(s))
  const chips=a=>scenarios.map((s,i)=>{
    const selected=a.uses?.includes(s)||false
@@ -26,6 +26,16 @@ const Quote=(()=>{
    return '<header class="sHead callHead"><img class="liveMark" src="logo.svg" alt="小鱼装机 DIYXX">'+
     '<div class="callIdentity"><div class="callLine">'+cell('nickname',a)+needs(a)+'</div></div>'+
     cell('budget',a)+'</header>'
+ }
+ function noteRow(a){
+   const price=noteCost(a), text=a.noteText||(price?'定制加项':'')
+   const content=text?esc(text):'<span class="emptyRow">选填</span>'
+   const amount=price?'<span class="currency">¥</span>'+N(price):'—'
+   return '<div class="part noteRow'+(price?'':' optional')+'">'+
+     B('meta:noteText','备注','edit','cat','填写备注')+
+     '<div class="wrap-noteText">'+B('meta:noteText','<span class="txt">'+content+'</span>','','partname fit',text||'填写备注，如灯板、定制')+'</div>'+
+     '<div class="wrap-notePrice">'+B('meta:notePrice',amount,'','amt'+(N(price).length>7?' long':''),'手填备注金额')+'</div>'+
+     (text&&!cast?B('remove:note','','close','quickRemove','清空备注及金额'):'')+'</div>'
  }
  function expand(){
    const box=$('#board .callIdentity')
@@ -95,6 +105,30 @@ const Quote=(()=>{
    target.innerHTML=margin(t,draft)
  }
  function fresh(k,a){
+   if(k==='noteText'||k==='notePrice'){
+     // A blur can be followed by a click on the adjacent price or discount.
+     // Keep those buttons mounted while refreshing the amounts.
+     const row=$('#board .noteRow')
+     if(row){
+       const updated=document.createElement('div')
+       updated.innerHTML=noteRow(a)+bottom(a,statuses(a),false)
+       row.classList.toggle('optional',!noteCost(a))
+       for(const sel of ['.noteRow .partname','.noteRow .amt','.bill .dealButton']){
+         const button=$('#board '+sel), next=updated.querySelector(sel)
+         if(!button||!next)continue
+         button.innerHTML=next.innerHTML
+         button.className=next.className
+         if(next.title){button.title=next.title;button.setAttribute('aria-label',next.title)}
+       }
+       if(!row.querySelector('.quickRemove')&&updated.querySelector('.quickRemove'))row.append(updated.querySelector('.quickRemove'))
+       if(!a.noteText&&!noteCost(a))row.querySelector('.quickRemove')?.remove()
+       for(const sel of ['.totalButton','.balance'])$('#board .bill '+sel)?.replaceWith(updated.querySelector(sel))
+       fitText(row)
+     }
+     Desk.checkout()
+     broadcastView()
+     return
+   }
    const el=$('#board .mc-'+k)
    if(el)el.parentElement.outerHTML=cell(k,a)
    if(k==='title'&&!a.nickname){const n=$('#board .mc-nickname');if(n)n.parentElement.outerHTML=cell('nickname',a)}
@@ -116,6 +150,7 @@ const Quote=(()=>{
  function edit(k){
    const costEdit=k==='basis'
    if(!fields[k])return
+   if((k==='noteText'||k==='notePrice')&&mode)dismiss()
    if(!costEdit&&t.final){
      unlockReady()
      if(k==='title')expand()
@@ -123,7 +158,7 @@ const Quote=(()=>{
    const parent=costEdit?$('#profit .profitCard'):$('#board .wrap-'+k)
    if(!parent)return
    if(parent.querySelector('input')){parent.querySelector('input').focus();return}
-   const a=t, isText=k==='title'||k==='nickname'
+   const a=t, isText=k==='title'||k==='nickname'||k==='noteText'
    if(costEdit){
      const tag=parent.querySelector('.profitLine span')
      if(tag)tag.textContent=a.basis?'预估毛利':'预估利润'
@@ -131,9 +166,9 @@ const Quote=(()=>{
    const el=document.createElement('input')
    el.className='liveMetaInput'
    el.setAttribute('aria-label',fields[k])
-   el.setAttribute('placeholder',isText?fields[k]:costEdit?'实际总成本 · 清空恢复估算':'如 8000 或 1万')
+   el.setAttribute('placeholder',k==='noteText'?'如灯板、定制':k==='notePrice'?'金额':isText?fields[k]:costEdit?'实际总成本 · 清空恢复估算':'如 8000 或 1万')
    el.type='text';el.autocomplete='off';el.spellcheck=false
-   el.maxLength=isText?(k==='title'?17:12):16
+   el.maxLength=k==='noteText'?48:isText?(k==='title'?17:12):16
    if(!isText)el.inputMode='decimal'
    el.value=a[k]||''
    if(k==='title'&&a.title==='新配单')el.value=''
@@ -147,6 +182,10 @@ const Quote=(()=>{
      const val=isText?(fmt(raw).slice(0,el.maxLength)||(k==='title'?'新配单':'')):parseMoney(raw,true)
      if(val==null){
        toast('金额格式不正确，已保留原值')
+       return false
+     }
+     if(k==='noteText'&&Plaza6.sensitiveNote(val)){
+       toast('备注会显示在直播画面，请勿填写联系方式')
        return false
      }
      if(k==='nickname'&&/(^|\D)1[3-9]\d{9}(?!\d)/.test(val)){
@@ -174,6 +213,16 @@ const Quote=(()=>{
      e.preventDefault();e.stopPropagation()
      if(finish()===false)return edit(k)
      if(costEdit)return
+     if(k==='noteText'){
+       if(e.key==='Tab'&&e.shiftKey)$('#board [data-act="item:monitor"]')?.focus({preventScroll:true})
+       else edit('notePrice')
+       return
+     }
+     if(k==='notePrice'){
+       if(e.key==='Tab'&&e.shiftKey)edit('noteText')
+       else if(e.key==='Tab')$('#board .dealButton')?.focus({preventScroll:true})
+       return
+     }
      if(k==='title'){
        if(e.key==='Enter')collapse(true)
        else $(e.shiftKey?'#board .useChip:last-child':'#board .useDone')?.focus({preventScroll:true})
@@ -214,5 +263,5 @@ const Quote=(()=>{
    edit('nickname')
    if(innerWidth<=980)$('#frame').scrollIntoView({block:'start'})
  }
- return {header,action,create,estimate,display,margin,parseMoney,init,collapse}
+ return {header,noteRow,action,create,estimate,display,margin,parseMoney,init,collapse}
 })()
