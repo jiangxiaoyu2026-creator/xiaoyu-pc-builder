@@ -1,5 +1,6 @@
 // npm prebuild generates the desktop subset. postbuild also cleans the downloadable
 // component files. Keep the original public snapshot in git for repeatable review.
+import { join } from 'node:path';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { build } from 'esbuild';
 import assert from 'node:assert/strict';
@@ -68,7 +69,18 @@ if (publish) {
     const json = JSON.stringify(subset) + '\n';
     if (readFileSync('src/data/componentFps.json','utf8') !== json) writeFileSync('src/data/componentFps.json', json);
     mkdirSync('public/live',{ recursive: true });
-    await build({ entryPoints: ['scripts/live-game-fps.ts'], bundle:true, format:'iife', target:'es2020',
-        define: { LIVE_GAMES: JSON.stringify(liveGames), LIVE_EXTRA: JSON.stringify(liveExtra) },
-        outfile:'public/live/fps-reviewed.js', globalName:'ReviewedFPS', minify:true });
+    const shared = { entryPoints: ['scripts/live-game-fps.ts'], bundle:true, minify:true,
+        define: { LIVE_GAMES: JSON.stringify(liveGames), LIVE_EXTRA: JSON.stringify(liveExtra) } };
+    await build({ ...shared, format:'iife', target:'es2020',
+        outfile:'public/live/fps-reviewed.js', globalName:'ReviewedFPS' });
+    // Optional path to the separately maintained WeChat project. Its runtime does
+    // not need network access or dynamically evaluated code to query the data.
+    const wx = process.argv.indexOf('--wechat');
+    if (wx !== -1) {
+        const dir = process.argv[wx + 1];
+        assert(dir && JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).name === 'xiaoyu-miniprogram');
+        await build({ ...shared, format:'cjs', target:'es2017', charset:'utf8',
+            banner:{js:'// Generated from scripts/live-game-fps.ts via prepare-game-fps.ts --wechat <miniprogram>'},
+            outfile:join(dir,'src/data/reviewedFps.js') });
+    }
 }

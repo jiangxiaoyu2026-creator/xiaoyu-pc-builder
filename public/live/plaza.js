@@ -95,6 +95,7 @@ window.Plaza6 = (() => {
     const tags = Array.isArray(row.tags) ? row.tags.map(x=>text(x,18)).filter(x=>x&&!sensitive.test(x)).slice(0,8) : [];
     const out = {id,serial,title,date:text(row.createdAt,10),price:amount(row.totalPrice)??0,budget:amount(meta.budget)??0,cpu,gpu,tags,parts,issues,overrides,
       recommended:!!row.isRecommended,showcase:row.showcaseStatus==='approved',streamer:['admin','streamer'].includes(row.authorRole)};
+    if(meta.gameName && window.ReviewedFPS?.games.some(g=>g.zh===meta.gameName)) out.activeGameName=meta.gameName;
     for (const [k,size] of [['game',window.CATALOG.games.length],['res',3]]){
       if (Number.isInteger(meta[k]) && meta[k]>=0 && meta[k]<size) out[k]=meta[k];
     }
@@ -102,7 +103,7 @@ window.Plaza6 = (() => {
   }
   function toOrder(row){
     const out={title:row.title,budget:row.budget,items:{},manual:{},prices:{},qty:{},own:[],extras:[]};
-    for (const key of ['game','res']) if (row[key]!=null) out[key]=row[key];
+    for (const key of ['game','res','activeGameName']) if (row[key]!=null) out[key]=row[key];
     for (const p of row.parts){
       if (p.unsupported) continue;
       const c=p.c;

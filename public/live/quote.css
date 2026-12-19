@@ -101,3 +101,8 @@
  .short #desk #qHint:has(.chip):not(:has(.talkShortcut)){display:none}
  .short #desk:has(.product) #quoteDetails>:is(.title,.tiers){display:none}
 }
+
+.profitReveal,.profitHide{font:inherit;cursor:pointer;color:#5548c4;border:none;border-radius:7px;background:#f1f0fc}
+.profitReveal{display:block;margin-top:7px;padding:7px 12px;width:100%;font-size:13px}
+.profitHide{padding:3px 6px;background:transparent;color:inherit;font-size:12px;text-decoration:underline}
+.profitReveal:hover,.profitHide:hover{background:#e6e3ff}

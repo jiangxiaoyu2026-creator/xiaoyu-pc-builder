@@ -82,10 +82,13 @@ const Quote=(()=>{
    const delta=(Math.round(v*100)-Math.round(base*100))/100
    return {manual,base,delta,ratio:(delta*100/v).toFixed(2)+'%',missing:rows(a)}
  }
+ // Never mirror the host's disclosure preference or costs to a saved quote.
+ let revealedFor=null
  function margin(a,draft){
    const v=draft===undefined?(Desk.amount(a)??((a.final||a.coupon||a.cut||a.shipping)?pay(a):null)):draft
    const cal=estimate(a,v)
    if(!cal)return ''
+   if(revealedFor!==a.id)return '<button type="button" data-act="meta:reveal" class="profitReveal" aria-expanded="false">查看成本与利润</button>'
    const {manual,base,delta,ratio,missing}=cal, draftMode=draft!==undefined
    const moneyText=(delta<0?'−':'')+money(Math.abs(delta))
    const cls=delta<0?' negative':delta===0?' flat':''
@@ -94,7 +97,7 @@ const Quote=(()=>{
    const explanation=manual?'手填总成本':'按配件金额'
    const note=manual?missing.replace('未计','未选'):missing
    return '<div class="profitCard'+cls+'"><div class="profitLine" title="报价减去'+explanation.replace('按','')+'，百分比按报价计算">'+
-      '<span>'+title+'</span><strong class="'+(moneyText.length>9?'longPrice':'')+'">'+moneyText+'</strong><em>'+ratio+'</em></div>'+
+      '<span>'+title+'</span><button type="button" data-act="meta:conceal" class="profitHide" aria-expanded="true" aria-label="隐藏成本与利润">隐藏</button><strong class="'+(moneyText.length>9?'longPrice':'')+'">'+moneyText+'</strong><em>'+ratio+'</em></div>'+
       '<div class="basisLine"><span>'+explanation+' '+money(base)+'</span>'+
       (note?'<small title="'+esc(note)+'">'+esc(note)+'</small>':'')+
       '<button type="button" data-act="meta:basis" title="填入整单实际成本，清空恢复按配件金额估算">'+(manual?'改成本':'填成本')+'</button></div></div>'
@@ -243,6 +246,11 @@ const Quote=(()=>{
    parent.append(el);el.focus({preventScroll:true});el.select()
  }
  function action(k,i){
+   if(k==='reveal'||k==='conceal'){
+     revealedFor=k==='reveal'?t.id:null
+     display()
+     return
+   }
    if(k==='needs')return expand()
    if(k==='done')return collapse(true)
    if(k!=='tag')return edit(k)

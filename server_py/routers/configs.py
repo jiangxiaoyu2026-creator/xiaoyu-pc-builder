@@ -5,6 +5,7 @@ from ..db import get_session
 from ..models import Config, User
 from .auth import get_current_user, get_current_user_optional, get_current_user_optional_strict, get_current_admin
 import uuid
+import re
 import json
 from datetime import datetime
 
@@ -122,7 +123,15 @@ async def get_configs(
                 (Config.tags.like(f'%"{escaped_tag}"%'))
             )
     search_condition = None
-    if search:
+    serial = (search or "").strip().upper()
+    if re.fullmatch(r"(?:CFG-[0-9]{8}-)?[0-9A-F]{8}", serial):
+        # Search within the existing visibility and owner filters. Match only
+        # an exact public serial or the complete eight-character suffix.
+        if not mine and not (current_user and current_user.role == "admin"):
+            query = query.where(Config.status == "published")
+        search_condition = (Config.serialNumber == serial if serial.startswith("CFG-")
+                            else Config.serialNumber.endswith("-" + serial))
+    elif search:
         from ..models import Hardware
         from sqlalchemy import or_
         hw_query = select(Hardware.id).where(

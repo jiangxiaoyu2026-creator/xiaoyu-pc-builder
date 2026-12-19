@@ -1,6 +1,7 @@
 import { cpuList, gpuList } from '../src/data/gameFpsData';
-import { findCpuModel, findGpuModel, getEstimateRows } from '../src/services/buildFps';
+import { findCpuModel, findGpuModel, getEstimateRows, matchBenchmark } from '../src/services/buildFps';
 import { referenceFps } from '../src/services/referenceFps';
+import { benchmarks, type Benchmark, type Reading } from '../src/data/measuredFps';
 import tables from '../src/data/howManyFps1080.json';
 export {cpuList, gpuList, findCpuModel, findGpuModel};
 
@@ -10,9 +11,22 @@ declare const LIVE_EXTRA: Record<string, {cpu: number[][]; gpu: number[][]}>;
 const components = typeof LIVE_GAMES === 'undefined' ? [] : LIVE_GAMES;
 const extra = typeof LIVE_EXTRA === 'undefined' ? {} : LIVE_EXTRA;
 const reference = components.length ? tables.filter(t => !components.some(g => g.zh === t.zh || g.name === t.name)) : [];
+// Keep existing catalog positions stable for stored orders and artwork.
+const measuredNames = new Set(benchmarks.flatMap(b => b.readings.map(r => r.game)));
+const exclusive = [
+    {zh:'三角洲行动', name:'Delta Force', cover:'/images/games/covers/三角洲行动.jpg'},
+    {zh:'永劫无间', name:'NARAKA: BLADEPOINT', cover:null},
+    {zh:'绝区零', name:'Zenless Zone Zero', cover:null},
+    {zh:'生化危机：安魂曲', name:'Resident Evil Requiem', cover:null},
+];
+const catalog = [
+    ...components.map(g => ({...g, reference:false})),
+    ...reference.map(({zh, name, preset}) => ({zh, name, preset, reference:true, cover:null})),
+];
 export const games = [
-    ...components.map(g => ({...g, reference: false})),
-    ...reference.map(({zh, name, preset}) => ({zh, name, preset, reference: true, cover: null})),
+    ...catalog.map(g => ({...g, measured:measuredNames.has(g.zh), measuredOnly:false})),
+    ...exclusive.filter(g => measuredNames.has(g.zh) && !catalog.some(h => h.zh === g.zh))
+        .map(g => ({...g, measured:true, measuredOnly:true, reference:false})),
 ];
 export const referenceCards = [...new Set(reference.flatMap(t => t.rows.map(r => r.gpu)))];
 
@@ -38,11 +52,64 @@ function estimates(cpu: string, gpu: string, height: number) {
     }
     return rows;
 }
-export function lookup(cpu = '', gpu = '', game: string, height: number) {
+export function estimate(cpu = '', gpu = '', game: string, height: number) {
     const key = JSON.stringify([cpu, gpu, height]);
     if (!cache.has(key)) {
         if (cache.size >= 128) cache.clear();
         cache.set(key, estimates(cpu, gpu, height));
     }
     return cache.get(key)?.get(game) ?? null;
+}
+
+// Keep original test conditions and column omissions. A missing low is not zero.
+const heights = { '1080p':1080, '1440p':1440, '4K':2160 };
+function reading(b: Benchmark, r: Reading) {
+    return {
+        cpu:b.cpu, gpu:b.gpu, height:heights[b.resolution], avg:r.fps, low:r.low,
+        settings:r.settings, sourceLabel:b.source, notes:b.notes, review:r.review, generation:r.generation,
+        limited:b.cpu.startsWith('265') || b.gpu === 'RTX 5060 Ti',
+        detail:[r.settings,b.source,b.notes,r.review].filter(Boolean).join(' · '),
+    };
+}
+const byGame = new Map<string, ReturnType<typeof reading>[]>();
+for (const b of benchmarks) for (const r of b.readings) {
+    if (!byGame.has(r.game)) byGame.set(r.game, []);
+    byGame.get(r.game)!.push(reading(b, r));
+}
+
+export function samples(game: string, cpu?: string, gpu?: string, height?: number) {
+    const rows = byGame.get(game) || [];
+    if (!cpu && !gpu && !height) return rows.slice();
+    const canonicalCpu = cpu && findCpuModel(cpu, cpuList);
+    const canonicalGpu = gpu && findGpuModel(gpu, gpuList);
+    return rows.filter(r => (!height || height === r.height)
+        && (!cpu || r.cpu === cpu || (canonicalCpu && findCpuModel(r.cpu,cpuList) === canonicalCpu))
+        && (!gpu || r.gpu === gpu || (canonicalGpu && findGpuModel(r.gpu,gpuList) === canonicalGpu)));
+}
+
+const matched = new Map<string, Benchmark | undefined>();
+function measuredBuild(cpu: string, gpu: string, height: number) {
+    const res = height === 1080 ? '1080p' : height === 1440 ? '1440p' : height === 2160 ? '4K' : null;
+    if (!res || !cpu || !gpu) return;
+    const key = JSON.stringify([cpu,gpu,height]);
+    if (!matched.has(key)) {
+        if (matched.size >= 128) matched.clear();
+        // A 265 with no SKU or a 5060 Ti with no VRAM is available only as an
+        // explicitly named sample. Never match it to a more specific retail SKU.
+        let b = matchBenchmark(cpu,gpu,res);
+        if (b?.gpu === 'RTX 5060 Ti' && gpu !== b.gpu) b = undefined;
+        if (!b && cpu === '265（没调）') b = benchmarks.find(x => x.cpu === cpu && x.gpu === gpu && x.resolution === res);
+        matched.set(key,b);
+    }
+    return matched.get(key);
+}
+export function lookup(cpu = '', gpu = '', game: string, height: number) {
+    if (cpu && gpu && measuredNames.has(game)) {
+        const b = measuredBuild(cpu,gpu,height);
+        const rows = b?.readings.filter(r => r.game === game && !r.generation);
+        if (b && rows?.length === 1 && !rows[0].review) {
+            return {...reading(b,rows[0]), source:'measured' as const};
+        }
+    }
+    return estimate(cpu,gpu,game,height);
 }

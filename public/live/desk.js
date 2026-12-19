@@ -298,7 +298,8 @@ const Desk=(()=>{
 
  // Explicit allowlist. No order titles, budgets, caller identity or session data.
  function payload(a,title){
-   const meta={v:1,game:a.game,res:a.res,own:[],unitPrices:{},ownIds:{},priceIds:{}}
+   const meta={v:1,game:a.game,res:a.res,own:[],unitPrices:{},ownIds:{},priceIds:{},quotedPrices:{},quotedTotal:pay(a)}
+   if(a.activeGameName && window.ReviewedFPS?.games.some(g=>g.zh===a.activeGameName))meta.gameName=a.activeGameName
    const out={title,totalPrice:pay(a),description:'',items:{},status:'published',tags:[],isRecommended:false,buildMeta:{liveDesk:meta}}
    const ids={cpu:'cpuId',gpu:'gpuId',mainboard:'mbId',ram:'ramId',disk:'diskId',power:'psuId',case:'caseId',cooling:'coolId',monitor:'monId'}
    for(const k of keys){
@@ -306,6 +307,7 @@ const Desk=(()=>{
       if(!p)continue
       const n=qty(k,a),own=a.own.includes(k),id=Plaza6.uuid(a.items[k])
       const price=unit(k,a)
+      meta.quotedPrices[k]=own?0:price
       if(id&&ids[k])out[ids[k]]=id
       if(own||!id||price!==p.p){
         out.items[k]={isCustom:true,name:full(p)+(own?'（自带）':''),price:own?0:price,quantity:n}
@@ -315,6 +317,7 @@ const Desk=(()=>{
    }
    if(a.noteText||noteCost(a)){
      out.items.accessory={isCustom:true,name:a.noteText||'定制加项',price:noteCost(a),quantity:1}
+     meta.quotedPrices.accessory=noteCost(a)
      if(!a.noteText)meta.notePriceOnly=true
    }
    return out

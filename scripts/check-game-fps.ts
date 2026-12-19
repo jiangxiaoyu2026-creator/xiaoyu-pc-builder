@@ -87,7 +87,7 @@ import { getGameVisual, findHardwareQueryName, type GameFpsGameData, type GameFp
 import { labelReviewedModels, reviewComponentData } from '../src/services/reviewFps';
 import { findCpuModel, findGpuModel } from '../src/services/buildFps';
 import { cpuList, gpuList, gamesFpsData } from '../src/data/gameFpsData';
-import { lookup } from './live-game-fps';
+import { estimate, lookup, samples } from './live-game-fps';
 import { referenceFps } from '../src/services/referenceFps';
 
 const folder = 'public/data/howmanyfps/2026-06-26';
@@ -99,7 +99,27 @@ assert.equal(lookup('9950X3D', 'RTX 5070', '黑神话：悟空', 1080)?.avg, 50)
 assert.equal(lookup('9950X3D', 'RTX 5070', '黑神话：悟空', 1440), null);
 assert.equal(lookup('9800X3D', 'RTX 5070 Ti', '堡垒之夜', 1080), null);
 assert.equal(lookup('9800X3D', 'RTX 5060 8GB', '赛博朋克 2077', 2160), null);
-assert.equal(lookup('9800X3D', 'RTX 5090 D V2', '反恐精英 2', 1080), null);
+assert.equal(estimate('9800X3D', 'RTX 5090 D V2', '反恐精英 2', 1080), null);
+assert.equal(lookup('9800X3D', 'RTX 5090 D V2', '反恐精英 2', 1080)?.avg, 939);
+for (const game of ['三角洲行动','永劫无间']) {
+    const rows = samples(game).filter(r => r.sourceLabel.startsWith('装机实测表'));
+    assert.equal(rows.length,66);
+    for (const r of rows) {
+        const result = lookup(r.cpu, r.gpu, game, r.height);
+        assert.equal(result?.source,'measured');
+        assert.equal(result?.avg,r.avg);
+        assert.equal(result?.low,undefined);
+    }
+}
+assert.equal(lookup('i5-14600KF散','RTX 5070','三角洲行动',1440)?.avg,251);
+assert.equal(lookup('i5-14600KF散','RTX 5070','三角洲行动',2160),null);
+assert.equal(lookup('i5-14600KF散','RTX 5060 Ti 16GB','三角洲行动',1440),null);
+assert.equal(lookup('i5-14600KF散','','三角洲行动',1440),null);
+assert.equal(lookup('R5 9600X','RTX 5060 Ti 8GB','三角洲行动',1440)?.avg,134);
+assert.equal(lookup('9800X3D盒','RTX 5070','永劫无间',1440)?.avg,304);
+assert.equal(lookup('9800X3D盒','RTX 5070','三角洲行动',1440)?.avg,269);
+assert.equal(lookup('9800X3D盒','RTX 5070','无畏契约',1440)?.avg,504);
+assert.equal(estimate('9800X3D盒','RTX 5070','无畏契约',1440)?.avg,751);
 assert.equal(findGpuModel('RTX 5060 Max-Q', gpuList), undefined);
 assert.equal(findGpuModel('RTX 5060 Ti 016G', gpuList), 'GeForce RTX 5060 Ti 16 GB');
 assert.equal(findGpuModel('RTX 5060 Ti 8GB', gpuList), 'GeForce RTX 5060 Ti 8 GB');

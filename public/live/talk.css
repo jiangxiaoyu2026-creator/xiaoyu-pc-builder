@@ -46,6 +46,7 @@
 .tFoot strong{color:#4737c6;white-space:nowrap}
 .tFoot .tPriceGap{font-size:30px;letter-spacing:-.5px}
 .tFoot span{color:#535c76;font-weight:550;font-size:24px;white-space:nowrap}
+.tPerf+.tFoot span{min-width:0;text-align:right;white-space:normal;line-height:1.2;font-size:22px}
 .vTabs{display:flex;gap:3px;align-items:stretch;background:#f0f1f8;padding:5px;border-radius:15px}
 .vTabs button{flex:auto;padding:0 18px;border-radius:11px;min-height:45px;font-size:27px;font-weight:620;white-space:nowrap;color:#525870}
 .vTabs button[aria-pressed=true],.vTabs button[aria-pressed=true]:hover{background:#5243dc;color:white;box-shadow:0 2px 6px #20138229}
@@ -84,6 +85,8 @@
 .gamePick :is(img,svg),.tName img,.chooseGame img{flex:none}
 .tName{min-width:0}
 .gamePick img{height:45px;width:45px;border-radius:10px;object-fit:cover}
+.tGameMark{display:inline-grid;flex:none;place-items:center;width:32px;height:32px;border-radius:8px;color:#fff;background:linear-gradient(145deg,#28756e,#12213f);font:700 13px/1 Arial,"PingFang SC",sans-serif;letter-spacing:-.5px;text-shadow:none}
+:is(.gamePick,.tName,.chooseGame) .tGameMark{width:40px;height:40px;font-size:17px}
 .gamePick:hover:not(:disabled),.gamePick[aria-expanded=true]{color:#b6fff0}
 .gamePick svg{color:#ddd9fc}
 .vPair{display:grid;grid-template-columns:1fr 68px 1fr}
@@ -96,6 +99,7 @@
 .onAirField svg{opacity:.85}
 .onAirField input{width:100%;height:100%;border:none;flex:1;background:none;letter-spacing:-.75px;font-size:var(--nameSize);font-weight:690;color:inherit;padding:0;line-height:1.2;text-align:center}
 .onAirField input::selection{background:#dcd6ff;color:#23176a}
+.vPair .onAirInput:not(.editing)::placeholder{color:#eeedff;font-size:27px}
 .onAirField:has(.editing),.onAirField:focus-within{color:#282056!important;background:#fff!important;border-color:#a69aff!important;box-shadow:0 0 0 3px #9582fc44}
 .onAirField:hover{border-color:#c3baff}
 .vScores{display:grid;grid-template-columns:1fr 215px 1fr;min-height:82px}
@@ -115,6 +119,10 @@
 .pairCap[aria-pressed=true]{color:#4638c5}
 .pairCap[aria-pressed=true] i{background:#5243dc;color:#fff;border-color:#5243dc}
 .metricTabs button{font-size:25px;padding:0 23px}
+.sampleTools{gap:14px;font-size:24px;color:#404962}
+.sampleTools>span{min-width:0;line-height:1.2}
+.sampleTools button{flex:none;color:var(--vio);border-radius:12px;padding:8px 15px;background:var(--lav);font-weight:610}
+.sampleTools button:hover{background:#e6e3ff}
 .tGrid{display:grid;grid-template-rows:43px repeat(7,minmax(0,1fr));flex:1;min-height:0;margin:3px 38px 8px}
 .tLine{display:grid;grid-template-columns:minmax(0,1fr) 164px 164px 154px;align-items:center;gap:25px;width:100%;text-align:left;border-bottom:1px solid #e5e7f1;letter-spacing:0}
 .tLine:last-child{border-bottom:0}
@@ -125,6 +133,9 @@
 .tLabels span:nth-child(3),.tB{color:#057a69}
 .tName{gap:14px;font-size:30px;font-weight:620;letter-spacing:-.65px;white-space:nowrap}
 .tName img{width:40px;height:40px;border-radius:9px;object-fit:cover}
+.tName small{font-size:19px;flex:none;padding:3px 8px;border-radius:6px;font-weight:600;letter-spacing:0}
+.sampleBadge{background:#dcf6ed;color:#086b59}
+.estimateBadge{background:#f2f2fa;color:#585f79}
 .tVal,.tGap{font:700 34px/1.1 Arial,sans-serif;letter-spacing:-.7px;text-align:right;font-variant-numeric:tabular-nums}
 .tVal{display:flex;align-items:center;justify-content:flex-end;gap:12px}
 .tVal i{flex:1;position:relative;height:8px;background:#eceef6;border-radius:6px;overflow:hidden}
@@ -140,6 +151,11 @@
 .liveDrop{position:absolute;inset:244px 38px auto;z-index:15;overflow:hidden;padding:18px 20px 10px;border-radius:20px;border:2px solid #dcdcef;box-shadow:0 13px 58px #17134c3d,0 0 0 1400px #10143a20;background:white}
 .liveDrop.chooseProduct{top:178px}
 .liveDrop.chooseGame{top:164px;padding-top:16px}
+.liveDrop.chooseSample{top:162px}
+.chooseSample #liveList button[role=option]{height:84px;padding:6px 18px;font-size:29px}
+.chooseSample #liveList button[role=option] b{font-size:31px;color:var(--vio)}
+.sampleName,.sampleName small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sampleName small{font-size:20px;font-weight:500;color:#56627c;margin-top:2px}
 .gameSearch{display:flex;align-items:center;gap:15px;padding:0 16px;border:2px solid #bdb7f6;border-radius:13px;height:63px;margin-bottom:12px;background:#fafaff;color:var(--vio)}
 .gameSearch:focus-within{border-color:#7969fa}
 .gameSearch input{flex:1;height:100%;border:0;background:transparent;font-size:28px;color:var(--ink);caret-color:var(--vio)}
