@@ -120,7 +120,7 @@ const Talk=(()=>{
   if(!visible){root.innerHTML='';return}
   const k=isOpen()?st.kind:'';
   const hint=st?.railPick?'搜索或选择游戏，替换配单上的这一行。按 Esc 取消。':
-   k==='market'?'点左侧型号筛选商品，点曲线定住某一天的价格。':
+   k==='market'?'总览看四类均价。悬停看涨跌，点曲线锁定，点调价次数看明细。':
    k&&isReference()?'仅参考 9950X3D 搭配指定显卡的 1080p 预估。点显卡可换成支持的型号，返回多分辨率可恢复原搭配。':
    inDelta()?'只列出当前分辨率有实测的型号。先选 CPU 或显卡，另一栏会自动筛选。点「重选搭配」可重新选两件。':
    k==='mix'?'点游戏名搜三角洲、永劫等。点「选实测搭配」可查看其他配置，不会改动原单。':
@@ -185,7 +185,7 @@ const Talk=(()=>{
   if(k!=='mix'){st.measured=false;st.sample=null}
   if(!gameInfo[st.game]||gameInfo[st.game].measuredOnly&&!st.measured||
     isReference()&&(!st.referencePair||k==='cpu'||k==='market'))st.game=st.standardGame??0;
-  picker=null;endDialog();qEl.blur();mode='talk';st.kind=k;st.point=-1;st.locked=false;syncDelta();draw();
+  picker=null;endDialog();qEl.blur();mode='talk';st.kind=k;st.ledger=false;st.point=-1;st.locked=false;syncDelta();draw();
   if(isMarket())requestMarket();
   if(innerWidth<=980)$('#frame').scrollIntoView({block:'nearest'})
  }
@@ -243,15 +243,28 @@ const Talk=(()=>{
   }
   if(cmd==='clear'&&picker){picker.filter=0;picker.c28=false;setQuery('');searchChanged();picker.el.focus({preventScroll:true});return}
   if(cmd==='avg'){
+   st.ledger=false;
    const c=st.category;
    if(marketID()==='avg'&&st.lastProduct[c]==='avg')return board.querySelector('#liveField0').focus({preventScroll:true});
    st.picks[c]=marketID()==='avg'?st.lastProduct[c]:'avg';update();return requestMarket()
   }
   if(cmd==='reload')return requestMarket(true);
-  if(cmd==='cat'){st.category=v;update();return requestMarket()}
+  if(cmd==='cat'||cmd==='sector'){
+   if(v!=='all'&&!markets.includes(v))return;
+   st.overview=v==='all';st.ledger=false;
+   if(!st.overview)st.category=v;
+   if(cmd==='sector')st.picks[v]='avg';
+   update();return requestMarket()
+  }
+  if(cmd==='ledger'||cmd==='chart'||cmd==='locate'){
+   st.ledger=cmd==='ledger';st.movePage=st.ledger?+v||0:0;update();
+   if(cmd==='locate'&&ramPlot?.[+v]){st.locked=true;mark(+v);syncPointer()}
+   return
+  }
+  if(cmd==='days'){st.ledger=false;st.days=+v;update();return requestMarket()}
   if(cmd==='game')selectGame(+v);
   if(cmd==='res'&&+v!==st.res)st.sample=null;
-  if(cmd==='res'||cmd==='days')st[cmd]=+v;
+  if(cmd==='res')st.res=+v;
   if(cmd==='res')syncDelta();
   if(cmd==='metric')st.metric=v;
   if(cmd==='fixed'&&st.from[st.kind==='cpu'?'gpu':'cpu'])st.fixed[st.kind]=!st.fixed[st.kind];
@@ -260,6 +273,10 @@ const Talk=(()=>{
  function key(e){
   const k=e.key;
   if(!isOpen())return false;
+  if(isMarket()&&!picker&&k==='Escape'&&(st.ledger||st.locked)){
+   e.preventDefault();st.ledger=false;st.locked=false;update();return true
+  }
+  if(isMarket()&&st.overview&&k!=='Escape')return true;
   if(k==='Escape'){e.preventDefault();if(picker)closePick();else exit();return true}
   if(e.metaKey||e.ctrlKey||e.altKey)return true;
   if(picker){
@@ -513,7 +530,7 @@ const Talk=(()=>{
    st.touched.mix0=st.touched.mix1=true
   }
   else if(p.games)selectGame(value,p.group===2);
-  else if(p.market)st.picks[p.type]=st.lastProduct[p.type]=value;
+  else if(p.market){st.ledger=false;st.picks[p.type]=st.lastProduct[p.type]=value}
   else{
    const pair=names(),i=p.i;
    if(st.kind!=='mix'&&pair[1-i]===value&&pair[i]!==value){
@@ -641,11 +658,16 @@ const Talk=(()=>{
   const key=c+':'+id;
   return (pending.has(key)?'更新中':failed.has(key)?'已存报价':loaded.has(key)?'已更新':'报价快照')+' · '+series(c,id).at(-1)[0]
  }
- async function requestMarket(force=false){
-  const c=st.category,id=marketID(),key=c+':'+id;
+ function requestMarket(force=false){
+  if(st.overview)return Promise.all(markets.map(c=>requestSeries(c,'avg',force)));
+  return requestSeries(st.category,marketID(),force)
+ }
+ async function requestSeries(c,id,force){
+  const key=c+':'+id;
   if(pending.has(key)||(!force&&Date.now()-(loaded.get(key)?.ts||0)<300000))return;
-  const visible=()=>isMarket()&&st.category===c&&marketID()===id;
+  const visible=()=>isMarket()&&(st.overview?id==='avg':st.category===c&&marketID()===id);
   const status=()=>{if(visible()){
+   if(st.overview){refreshBoard();return}
    const field=board.querySelector('.quoteStatus');
    if(field){field.textContent=fetchStatus(c,id);broadcastView()}
   }};
@@ -684,23 +706,117 @@ const Talk=(()=>{
   }
   return days
  }
- function lineChart(points,avg){
+ function priceText(p){
+  return '¥'+Number(p.toFixed(2)).toLocaleString('zh-CN',{maximumFractionDigits:2})
+ }
+ function moves(points){
+  const list=[];
+  for(let i=1;i<points.length;i++){
+   const [date,v]=points[i],from=points[i-1][1],diff=+(v-from).toFixed(2);
+   if(diff)list.push({i,date,from,v,diff})
+  }
+  return list
+ }
+ function changeText(d){
+  return d?(d>0?'涨 ':'降 ')+priceText(Math.abs(d)):'持平'
+ }
+ function marketHead(){
+  return '<header class="tHead mHead"><img src="logo.svg" alt="DIYXX"><span>硬件行情</span>'+
+   tabs('cat',[['all','总览'],...markets.map(z=>[z,cats[z]])],st.overview?'all':st.category,'marketTabs')+'</header>'
+ }
+ function marketOverview(){
+  ramPlot=null;
+  const rows=markets.map(c=>{
+   const points=daily(c,'avg'),n=points.length-1,a=points[0][1],b=points[n][1];
+   const lo=Math.min(...points.map(r=>r[1])),hi=Math.max(...points.map(r=>r[1]));
+   const path=points.map(([,v],i)=>(i?'L':'M')+(4+218*i/(n||1)).toFixed(1)+' '+(hi===lo?33:60-54*(v-lo)/(hi-lo)).toFixed(1)).join('');
+   const status=pending.has(c+':avg')?'更新中':failed.has(c+':avg')?'已存报价':loaded.has(c+':avg')?'已更新':'快照';
+   return `<button type="button" class="mkRow" data-act="talk:sector:${c}">
+     <strong>${cats[c]}</strong><div><b>${priceText(b)}</b><small>${status} · ${mmdd(points[n][0])}</small></div>
+     <svg aria-hidden="true" viewBox="0 0 226 66"><path d="${path}" stroke="currentColor" fill="none" stroke-width="4" stroke-linejoin="round"/></svg>
+     <div class="${b>a?'mkUp':b<a?'mkDown':''}"><b>${!n?'样本不足':pct(a,b)||'持平'}</b><small>${n?'近 '+n+' 天 · '+changeText(+(b-a).toFixed(2)):'仅一个报价日'}</small></div><span>›</span></button>`
+  });
+  return marketHead()+`<main class="tMarket mkOverview">
+  <div class="mkCaption"><b>四类硬件在售均价</b><span>点击分类看走势</span></div>
+  ${tabs('days',days.map((d,i)=>[d,periods[i]]),st.days,'daysTabs')}
+  <div class="mkRows">${rows.join('')}</div></main>
+  <footer class="tFoot marketFoot"><button data-act="talk:reload">刷新行情</button><span>本站报价 · 新品上架和旧款下架会影响均价</span></footer>`
+ }
+ function mkLedger(list,avg){
+  const last=Math.max(0,Math.ceil(list.length/5)-1),page=Math.min(last,Math.max(0,st.movePage||0));
+  const rows=list.slice().reverse().slice(page*5,page*5+5).map(m=>
+   `<button type="button" data-act="talk:locate:${m.i}"><span>${mmdd(m.date)}</span><span>${priceText(m.from)} → ${priceText(m.v)}</span><b class="${m.diff>0?'mkUp':'mkDown'}">${changeText(m.diff)}</b></button>`);
+  return `<div class="mkLedger"><div><strong>${avg?'均价变动':'调价明细'} · ${list.length} 次（按日）</strong>
+    ${page?`<button data-act="talk:ledger:${page-1}">上一页</button>`:''}
+    <span>${page+1} / ${last+1}</span>${page<last?`<button data-act="talk:ledger:${page+1}">下一页</button>`:''}
+    <button data-act="talk:chart">看曲线</button></div>${rows.join('')}</div>`
+ }
+ function mkChart(points,list){
   const vals=points.map(p=>p[1]),lo=Math.min(...vals),hi=Math.max(...vals),last=vals.length-1;
-  const x=i=>Math.round(110+803*i/(last||1)),y=n=>Math.round(264-(n-lo)/(hi-lo||1)*201-(lo===hi?100:0));
-  const coords=points.map(([date,v],i)=>({x:x(i),y:y(v),date,v}));
+  const x=i=>Math.round(110+803*i/(last||1)),y=n=>lo===hi?158:Math.round(256-(n-lo)/(hi-lo)*188);
+  const coords=points.map(([date,v],i)=>({x:x(i),y:y(v),date,v,i}));
   ramPlot=coords;
-  const line=coords.map((p,i)=>(i?avg?'L':'H':'M')+p.x+(i&&!avg?'V':' ')+p.y).join(' ');
-  const grid=(lo===hi?[lo]:[(hi+lo)/2,hi,lo]).map(v=>`<path d="M110 ${y(v)} H913" stroke="#d9dcec" stroke-width="2" stroke-dasharray="7 7"/><text x="97" y="${y(v)+8}" text-anchor="end">${number(Math.round(v))}</text>`).join('');
-  const dots=coords.map((p,i)=>!i||i===last||!avg&&last<100&&p.v!==coords[i-1].v?`<circle cx="${p.x}" cy="${p.y}" r="${i===last?10:6}" fill="#5242dd" stroke="white" stroke-width="3"/>`:'').join('');
+  let prev=null;
+  for(const p of coords){
+   if(p.i&&p.v!==coords[p.i-1].v)prev={from:coords[p.i-1].v,date:p.date,diff:+(p.v-coords[p.i-1].v).toFixed(2)};
+   p.change=prev
+  }
+  let line='M110 '+coords[0].y;
+  for(let i=1;i<=last;i++){
+   const a=coords[i-1],b=coords[i],s=+((b.x-a.x)/3).toFixed(2);
+   line+=a.y===b.y?'H'+b.x:`C${a.x+s} ${a.y} ${b.x-s} ${b.y} ${b.x} ${b.y}`
+  }
+  const grid=(lo===hi?[lo]:[lo,(lo+hi)/2,hi]).map(v=>`<path d="M110 ${y(v)}H913" stroke="#d9dcec" stroke-width="2" stroke-dasharray="7 7"/><text x="97" y="${y(v)+8}" text-anchor="end">${number(Math.round(v))}</text>`).join('');
   const dates=[...new Set([0,Math.round(last/3),Math.round(last*2/3),last])].map(i=>`<text x="${x(i)}" y="321" text-anchor="middle">${mmdd(points[i][0])}</text>`).join('');
-  return `<svg class="tPlot" viewBox="0 0 972 340" aria-label="报价走势，从 ${money(vals[0])} 到 ${money(vals[last])}" role="img">
-   <defs><linearGradient id="talkFill" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#6752ff" stop-opacity=".21"/><stop offset="1" stop-color="#725fff" stop-opacity=".02"/></linearGradient></defs>
-   ${grid}${dates}<path d="${line}V289H110Z" fill="url(#talkFill)"/><path class="tCurve" d="${line}" pathLength="1" fill="none" stroke="#5947eb" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>${dots}
-   <g class="tCross" visibility="hidden"><path stroke="#3824cf" stroke-width="2" stroke-dasharray="5 5" d="M0 12 V290"/><circle r="10" fill="#5140e7" stroke="white" stroke-width="4"/><g><rect x="-122" y="0" width="244" height="49" rx="9" fill="#201855"/><text y="34" text-anchor="middle" fill="white"></text></g></g>
-   </svg>`
+  const keys=[0,...list.map(m=>m.i)];
+  if(keys.at(-1)!==last&&last)keys.push(last);
+  const boxes=[],labels=[];
+  // Prioritize the endpoints and turning points, and stagger close labels.
+  const turns=new Set(list.filter((m,i)=>m.diff*list[i+1]?.diff<0).map(m=>m.i));
+  const priority=i=>i===last||i===0?0:turns.has(i)?1:2;
+  for(const i of [...keys].sort((a,b)=>priority(a)-priority(b)||b-a)){
+   const p=coords[i],t=priceText(p.v),w=t.length*14+14,cx=Math.max(112+w/2,Math.min(968-w/2,p.x));
+
+   for(const dy of [-27,34,-60,67,-93,100,-126,133]){
+    const cy=p.y+dy;
+    if(cy<17||cy>278||boxes.some(q=>Math.abs(q.x-cx)<(q.w+w)/2+4&&Math.abs(q.y-cy)<32))continue;
+    if(coords.some(q=>Math.abs(q.x-cx)<w/2+3&&Math.abs(q.y-cy)<21))continue;
+    boxes.push({x:cx,y:cy,w});
+    labels.push(`<g class="mkLabel" data-quote-index="${i}" style="--at:${(2.9*i/(last||1)).toFixed(3)}s"><path d="M${p.x} ${p.y}L${cx} ${cy}" stroke="#9b94d5" stroke-width="1.5"/><text x="${cx}" y="${cy+8}" text-anchor="middle">${t}</text></g>`);
+    break
+   }
+  }
+  const dots=keys.map(i=>`<circle cx="${x(i)}" cy="${coords[i].y}" r="${i===last?9:5}" fill="#5242dd" stroke="white" stroke-width="2"/>`).join('');
+  // The cursor shows the last recorded quote until the next daily quote is reached.
+  let runner='';
+  if(last){
+   const prices=[0,...list.map(m=>m.i)];
+   runner=`<g class="mkRun"><g>${prices.map((i,k)=>{
+    const p=coords[i],after=prices[k+1]??last+1;
+    return `<g style="--at:${(2.9*i/last).toFixed(4)}s;--span:${(2.9*(after-i)/last).toFixed(4)}s"><rect x="-78" y="-55" width="156" height="42" rx="11" fill="#332294"/><text x="0" y="-26" fill="white" text-anchor="middle">${priceText(p.v)}</text></g>`
+   }).join('')}</g><circle r="9" fill="#5844e9" stroke="white" stroke-width="3"/></g>`
+  }
+  let frames='';
+  coords.forEach((p,i)=>{
+   const q=coords[i+1];
+   if(i&&q&&coords[i-1].y===p.y&&q.y===p.y)return;
+   const count=q&&p.y!==q.y?Math.min(6,Math.ceil((q.x-p.x)/2)):1;
+   for(let k=0;k<count;k++){
+    const f=k/count,py=p.y+((q||p).y-p.y)*f*f*(3-2*f);
+    frames+=(((i+f)*100/(last||1)).toFixed(5))+'%{transform:translate('+(p.x+((q||p).x-p.x)*f).toFixed(1)+'px,'+py.toFixed(1)+'px)}'
+   }
+  });
+  return `<svg class="tPlot mkPlot${last?' mkPlay':''}" viewBox="0 0 972 340" aria-label="报价走势，从 ${priceText(vals[0])} 到 ${priceText(vals[last])}" role="img">
+   <defs><linearGradient id="talkFill" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#6752ff" stop-opacity=".21"/><stop offset="1" stop-color="#725fff" stop-opacity=".02"/></linearGradient><clipPath id="mkWindow"><rect class="mkReveal" x="0" y="0" width="970" height="300"/></clipPath></defs>
+   <style>@keyframes mkTravel{${frames}}</style>${grid}${dates}
+   <g clip-path="url(#mkWindow)"><path d="${line}V289H110Z" fill="url(#talkFill)"/><path d="${line}" fill="none" stroke="#5947eb" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>${dots}</g>
+   ${labels.join('')}${runner}
+   <g class="tCross" visibility="hidden"><path stroke="#3824cf" stroke-width="2" stroke-dasharray="5 5" d="M0 12 V290"/><circle r="10" fill="#5140e7" stroke="white" stroke-width="4"/><g><rect x="-199" y="0" width="398" height="80" rx="13" fill="#201855"/><text y="32" text-anchor="middle" fill="white"></text><text y="65" text-anchor="middle" fill="#e0dbff"></text></g></g></svg>`
  }
  function pointAt(e){
   const svg=e.target.closest('.tPlot');if(!svg){mark(-1);return}
+  const label=e.target.closest('[data-quote-index]');
+  if(label){mark(Number(label.dataset.quoteIndex));return}
   const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*972;
   mark(Math.max(0,Math.min(ramPlot.length-1,Math.round((x-110)/803*(ramPlot.length-1)))))
  }
@@ -714,34 +830,46 @@ const Talk=(()=>{
    const {x,y,date,v}=ramPlot[i];
    g.setAttribute('transform','translate('+x+' 0)');
    g.querySelector('circle').setAttribute('cy',y);
-   g.querySelector('g').setAttribute('transform','translate('+Math.min(845-x,Math.max(126-x,0))+' '+(y>98?y-68:y+18)+')');
-   g.querySelector('text').textContent=mmdd(date)+'  '+money(v)
+   const plot=g.closest('svg');
+   plot.classList.remove('mkPlay');
+   plot.querySelector('.mkRun')?.remove();
+   plot.querySelector('style')?.remove();
+   g.querySelector('g').setAttribute('transform','translate('+Math.min(766-x,Math.max(205-x,0))+' '+(y>130?y-104:y+18)+')');
+   const [top,bottom]=g.querySelectorAll('text'),m=ramPlot[i].change;
+   top.textContent=mmdd(date)+'  '+priceText(v);
+   bottom.textContent=m?(date===m.date?'当日':mmdd(m.date))+'  '+priceText(m.from)+' → '+priceText(v)+'  '+changeText(m.diff):i?'期初以来持平':'期初报价'
+   bottom.style.fontSize=bottom.textContent.length>26?'19px':'24px'
   }
   if(!ramTimer)ramTimer=setTimeout(()=>{ramTimer=null;broadcastView()},55);
   if(i<0&&st.marketDirty&&!picker)refreshBoard()
  }
  function market(){
   st.marketDirty=false;
+  if(st.overview)return marketOverview();
   const c=st.category,id=marketID(),avg=id==='avg',p=byID[id],points=daily(c,id),last=points.length-1,
     [start,a]=points[0],[end,b]=points[last],vals=points.map(r=>r[1]),delta=+(b-a).toFixed(2);
-  const changes=points.filter((v,i)=>i&&v[1]!==points[i-1][1]),recent=changes.at(-1);
+  const changes=moves(points),recent=changes.at(-1);
+  const down=changes.filter(m=>m.diff<0).length,up=changes.length-down;
+  const show=st.ledger&&changes.length;
+  if(show)ramPlot=null;
   const unusual=points.some((v,i)=>i&&Math.abs(v[1]/points[i-1][1]-1)>.25);
-  const status=last<st.days?'近 '+last+' 天':({180:'近半年',365:'近一年'})[st.days]||'近 '+st.days+' 天';
-  const big=delta===0?'持平':(delta>0?'涨 ':'降 ')+money(Math.abs(delta));
+  const status=!last?'仅一天':last<st.days?'近 '+last+' 天':({180:'近半年',365:'近一年'})[st.days]||'近 '+st.days+' 天';
+  const big=delta===0?'持平':(delta>0?'涨 ':'降 ')+priceText(Math.abs(delta));
   const variation=delta===0?'':pct(a,b);
   const inquiry=!avg&&/询价|电询/.test(p.n);
-  const tail=avg?'在售均价受型号上下架影响':inquiry?'询价商品 · 以实际报价为准':unusual?'单日波动超 25% · 请核实报价':recent?'最近调价 '+mmdd(recent[0])+' · 共 '+changes.length+' 次':'区间内报价未变';
-  return '<header class="tHead mHead"><img src="logo.svg" alt="DIYXX"><span>硬件行情</span>'+
-   tabs('cat',markets.map(z=>[z,cats[z]]),c,'marketTabs')+'</header>'+
+  const note=inquiry?'询价 · 请确认报价':unusual?'波动超 25% · 请核价':!last?'仅一个报价日':!recent?'区间内报价未变':avg?'在售均价 · 随上下架变化':'按日统计 · 涨 '+up+' 次 · 降 '+down+' 次';
+  const hoverNote=changes.slice(-6).reverse().map(m=>mmdd(m.date)+'  '+priceText(m.from)+' → '+priceText(m.v)+'  '+changeText(m.diff)).join('&#10;');
+  const detail=recent?'<button class="mkMore" title="'+(show?'返回曲线':hoverNote)+'" type="button" data-act="talk:'+(show?'chart':'ledger:0')+'">'+(show?'返回曲线':(avg?'变动 ':'调价 ')+changes.length+' 次  ›')+'</button>':'';
+  return marketHead()+
    '<main class="tMarket"><div class="marketTools">'+field(0)+
     '<button class="avgBtn" type="button" data-act="talk:avg" aria-pressed="'+avg+'">'+(avg?'查看单品':'在售均价')+'</button></div>'+
     '<section class="tProduct"><div class="tMarketNumbers">'+
-    '<div><span>'+(avg?'在售均价':inquiry?'参考单价':'最新单价')+'</span><b>'+money(b)+'</b></div>'+
+    '<div><span>'+(avg?'在售均价':inquiry?'参考单价':'最新单价')+'</span><b>'+priceText(b)+'</b></div>'+
     '<div><span>'+status+' · '+(variation||'无涨跌')+'</span><b class="'+(delta>0?'up':delta<0?'down':'')+'">'+big+'</b></div>'+
-    '<div><span>期初价格</span><b>'+money(a)+'</b></div></div></section>'+
+    '<div><span>期初价格</span><b>'+priceText(a)+'</b></div></div></section>'+
     tabs('days',days.map((d,i)=>[d,periods[i]]),st.days,'daysTabs')+
-    '<div class="tRange"><b>'+mmdd(start)+' — '+mmdd(end)+'</b><span>最低 <b>'+money(Math.min(...vals))+'</b></span><span>最高 <b>'+money(Math.max(...vals))+'</b></span></div>'+
-     lineChart(points,avg)+'</main><footer class="tFoot marketFoot"><button title="刷新报价" aria-label="刷新报价" data-act="talk:reload">'+I('time',24)+'<strong class="quoteStatus">'+fetchStatus(c,id)+'</strong></button><span>'+esc(tail)+'</span></footer>'
+    '<div class="tRange"><b>'+mmdd(start)+' — '+mmdd(end)+'</b><span>最低 <b>'+priceText(Math.min(...vals))+'</b></span><span>最高 <b>'+priceText(Math.max(...vals))+'</b></span></div>'+
+     (show?mkLedger(changes,avg):mkChart(points,changes))+'</main><footer class="tFoot marketFoot"><button title="刷新报价" aria-label="刷新报价" data-act="talk:reload">'+I('time',24)+'<strong class="quoteStatus">'+fetchStatus(c,id)+'</strong></button><span>'+esc(note)+'</span>'+detail+'</footer>'
  }
  function screen(){return isMarket()?market():sampleLine()}
  return {init,choices,shortcuts,act,sidebar,screen,reset,key,fitModels,gameIcon,openGame,pickGame}

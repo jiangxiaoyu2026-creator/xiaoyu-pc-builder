@@ -221,3 +221,41 @@
 .tCurve{stroke-dasharray:1;animation:quoteLine 1.15s ease-out both}
 .cast .tCurve,.board .tCurve{animation:none}
 @media(prefers-reduced-motion:reduce){.tCurve{animation:none}}
+
+/* Hardware prices on the live board */
+.mHead .marketTabs button{min-width:92px;padding:0 13px}
+.mkOverview{padding:8px 31px 18px}
+.mkCaption,.mkLedger>div{display:flex;align-items:center;justify-content:space-between}
+.mkCaption{font-size:26px;color:#656d85}
+.mkCaption b{font-size:35px;color:#211b51}
+.mkOverview .daysTabs{margin:19px 0 17px}
+.mkRows{display:grid;flex:1;grid-template-rows:repeat(4,1fr);gap:12px;min-height:0}
+.mkRow{display:grid;align-items:center;grid-template-columns:105px 1fr 225px 1.1fr 20px;gap:19px;text-align:left;border-radius:20px;background:#f6f6fd;padding:0 24px;border:2px solid #e5e6f4;font-size:33px;color:#201957;font-variant-numeric:tabular-nums}
+.mkRow:hover,.mkLedger>button:hover{background:#edeaff}
+.mkRow svg{width:100%;color:#5542d6}
+.mkRow div:last-of-type{text-align:right}
+.mkRow small{display:block;font-size:22px;color:#60677f;white-space:nowrap;margin-top:6px}
+.mkRow span{font-size:40px;color:#6557db}
+.mkUp{color:#c43b39}.mkDown{color:#007c63}
+.mkLedger{height:340px;margin:0 32px;font-size:26px;font-variant-numeric:tabular-nums}
+.mkLedger>div{height:54px;gap:18px}
+.mkLedger strong{margin-right:auto}
+.mkLedger>div button,.marketFoot .mkMore{color:#4833cc;background:#eae7ff;border-radius:10px;padding:5px 15px;font-size:24px;font-weight:650}
+.mkLedger>button{display:grid;align-items:center;width:100%;grid-template-columns:150px 1fr 200px;height:55px;border-top:1px solid #dddff1;text-align:left;padding:0 12px}
+.mkLedger b{text-align:right}
+.marketFoot{gap:12px;padding:0 28px}
+.marketFoot strong,.marketFoot span{font-size:22px}
+.mkPlot .tCross text:last-child{font-size:25px}
+.mkPlot .mkLabel text{font-size:23px;fill:#302383;stroke:white;stroke-width:6;paint-order:stroke;stroke-linejoin:round}
+.mkPlot .mkRun{display:none;pointer-events:none}
+.mkPlot .mkRun text{font-size:23px}
+.mkPlot .mkRun>g>g{opacity:0}
+@keyframes mkUnveil{0%{width:110px}99.9%{width:914px}100%{width:970px}}
+@keyframes mkAppear{from{opacity:0}to{opacity:1}}
+@keyframes mkAlive{from,to{opacity:1}}
+@media (prefers-reduced-motion:no-preference){
+ .mkPlay .mkReveal{animation:mkUnveil 2.9s linear both}
+ .mkPlay .mkRun{display:block;opacity:0;animation:mkTravel 2.9s linear both,mkAlive 2.9s linear}
+ .mkPlay .mkRun>g>g{animation:mkAlive var(--span) linear var(--at)}
+ .mkPlay .mkLabel{animation:mkAppear .14s linear var(--at) both}
+}
