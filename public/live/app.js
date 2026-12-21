@@ -290,7 +290,7 @@ function specs(x,k){
 let s=x.s||{}, f=(a,u='')=>s[a]?String(s[a])+u:'', values=({cpu:[f('socket'),f('cores',' 核'),f('threads',' 线程')],mainboard:[f('socket'),f('formFactor'),f('memoryType')],ram:[f('memoryType'),f('capacity',' GB'),f('speed')],gpu:[f('vramCapacity'),f('length',' mm'),f('powerConnector')],power:[f('wattageRated',' W')||f('wattage',' W'),f('formFactor'),f('length',' mm')],case:[f('formFactor'),s.maxGpuLength?'显卡限长 '+f('maxGpuLength',' mm'):''],cooling:[f('type'),f('radiatorSizeMm',' mm')||f('height',' mm')],monitor:[f('screenSize',' 英寸'),f('resolution'),f('refreshRate',' Hz')],fan:[f('type')]})[k]||[];
 return values.filter(v=>v&&v.length<18).map(esc)}
 function picHTML(x,k){return productImage(x) || photoFallback(x,k)}
-function photoFallback(x,k){return `<div class="fallback" ${photoMarker(x)}>${I(k,54)}<span>${x?(specs(x,k).join(' · ')||cats[k]+' · '+esc(x.b||'待核实')):'未选'+cats[k]}</span></div>`}
+function photoFallback(x,k){return `<div class="fallback" ${photoMarker(x)}>${I(k,54)}<span>${x?'暂无图 · '+(specs(x,k).join(' · ')||cats[k]):'未选'+cats[k]}</span></div>`}
 function scaled(){
  const w=Math.min(innerWidth,document.documentElement.clientWidth||innerWidth),h=innerHeight,small=innerWidth<=980
  const usable=w-$('#desk').offsetWidth-(innerWidth<=1150?41:62)
@@ -411,7 +411,7 @@ function find(s,k,usage=recentUsage().parts){
  }
  return result.sort((a,b)=>b.rank-a.rank||b.count-a.count||a.x.p-b.x.p).map(row=>row.x)
 }
-function put(a,x){let k=x.c;delete a.manual[k];delete a.prices[k];a.items[k]=x.id;if(x.manual){delete a.items[k];a.manual[k]=x}if(!core.includes(k)&&!a.extras.includes(k))a.extras.push(k)}
+function put(a,x){let k=x.c;a.lastPhoto=k;delete a.manual[k];delete a.prices[k];a.items[k]=x.id;if(x.manual){delete a.items[k];a.manual[k]=x}if(!core.includes(k)&&!a.extras.includes(k))a.extras.push(k)}
 function remainsOwn(x){return t.own.includes(x.c)&&item(x.c)?.id===x.id}
 function trial(x){let a=cp(t);if(!remainsOwn(x))a.own=a.own.filter(k=>k!==x.c);put(a,x);a.final=false;Desk.preview(t,a);return a}
 // Preview non-quotable parts only when there are no selectable results.
@@ -482,10 +482,14 @@ function candidates(rr,chosen,usage){
  </section>`
 }
 
+// Keyboard focus advances independently of the last confirmed component.
+function displayedPhoto(){
+ return [photo,t.lastPhoto,t.pic].find(k=>k&&item(k))||keys.find(k=>item(k)?.img)||keys.find(k=>item(k))||'case'
+}
 function stage(){
 let searching=mode==='search',usage=searching?recentUsage().parts:null,rr=searching?find(q,scope,usage):[],a=t,selected=null;
 scopeHit='';if(searching&&scope&&!rr.length&&norm(q).length>=3&&/\d/.test(q)){let alt=find(q,'',usage);if(alt.length&&alt.every(x=>x.c===alt[0].c)){rr=alt;scopeHit=rr[0].c}}
-cachedResults=rr;sel=Math.min(sel,Math.max(0,rr.length-1));if(searching&&rr[sel]){selected=rr[sel];a=trial(selected)}let curPic=mode==='item'&&item(cur,t)?cur:photo||t.pic;
+cachedResults=rr;sel=Math.min(sel,Math.max(0,rr.length-1));if(searching&&rr[sel]){selected=rr[sel];a=trial(selected)}const curPic=displayedPhoto();
 const marked=searching?selected?.c||scope:mode==='item'?cur:'';
 const original=statuses(t)
 return header(t)+`<div class="stage">${listHTML(t,marked,original)}${searching?candidates(rr,sel,usage):rail(t,curPic,mode)}</div>`+bottom(a,selected?statuses(a):original,!!selected,pay(t))
@@ -741,7 +745,7 @@ async function embedProduct(img,signal){
  await img.decode()
 }
 async function savePic(){
- dismiss(mode==='item'&&item(cur)?cur:photo)
+ dismiss(displayedPhoto())
  const file='小鱼装机-'+t.title+'-'+pay()+'.png', copy=document.createElement('div')
  copy.className='board'
  copy.style.cssText='position:fixed;left:-12000px;top:0;pointer-events:none'
@@ -813,15 +817,16 @@ case 'remove':{
    if(note){t.noteText='';t.notePrice=0;return}
    delete t.items[k];delete t.prices[k];delete t.manual[k];delete t.qty[k]
    t.extras=t.extras.filter(z=>z!==k);t.own=t.own.filter(z=>z!==k)
+   if(t.lastPhoto===k)delete t.lastPhoto
    if(t.pic===k)t.pic='case'
  })
  if(!note)cur=k
  dismiss();toast((revised?'已保留原报价，改单中':'')+(note?'已清空备注及金额':'已移除'+cats[k]),true);break
 }
 case 'pics':imageChoices();break;
-case 'picshift':{let p=keys.filter(c=>item(c)?.img);if(!p.length)return toast('当前没有可用配图');let i=p.indexOf(photo||t.pic);photo=p[(i+Number(k)+p.length)%p.length];if(mode==='search'||mode==='item'){mode='';scope='';q=''}refreshBoard();drawTools();break}
+case 'picshift':{let p=keys.filter(c=>item(c)?.img);if(!p.length)return toast('当前没有可用配图');let i=p.indexOf(displayedPhoto());photo=p[(i+Number(k)+p.length)%p.length];if(mode==='search'||mode==='item'){mode='';scope='';q=''}refreshBoard();drawTools();break}
 case 'see':endDialog();if(!item(k)){openSearch(k);break}q='';scope='';cur=k;mode='image';photo=k;draw();break;
-case 'pin':change(()=>t.pic=photo||t.pic,false);dismiss();toast('已固定首图 · '+cats[t.pic]);break;
+case 'pin':change(()=>{t.pic=photo||t.pic;delete t.lastPhoto},false);dismiss();toast('已固定首图 · '+cats[t.pic]);break;
 case 'res':change(()=>{t.res=+k},false);draw();break;
 case 'game':if(db.games[+k])change(()=>setRailGame(t,db.games[+k]),false);draw();break;
 case 'railPick':pickRailGame(+k);break;
@@ -882,7 +887,7 @@ if(e.metaKey||e.ctrlKey||e.altKey)return;
 if(key==='Escape'){e.preventDefault();dismiss();return}
 if(key==='/'&&(!q||el!==qEl)){e.preventDefault();unlockReady();openSearch('','');return}
 if(key===' '&&mode==='item'&&el===qEl&&!qEl.value){e.preventDefault();openSearch(cur);return}
-let rowMode=mode==='item'||mode==='search';if(key==='ArrowDown'||key==='ArrowUp'){e.preventDefault();let d=key==='ArrowDown'?1:-1;if(mode==='search'&&cachedResults.length){sel=(sel+d+cachedResults.length)%cachedResults.length;refreshBoard();drawTools();return}let r=rows();cur=rowMode?r[(r.indexOf(cur)+d+r.length)%r.length]:r[0];scope=cur;q='';mode='item';draw();qEl.focus({preventScroll:true});return}
+let rowMode=mode==='item'||mode==='search';if(key==='ArrowDown'||key==='ArrowUp'){e.preventDefault();let d=key==='ArrowDown'?1:-1;if(mode==='search'&&cachedResults.length){sel=(sel+d+cachedResults.length)%cachedResults.length;refreshBoard();drawTools();return}let r=rows();cur=rowMode?r[(r.indexOf(cur)+d+r.length)%r.length]:r[0];scope=cur;q='';mode='item';if(item(cur))photo=cur;draw();qEl.focus({preventScroll:true});return}
 if(key==='Enter'&&(el===qEl||rowMode)){e.preventDefault();if(mode==='search'&&cachedResults.length)choose(sel,e.shiftKey);else if(q)itemUI(scope||cur,true);else if(mode==='item')seeNext(cur);else openSearch(cur);return}
 if(el!==qEl&&(key.length===1&&/[a-zA-Z0-9\u4e00-\u9fa5]/.test(key))){e.preventDefault();unlockReady();openSearch(mode==='item'?cur:'',key)}
 });
