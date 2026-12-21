@@ -377,8 +377,40 @@ ${Desk.footer(a,st,v,msg,small,bal,hasPrice)}</footer>`}
 
 const brands={微星:'msi wx',华硕:'asus hs',技嘉:'gigabyte jj',七彩虹:'colorful qch',影驰:'galaxy yc',金百达:'kingbank jbd',乔思伯:'jonsbo qsb',联力:'lianli ll',利民:'thermalright lm',长城:'greatwall',英特尔:'intel',AMD:'锐龙 ryzen',Intel:'英特尔 酷睿',金士顿:'kingston jsd',三星:'samsung'};const index=db.list.map(x=>({x,long:compact([cats[x.c],x.b,x.n,x.s.gpuChip||'',x.s.memoryType||'',x.s.socket||'',x.s.chipset||'',brands[x.b]||'',aliases[x.c]].join(' ')),short:compact(x.b+x.n)}));
 function norm(s){return compact(s).replace(/9800?3?x?3d|98x3d|98033d/g,'9800x3d').replace(/七彩虹科技/,'七彩虹').replace(/gamingpluswifi/g,'gamingpluswifi')}
-function find(s,k){let ts=s.trim().split(/\s+/g).map(norm).filter(Boolean),together=norm(s);if(!together&&!k)return [];
-let result=[];for(let {x,long,short} of index){if(k&&x.c!==k)continue;let match=ts.every(q=>long.includes(q));if(!match&&!long.includes(together))continue;let rank=(!together&&item(x.c)?.id===x.id)?100:0;if(together){if(short.includes(together))rank+=30;if(compact(x.n).startsWith(together))rank+=10;if(ts.every(q=>short.includes(q)))rank+=20;if(x.c===cur)rank+=4;if(x.c==='gpu'&&!/ti/.test(together)&&/\dti/i.test(compact(x.n)))rank-=10}result.push([x,rank])}return result.sort((a,b)=>b[1]-a[1]||a[0].p-b[0].p).map(x=>x[0])}
+// One vote per real order and category. Undo and corrections automatically update the counts.
+function recentUsage(){
+ const parts=new Map(),builds=new Map()
+ for(const order of state.orders.slice(-50)){
+   if(order.plazaSerial)builds.set(order.plazaSerial,(builds.get(order.plazaSerial)||0)+1)
+   const sample=db.presets.find(p=>p.title===order.title)
+   for(const [k,id] of Object.entries(order.items)){
+     if(sample?.items[k]===id||order.own.includes(k)||byID[id]?.c!==k)continue
+     parts.set(id,(parts.get(id)||0)+1)
+   }
+ }
+ return {parts,builds}
+}
+function find(s,k,usage=recentUsage().parts){
+ const ts=s.trim().split(/\s+/g).map(norm).filter(Boolean),together=norm(s)
+ if(!together&&!k)return []
+ const result=[]
+ for(const {x,long,short} of index){
+   if(k&&x.c!==k)continue
+   if(!ts.every(word=>long.includes(word))&&!long.includes(together))continue
+   let rank=!together&&item(x.c)?.id===x.id?100:0
+   if(together){
+     const model=compact(x.n)
+     if(short===together||model===together)rank+=100
+     if(short.includes(together))rank+=30
+     if(model.startsWith(together))rank+=10
+     if(ts.every(word=>short.includes(word)))rank+=20
+     if(x.c===cur)rank+=4
+     if(x.c==='gpu'&&!/ti/.test(together)&&/\dti/i.test(model))rank-=10
+   }
+   result.push({x,rank,count:usage.get(x.id)||0})
+ }
+ return result.sort((a,b)=>b.rank-a.rank||b.count-a.count||a.x.p-b.x.p).map(row=>row.x)
+}
 function put(a,x){let k=x.c;delete a.manual[k];delete a.prices[k];a.items[k]=x.id;if(x.manual){delete a.items[k];a.manual[k]=x}if(!core.includes(k)&&!a.extras.includes(k))a.extras.push(k)}
 function remainsOwn(x){return t.own.includes(x.c)&&item(x.c)?.id===x.id}
 function trial(x){let a=cp(t);if(!remainsOwn(x))a.own=a.own.filter(k=>k!==x.c);put(a,x);a.final=false;Desk.preview(t,a);return a}
@@ -422,7 +454,7 @@ function previewPanel(matches){
  return `<section class="rail pickRail" aria-label="配件预览"><div class="pickHead"><div><b>配件预览</b><span>未计入总价</span></div></div><div class="previewTiles">${tiles}</div></section>`
 }
 const pageSize=5
-function candidates(rr,chosen){
+function candidates(rr,chosen,usage){
  clearTimeout(accessoryTimer)
  if(!rr.length&&compact(q).length>=2){
    const previews=previewMatches(q)
@@ -437,8 +469,9 @@ function candidates(rr,chosen){
    const delta=+(pay(trial(x))-pay(t)).toFixed(2),own=remainsOwn(x)
    const diff=own?'自带 · 不计价':same&&delta===0?'原单型号':old?'整单 '+signed(delta):qty(x.c)>1?'× '+qty(x.c):''
    const name=(mixed?cats[x.c]+' · ':'')+full(x)
+   const frequent=usage.get(x.id)>=2
    return `<button class="optionCard ${ix===chosen?'picked':''}" data-act="choose:${ix}" data-opt="${ix}" aria-pressed="${ix===chosen}" title="${esc(name)}">
-     <span class="optionTitle fit" data-size="21" data-low="12"><span>${esc(name)}</span></span>
+     <span class="optionTitle fit" data-size="21" data-low="12"><span>${frequent?'<em class="often">常用</em>':''}${esc(name)}</span></span>
      <span class="optionPrice"><b>${money(x.p)}</b><small class="${delta<0&&!own?'save':''}">${diff}</small></span>
      ${optionThumb(x)}
    </button>`
@@ -450,20 +483,67 @@ function candidates(rr,chosen){
 }
 
 function stage(){
-let searching=mode==='search',rr=searching?find(q,scope):[],a=t,selected=null;
-scopeHit='';if(searching&&scope&&!rr.length&&norm(q).length>=3&&/\d/.test(q)){let alt=find(q,'');if(alt.length&&alt.every(x=>x.c===alt[0].c)){rr=alt;scopeHit=rr[0].c}}
+let searching=mode==='search',usage=searching?recentUsage().parts:null,rr=searching?find(q,scope,usage):[],a=t,selected=null;
+scopeHit='';if(searching&&scope&&!rr.length&&norm(q).length>=3&&/\d/.test(q)){let alt=find(q,'',usage);if(alt.length&&alt.every(x=>x.c===alt[0].c)){rr=alt;scopeHit=rr[0].c}}
 cachedResults=rr;sel=Math.min(sel,Math.max(0,rr.length-1));if(searching&&rr[sel]){selected=rr[sel];a=trial(selected)}let curPic=mode==='item'&&item(cur,t)?cur:photo||t.pic;
 const marked=searching?selected?.c||scope:mode==='item'?cur:'';
 const original=statuses(t)
-return header(t)+`<div class="stage">${listHTML(t,marked,original)}${searching?candidates(rr,sel):rail(t,curPic,mode)}</div>`+bottom(a,selected?statuses(a):original,!!selected,pay(t))
+return header(t)+`<div class="stage">${listHTML(t,marked,original)}${searching?candidates(rr,sel,usage):rail(t,curPic,mode)}</div>`+bottom(a,selected?statuses(a):original,!!selected,pay(t))
 }
 function publicBoard(){
  if(Desk.browsing())return Desk.audience()
- let markup=board.innerHTML
+ let markup=board.innerHTML.replace(/<figure class="photoZoom">[\s\S]*?<\/figure>/g,'')
  if($('#board .useEditor'))markup=markup.replace(/<header class="sHead callHead">[\s\S]*?<\/header>/,()=>header(t))
  return markup.replace(/<input\b[^>]*class="liveMetaInput"[^>]*>/g,'').replace(/<input\b[^>]*id="liveDeal"[^>]*>/g,"").replace(/<button\b[^>]*class="quickRemove"[^>]*>[\s\S]*?<\/button>/g,'')}
 function broadcastView(){if(cast)return;const msg={s:publicBoard()};try{bc?.postMessage(msg);localStorage.setItem(broadcast,JSON.stringify(msg))}catch{}}
-function received(v){if(!v?.s)return;margin=v.margin||0;board.innerHTML=v.s;board.querySelectorAll('.liveInvite,.th .loadHere').forEach(el=>el.remove());scaled();fitText();Talk.fitModels()}
+// A temporary enlargement never enters the quote or the saved broadcast snapshot.
+function showZoom(id,source){
+ board.querySelector('.photoZoom')?.remove()
+ const x=byID[id],stage=board.querySelector('.stage'),src=trustedPhoto(source)||photoURL(x)
+ if(!x||!stage||!src)return
+ const box=document.createElement('figure')
+ box.className='photoZoom'
+ box.innerHTML=`<img referrerpolicy="no-referrer" src="${esc(src)}" alt=""><figcaption><small>${cats[x.c]} · ${esc(photoLabel(x))}</small>${esc(full(x))}</figcaption>`
+ box.querySelector('img').onerror=()=>box.remove()
+ stage.append(box)
+}
+function initZoom(){
+ let target,delay,active=''
+ function display(id){
+   active=id
+   const src=trustedPhoto(byID[id]?.img)
+   showZoom(id,src)
+   try{bc?.postMessage({zoom:id,src})}catch{}
+ }
+ function clear(){
+   clearTimeout(delay)
+   target=null
+   if(active)display('')
+ }
+ document.addEventListener('pointerover',e=>{
+   if(e.pointerType!=='mouse'||modal||Desk.active())return
+   const img=e.target.closest('.optionThumb img,.photoArea img,.tryPart img,.paneContent img[data-product-photo]')
+   if(!img?.dataset.productPhoto)return
+   clear()
+   target=img
+   delay=setTimeout(()=>{
+     const ready=()=>{
+       if(img===target&&img.isConnected&&img.matches(':hover')&&img.naturalWidth)display(img.dataset.productPhoto)
+     }
+     if(img.complete)ready()
+     else img.addEventListener('load',ready,{once:true})
+   },180)
+ })
+ document.addEventListener('pointerout',e=>{if(e.target===target)clear()})
+ document.addEventListener('pointerdown',clear,true)
+ document.addEventListener('keydown',e=>{
+   if(active&&e.key==='Escape'){e.stopImmediatePropagation();e.preventDefault()}
+   clear()
+ },true)
+ window.addEventListener('blur',clear)
+ window.addEventListener('pagehide',clear)
+}
+function received(v){if(typeof v?.zoom==='string'){showZoom(v.zoom,v.src);return}if(!v?.s)return;margin=v.margin||0;board.innerHTML=v.s;board.querySelectorAll('.liveInvite,.th .loadHere').forEach(el=>el.remove());scaled();fitText();Talk.fitModels()}
 function refreshBoard(){if(Desk.browsing())return;board.innerHTML=mode==='talk'?Talk.screen():mode==="compare"&&state.orders[compare]?compared():stage();fitText();if(mode==='talk')Talk.fitModels();broadcastView()}
 // Keep the host's call clock independent of order history, redraws and the audience feed.
 function createCallTimer(){
@@ -544,7 +624,7 @@ function drawTools(){
  if(qEl.value!==q)qEl.value=q
  $('#slash').hidden=search||!!q
  qh.innerHTML=search||edit?
-    `${scope?B('global','搜全库','','chip'):''}<span>${edit?'直接输入型号，回车跳过':!x?'未选用任何商品':'↑ ↓ 选款　回车确认'}</span>`:
+    `${scope?B('global','搜全库','','chip'):''}<span>${edit?'空格看候选，回车跳过':!x?'未选用任何商品':'悬停看图　↑↓ 选款　↵ 确认'}</span>`:
     !mode?`<span>试选</span>${['9800X3D','微星 B850','5070 Ti'].map(s=>B('try:'+s,s,'','chip')).join('')}`:''
  const compactTools=search||edit||mode==='compare'
  $('#toolRack').hidden=!compactTools
@@ -776,7 +856,7 @@ document.body.classList.add('cast');document.title='小鱼装机 · 观众画面
 if(bc){bc.onmessage=e=>received(e.data);bc.postMessage('hello')}window.addEventListener('storage',e=>{if(e.key===broadcast&&e.newValue)received(JSON.parse(e.newValue))})
 }else{
 if(bc)bc.onmessage=e=>{if(e.data==='hello')broadcastView()};
-Talk.init();Desk.init();Quote.init();
+Talk.init();Desk.init();Quote.init();initZoom();
 headUI()
 $('#iconQ').innerHTML=I('q');draw();
 document.addEventListener('click',e=>{if(e.target.id==='curtain')return backDialog();let b=e.target.closest('[data-act]');if(!b||b.disabled)return;let a=b.dataset.act;lastEdit='';if(t.final&&/^(row:|item:|price$|shipping$|paste$|try:|manual|goOwn|choose:|go$|own:)/.test(a)){let key=a.split(':')[1];unlockReady();if(a.startsWith('row:'))return openSearch(key)}act(a)});
@@ -801,6 +881,7 @@ if((e.metaKey||e.ctrlKey)&&lower==='z'&&(!q||el!==qEl)){e.preventDefault();act('
 if(e.metaKey||e.ctrlKey||e.altKey)return;
 if(key==='Escape'){e.preventDefault();dismiss();return}
 if(key==='/'&&(!q||el!==qEl)){e.preventDefault();unlockReady();openSearch('','');return}
+if(key===' '&&mode==='item'&&el===qEl&&!qEl.value){e.preventDefault();openSearch(cur);return}
 let rowMode=mode==='item'||mode==='search';if(key==='ArrowDown'||key==='ArrowUp'){e.preventDefault();let d=key==='ArrowDown'?1:-1;if(mode==='search'&&cachedResults.length){sel=(sel+d+cachedResults.length)%cachedResults.length;refreshBoard();drawTools();return}let r=rows();cur=rowMode?r[(r.indexOf(cur)+d+r.length)%r.length]:r[0];scope=cur;q='';mode='item';draw();qEl.focus({preventScroll:true});return}
 if(key==='Enter'&&(el===qEl||rowMode)){e.preventDefault();if(mode==='search'&&cachedResults.length)choose(sel,e.shiftKey);else if(q)itemUI(scope||cur,true);else if(mode==='item')seeNext(cur);else openSearch(cur);return}
 if(el!==qEl&&(key.length===1&&/[a-zA-Z0-9\u4e00-\u9fa5]/.test(key))){e.preventDefault();unlockReady();openSearch(mode==='item'?cur:'',key)}

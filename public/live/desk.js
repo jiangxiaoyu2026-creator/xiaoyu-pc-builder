@@ -218,7 +218,9 @@ const Desk=(()=>{
    }
  }
  function renderList(restore=false){
+   const usage=recentUsage().builds
    matches=Plaza6.search(list,query).filter(x=>!filter||x[filter])
+   matches.sort((a,b)=>(usage.get(b.serial||b.id)||0)-(usage.get(a.serial||a.id)||0))
    if(restore&&chosen)cursor=Math.max(0,matches.findIndex(x=>x.id===chosen.id))
    cursor=Math.min(cursor,Math.max(0,matches.length-1))
    $('#sqCount').innerHTML=source()
@@ -282,7 +284,7 @@ const Desk=(()=>{
    const a=base(Plaza6.toOrder(chosen))
    if(!Object.keys(parts(a)).length)return
    a.title=a.autoTitle=(shortBuild(a)||'广场配单').slice(0,17);a.budget=0
-   a.plazaSerial=chosen.serial;a.omitted=chosen.parts.filter(p=>p.unsupported).length
+   a.plazaSerial=chosen.serial||chosen.id;a.omitted=chosen.parts.filter(p=>p.unsupported).length
    const warning=chosen.issues.length
    add(a)
    toast(warning?'已载入新单，请核对明细':'已载入新单，原单已保留',true)
