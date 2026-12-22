@@ -1,0 +1,6 @@
+Source Han Sans CN Medium (思源黑体 CN Medium)
+Copyright © 2014 Adobe Systems Incorporated. All Rights Reserved.
+Licensed under the Apache License, Version 2.0. See Apache-2.0.txt.
+
+Modified 2026-12-23 for the DIYXX live desk. spending-v1.ttf is a HarfBuzz
+subset of version 1.000 containing only the glyphs for the spending panel.

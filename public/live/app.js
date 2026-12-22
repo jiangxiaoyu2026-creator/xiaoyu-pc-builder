@@ -340,7 +340,7 @@ if(what==='budget'){
  entries.sort((a,b)=>b[1]-a[1])
  s=`<div class="paneContent spending">${entries.map(([name,price])=>{
    const v=total?Math.round(100*price/total):0,amount=money(price)
-   return `<div class="slice"><div><b>${name}</b><span class="num share">${v||'&lt;1'}%</span><span class="num amount${amount.length>11?' long':''}">${amount}</span></div><span class="portion"><i style="width:${Math.max(v,1)}%"></i></span></div>`
+   return `<div class="slice"><div><b>${name}</b><span class="num share">${v||'&lt;1'}%</span><span class="num amount${amount.length>10?' long':''}">${amount}</span></div><span class="portion"><i style="width:${Math.max(v,1)}%"></i></span></div>`
  }).join('')||'<div class="note">选配后显示金额占比</div>'}</div>`
 }
 if(what==='performance'){
@@ -354,7 +354,7 @@ if(what==='performance'){
   ${gameRows(a)}${row?.detail?`<div class="tiny spotText">${esc(row.detail)}</div>`:''}`
 }
 if(what==='check'){title='兼容性初筛';s=`<div class="paneContent" style="justify-content:flex-start;padding-top:0">${checks(a).map(checkRow).join('')||'选配后显示结果'}<div class="tiny" style="margin-top:9px">仅核对已知规格，装机前需复核 BIOS、接线与实际安装空间。</div></div>`}
-return title?`<div class="pane"><div class="paneTitle">${title}${B('back','','close','','返回参考帧率')}</div>${s}</div>`:''}
+return title?`<div class="pane"><div class="paneTitle${what==='budget'?' spendTitle':''}">${title}${B('back','','close','','返回参考帧率')}</div>${s}</div>`:''}
 function checkRow(r){return `<div class="checkLi ${r.level}">${I(r.level==='ok'?'ok':'warn',17)}<span>${esc(r.name)}<small>${esc(r.detail)}</small></span></div>`}
 function bottom(a,st,pv,previous){let v=pay(a),bal=+(a.budget-v).toFixed(2),msg=a.budget?(bal<0?'超预算 ':'预算还剩 ')+money(Math.abs(bal)):'已选 '+Object.keys(parts(a)).length+' 件',small=a.own.length?'已扣除自带配件':('共 '+Object.keys(parts(a)).length+' 项配件'),hasPrice=a.coupon||a.cut||a.shipping;
 if(hasPrice)small=`${a.shipping?'　运费 +'+money(a.shipping):''}${a.cut?'　优惠 −'+money(a.cut):''}${a.coupon?'　用券 −'+money(a.coupon):''}`;
