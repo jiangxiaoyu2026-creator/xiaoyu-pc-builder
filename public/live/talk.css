@@ -259,3 +259,62 @@
  .mkPlay .mkRun>g>g{animation:mkAlive var(--span) linear var(--at)}
  .mkPlay .mkLabel{animation:mkAppear .14s linear var(--at) both}
 }
+
+/* CPU comparisons and shared graphics card picker */
+.cpuReport{margin:3px 38px 8px;width:964px;table-layout:fixed;border-collapse:collapse;height:430px;text-align:center}
+.cpuReport col:nth-child(1){width:212px}
+.cpuReport col:nth-child(2),.cpuReport col:nth-child(3){width:230px}
+.cpuReport th,.cpuReport td{padding:0 4px;border-bottom:1px solid #e2e6f0;font-weight:630;white-space:nowrap}
+.cpuReport tr:last-child>td,.cpuReport tbody tr:last-child>th{border-bottom:none}
+.cpuReport thead tr{height:46px}
+.cpuReport thead th{font-size:25px;color:#5b6480;font-weight:600}
+.cpuReport tbody tr{height:64px}
+.cpuReport tbody td{font-size:33px;letter-spacing:-.6px}
+.cpuReport tr>th:first-child{padding-left:12px;text-align:left}
+.cpuReport tbody th{font-size:28px}
+.cpuReport tr>th:nth-child(2),.cpuReport tr>td:nth-child(2){color:#5142d4}
+.cpuReport tr>th:nth-child(3),.cpuReport tr>td:nth-child(3){color:#007966}
+.cpuReport tr>td:last-child{font-size:29px;color:#545f7b;letter-spacing:-.3px}
+.cpuReport tr>td.win:last-child{color:#007766}
+.cpuReport tr>td.loss:last-child{color:#ae4a34}
+.cpuReport tr>td.cost:last-child{color:#a24b10}
+.cpuReport td small{font-size:21px;font-weight:530;letter-spacing:0}
+.cpuReport td b{font:700 34px/1 Arial,sans-serif}
+.cpuReport .costRow{background:#fff6e8}
+.cpuReport .benchRow{background:#f5f6fd}
+.cpuReport tbody .costRow td b{font-size:35px}
+.cpuReport tbody .costRow td:last-child b{font-size:30px}
+.cpuReport .bar{display:inline-flex;align-items:center;justify-content:space-between;width:174px;gap:9px}
+.cpuReport .bar i{width:74px;height:9px;background:#e3e5ef;border-radius:6px;overflow:hidden}
+.cpuReport .bar i:after{content:"";display:block;background:currentColor;height:100%;width:var(--w);border-radius:6px}
+.cpuReport tbody .costRow td:last-child{font-family:Arial,sans-serif;font-size:28px;letter-spacing:-.6px}
+.cpuReport th[scope=row]{letter-spacing:-.6px}
+#board .benchTabs{padding:3px;background:#e7e9f5}
+#board .benchTabs button{font-size:23px;min-height:40px;padding:0 15px}
+#board .benchTabs button[aria-pressed=true]{color:white}
+#board .tFoot .benchTabs button:hover{text-decoration:none}
+.cpuReport .bar{width:190px}
+.cpuReport .bar i{flex:1}
+.cpuReport td:last-child{font-variant-numeric:tabular-nums}
+#board .cpuReport .costRow td:last-child,#board .cpuReport .costRow td:last-child b{font-size:27px}
+.cpuReport:has(.parity) tbody tr{height:56px}
+.cpuReport tbody tr.parity{height:48px;background:#eceef6}
+.cpuReport tbody tr.parity>*{font-size:24px;color:#535d77}
+.cpuTools .vTabs button{font-size:24px;padding:0 10px}
+.cpuTools .pairCap{font-size:24px;gap:6px}
+.cpuLink{display:flex;align-items:center;gap:6px}
+.cpuGpu{width:233px;height:52px;gap:3px;padding:0 6px;border:2px solid #d4d6eb;color:#4638c5;background:#f3f3fc}
+.cpuGpu input{min-width:0}
+.cpuGpu svg{width:23px;flex:none}
+.cpuLink:has([aria-pressed=false]) .cpuGpu{background:white;color:#737b95}
+.liveDrop.chooseFixedGpu{top:400px;padding:10px 15px}
+.chooseFixedGpu #liveList button[role=option]{min-height:59px;height:59px;font-size:27px}
+.chooseFixedGpu .pickFilters button{min-height:44px;font-size:23px}
+.chooseFixedGpu .dropInfo{height:54px}
+.vPair .cpuSwap{font:800 28px Arial,sans-serif;color:#dbd9f4;height:56px}
+.cpuSwap:hover{color:white;text-decoration:underline}
+.cpuFoot>button{color:#4936c7;font-size:25px;font-weight:650}
+.cpuFoot>button:hover{text-decoration:underline}
+.cpuHelp{margin:3px 38px 8px;height:430px;display:grid;align-content:space-evenly;font-size:26px;line-height:1.45;color:#454e66}
+.cpuHelp p{margin:0}
+.cpuHelp b{margin-right:16px;color:#4638c5}
