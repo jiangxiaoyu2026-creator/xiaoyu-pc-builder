@@ -120,12 +120,13 @@ const Talk=(()=>{
   if(!visible){root.innerHTML='';return}
   const k=isOpen()?st.kind:'';
   const hint=st?.railPick?'搜索或选择游戏，替换配单上的这一行。按 Esc 取消。':
-   k==='cpu'?'点 A、B 换 CPU，点 VS 交换。点搭配旁的型号搜显卡，选中后两边一起换。取消勾选看 CPU 单件预估，原单不变。':
+   k==='cpu'?'点型号可搜索，点 VS 交换。取消搭配可看 CPU 单件预估。':
    k==='market'?'总览看四类均价。悬停看涨跌，点曲线锁定，点调价次数看明细。':
    k&&isReference()?'仅参考 9950X3D 搭配指定显卡的 1080p 预估。点显卡可换成支持的型号，返回多分辨率可恢复原搭配。':
    inDelta()?'只列出当前分辨率有实测的型号。先选 CPU 或显卡，另一栏会自动筛选。点「重选搭配」可重新选两件。':
    k==='mix'?'点游戏名搜三角洲、永劫等。点「选实测搭配」可查看其他配置，不会改动原单。':
    k?'点 A、B 可换型号。单件对比采用同一套预估数据，整机实测可在「游戏表现」查看。':'选一个工具开始讲解，客户的配置和报价都会保留。';
+  root.classList.toggle('cpuDesk',k==='cpu');
   root.innerHTML='<div class="talkNav"><strong>主播讲解</strong>'+B('talk:exit','返回配单 <kbd>Esc</kbd>','','returnBtn')+'</div>'+
    '<div class="talkChoices">'+choices(k)+'</div>'+
    '<p class="talkNote">'+hint+'</p><div class="talkQuote"><small>原单已保留</small><b>'+esc(t.title)+'</b><strong>'+money(pay())+'</strong></div>';
@@ -642,7 +643,7 @@ const Talk=(()=>{
   const example=names().some((n,i)=>n!==st.from[slotType(i)]&&!st.touched[k+i]&&st.trial[slotType(i)]!==n);
   const quoted=st.trialCost?.type===k&&a===st.from[k]&&b===st.trial[k]&&!st.touched[k+0]&&!st.touched[k+1];
   const context=reference?'':quoted?'A 换 B　整单 '+signed(st.trialCost.change):'';
-  const label=k==='cpu'?(fixed?'搭配预估':'单件预估')+' · '+metric:measured?(reading.limited?'同系列实测参考':'整机实测'):st.measured?'整机实测':reference?'9950X3D 参考':mix?'搭配预估':fixed?'搭配预估':example?'示例对比':'单件参考';
+  const label=k==='cpu'?(fixed?'搭配预估':'单件预估'):measured?(reading.limited?'同系列实测参考':'整机实测'):st.measured?'整机实测':reference?'9950X3D 参考':mix?'搭配预估':fixed?'搭配预估':example?'示例对比':'单件参考';
   const detail=measured?[reading.sourceLabel,reading.notes].filter(Boolean).join(' · '):
    inDelta()?'仅显示当前分辨率有实测的搭配，原配单不变':
    st.measured?'可查看其他实测搭配，原单保持不变':
@@ -663,7 +664,7 @@ const Talk=(()=>{
   const metrics=tabs('metric',[['avg','平均帧'],['low','1% 低帧']],st.metric,'metricTabs');
   const controls=k==='cpu'?'<div class="perfOptions cpuTools">'+
    tabs('cpuView',[['summary','综合对比'],['value','性价比'],['games','更多游戏']],st.cpuView,'viewTabs')+
-   '<div class="cpuLink"><button type="button" data-act="talk:fixed" class="pairCap" aria-label="搭配显卡预估" aria-pressed="'+!!fixed+'"><i>'+(fixed?I('ok',22):'')+'</i>搭配</button>'+field(2)+'</div>'+metrics+'</div>':
+   '<div class="cpuLink"><button type="button" data-act="talk:fixed" class="pairCap" aria-label="搭配显卡预估" aria-pressed="'+!!fixed+'"><i>'+(fixed?I('ok',22):'')+'</i>搭配</button>'+field(2)+'</div></div>':
    mix?sampleTools:'<div class="perfOptions">'+hint+metrics+'</div>';
   const hasVariants=missing&&st.measured&&a&&b&&reviewed.samples(data.games[g],a,b,heights[st.res]).some(r=>!r.review);
   const missingText=inDelta()&&st.deltaMismatch?'原搭配暂无 '+res[st.res]+' 实测，请重选 CPU 或显卡':!a||!b?'请选择'+(!a&&!b?' CPU 和显卡':!a?' CPU':'显卡'):hasVariants?'点「选实测搭配」选择场景或帧生成档位':
@@ -672,9 +673,11 @@ const Talk=(()=>{
   const resolution=reference?'<button class="backToStandard" data-act="talk:game:'+st.standardGame+'">返回多分辨率</button>':tabs('res',res.map((s,i)=>[i,s]),st.res,'resTabs');
   const first=reference&&mix?'<div class="fixedCPU"><b class="tIndex">CPU</b>R9 9950X3D · 固定</div>':field(0);
   const versus=k==='cpu'?'<button class="cpuSwap" data-act="talk:cpuSwap" title="交换 A 和 B">VS</button>':'<span>'+(mix?'＋':'VS')+'</span>';
-  const top='<header class="tHead"><img src="logo.svg" alt="DIYXX"><span>'+(mix?'游戏表现':title(k))+'</span>'+resolution+'</header>'+
-   '<main class="tPerf '+(mix?'isMix':'')+'"><section class="vHero">'+art(g)+
-    '<div class="gameHead">'+mainGame+'<small>'+label+' · '+['1080p','1440p','2160p'][reference?0:st.res]+'</small></div>'+
+  const cpu=k==='cpu';
+  const gameControls=cpu?'<small>'+label+'</small>'+metrics:'<small>'+label+' · '+['1080p','1440p','2160p'][reference?0:st.res]+'</small>';
+  const top='<header class="tHead'+(cpu?' cpuHead':'')+'"><img src="logo.svg" alt="DIYXX"><span>'+(mix?'游戏表现':title(k))+'</span>'+resolution+'</header>'+
+   '<main class="tPerf '+(cpu?'isCpu':mix?'isMix':'')+'"><section class="vHero">'+art(g)+
+    '<div class="gameHead">'+mainGame+gameControls+'</div>'+
     '<div class="vPair">'+first+versus+field(1)+'</div>'+
     (mix?'<div class="mixStats">'+(missing?'<span>'+missingText+'</span>':
       '<span>'+(measured?'实测':'预估')+'平均帧</span>'+num(reading.avg)+'<i></i><span>1% 低帧</span>'+(reading.low==null?'<span>未记录</span>':num(reading.low,'tMint')))+'</div>':

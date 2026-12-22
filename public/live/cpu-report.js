@@ -228,8 +228,7 @@ function overview(pair,edition,view,vs,metric){
  const row=(name,left,right,gap,c='',style='')=>`<tr class="${style}"><th scope="row">${name}</th><td>${left}</td><td>${right}</td><td class="${c}">${gap}</td></tr>`
  const score=(name,k)=>{
   const [v,w]=[a,b].map(c=>resultFor(c)[k])
-  const cell=x=>!x?'—':`<span class="bar"><i style="--w:${v&&w?x*100/Math.max(v,w):0}%"></i><b>${num(x)}</b></span>`
-  return row(name,cell(v),cell(w),pct(v,w),color(v,w),'benchRow')
+  return row(name,num(v),num(w),pct(v,w),color(v,w),'benchRow')
  }
  const cpuPrice=x=>x.price?`<b>¥${num(x.price)}</b> <small>${x.sku}</small>`:'—'
  const threads=x=>x.cores&&x.threads?`${x.cores} <small>核</small> ${x.threads} <small>线程</small>`:'—'

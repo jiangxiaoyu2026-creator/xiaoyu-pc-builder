@@ -260,61 +260,84 @@
  .mkPlay .mkLabel{animation:mkAppear .14s linear var(--at) both}
 }
 
-/* CPU comparisons and shared graphics card picker */
-.cpuReport{margin:3px 38px 8px;width:964px;table-layout:fixed;border-collapse:collapse;height:430px;text-align:center}
-.cpuReport col:nth-child(1){width:212px}
-.cpuReport col:nth-child(2),.cpuReport col:nth-child(3){width:230px}
-.cpuReport th,.cpuReport td{padding:0 4px;border-bottom:1px solid #e2e6f0;font-weight:630;white-space:nowrap}
-.cpuReport tr:last-child>td,.cpuReport tbody tr:last-child>th{border-bottom:none}
-.cpuReport thead tr{height:46px}
-.cpuReport thead th{font-size:25px;color:#5b6480;font-weight:600}
+/* CPU stage. Keep the 1040 x 896 capture frame and picker anchor stable. */
+.cpuHead{height:82px;font-size:28px;font-weight:600;gap:20px}
+.cpuHead img{width:119px}
+.cpuHead>span{padding-left:20px;line-height:30px}
+.cpuHead .resTabs,.cpuFoot .benchTabs,.isCpu .metricTabs{padding:4px;border-radius:12px}
+.cpuHead .resTabs button,.cpuFoot .benchTabs button,.isCpu .metricTabs button{min-height:40px;padding:0 16px;font-size:22px;font-weight:540;border-radius:9px}
+.cpuHead .resTabs button{width:74px;font-size:23px}
+:is(.cpuHead,.cpuFoot) .vTabs button[aria-pressed=true]{background:white;color:#463ac4;box-shadow:0 1px 3px #1f1c461c}
+.isCpu .vHero{margin:0 32px;padding:14px 26px 16px;border-radius:18px;height:238px;text-shadow:none}
+.isCpu .tArt{opacity:.48}
+.isCpu .gamePick{font-size:28px;letter-spacing:0;gap:10px;font-weight:580}
+.isCpu .gamePick img{width:36px;height:36px;border-radius:8px}
+.isCpu .gameHead small{margin-left:auto;font-size:21px;font-weight:450;color:#e0e2ef}
+.isCpu .metricTabs{flex:none;background:#09112d66}
+.isCpu .metricTabs button{color:#e1e5f0}
+.isCpu .metricTabs button[aria-pressed=true]{background:#ffffff2e;color:white;box-shadow:none}
+.isCpu .vPair .onAirField{height:56px;background:#0b142a40;box-shadow:none;border:1px solid #e5e8ff47;border-radius:10px}
+.isCpu .vPair .onAirField:hover{border-color:#ffffffb0}
+.isCpu .vPair input{font-size:min(32px,var(--nameSize));font-weight:600;letter-spacing:0}
+.isCpu .tIndex{min-width:32px;height:32px;font-size:22px}
+.vPair .cpuSwap{font:600 23px Arial,sans-serif;color:#dbd9f4;height:56px}
+.cpuSwap:hover{color:white;text-decoration:underline}
+.isCpu .vScores{min-height:68px}
+.isCpu .tNumber{font-size:60px;letter-spacing:-1px;font-weight:700}
+.isCpu .tNumber small{font-size:21px;font-weight:500}
+.isCpu .vDelta{font-size:21px;font-weight:450}
+.isCpu .vDelta b{font-size:31px;font-weight:600}
+.cpuTools{height:77px;padding:4px 46px 0}
+.cpuTools .viewTabs{background:none;gap:32px;padding:0}
+.cpuTools .viewTabs button{font-size:24px;padding:0 2px;min-height:53px;border-radius:0;border-bottom:3px solid transparent;font-weight:500}
+.cpuTools .viewTabs button[aria-pressed=true],.cpuTools .viewTabs button:hover{color:#4436bd;background:none;box-shadow:none}
+.cpuTools .viewTabs button[aria-pressed=true]{border-color:currentColor;font-weight:650}
+.cpuTools .pairCap{font-size:22px;gap:8px;font-weight:520}
+.cpuTools .pairCap i{height:26px;width:26px;border-radius:6px}
+.cpuLink{display:flex;align-items:center;gap:12px}
+.cpuGpu{width:246px;height:47px;gap:4px;padding:0 10px;border:1px solid #cccfe0;color:#33395b;background:#f7f8fb;border-radius:10px}
+.cpuGpu input{min-width:0;font-size:min(23px,var(--nameSize));font-weight:550;letter-spacing:0}
+.cpuGpu svg{width:21px;flex:none}
+.cpuLink:has([aria-pressed=false]) .cpuGpu{background:white;color:#656d86}
+.cpuReport{margin:3px 44px 8px;width:952px;table-layout:fixed;border-collapse:collapse;height:430px;text-align:center;font-variant-numeric:tabular-nums}
+.cpuReport col:first-child{width:200px}
+.cpuReport col:nth-child(2),.cpuReport col:nth-child(3){width:236px}
+.cpuReport th,.cpuReport td{padding:0 4px;white-space:nowrap;font-weight:500}
+.cpuReport tbody tr+tr{border-top:1px solid #e9ebf2}
+.cpuReport thead tr{height:46px;background:#f4f5fa}
+.cpuReport thead th{font-size:22px;color:#576079;font-weight:550}
+.cpuReport thead th:nth-child(2){color:#5142c8}
+.cpuReport thead th:nth-child(3){color:#007766}
 .cpuReport tbody tr{height:64px}
-.cpuReport tbody td{font-size:33px;letter-spacing:-.6px}
-.cpuReport tr>th:first-child{padding-left:12px;text-align:left}
-.cpuReport tbody th{font-size:28px}
-.cpuReport tr>th:nth-child(2),.cpuReport tr>td:nth-child(2){color:#5142d4}
-.cpuReport tr>th:nth-child(3),.cpuReport tr>td:nth-child(3){color:#007966}
-.cpuReport tr>td:last-child{font-size:29px;color:#545f7b;letter-spacing:-.3px}
-.cpuReport tr>td.win:last-child{color:#007766}
-.cpuReport tr>td.loss:last-child{color:#ae4a34}
-.cpuReport tr>td.cost:last-child{color:#a24b10}
-.cpuReport td small{font-size:21px;font-weight:530;letter-spacing:0}
-.cpuReport td b{font:700 34px/1 Arial,sans-serif}
-.cpuReport .costRow{background:#fff6e8}
-.cpuReport .benchRow{background:#f5f6fd}
-.cpuReport tbody .costRow td b{font-size:35px}
-.cpuReport tbody .costRow td:last-child b{font-size:30px}
-.cpuReport .bar{display:inline-flex;align-items:center;justify-content:space-between;width:174px;gap:9px}
-.cpuReport .bar i{width:74px;height:9px;background:#e3e5ef;border-radius:6px;overflow:hidden}
-.cpuReport .bar i:after{content:"";display:block;background:currentColor;height:100%;width:var(--w);border-radius:6px}
-.cpuReport tbody .costRow td:last-child{font-family:Arial,sans-serif;font-size:28px;letter-spacing:-.6px}
-.cpuReport th[scope=row]{letter-spacing:-.6px}
-#board .benchTabs{padding:3px;background:#e7e9f5}
-#board .benchTabs button{font-size:23px;min-height:40px;padding:0 15px}
-#board .benchTabs button[aria-pressed=true]{color:white}
-#board .tFoot .benchTabs button:hover{text-decoration:none}
-.cpuReport .bar{width:190px}
-.cpuReport .bar i{flex:1}
-.cpuReport td:last-child{font-variant-numeric:tabular-nums}
-#board .cpuReport .costRow td:last-child,#board .cpuReport .costRow td:last-child b{font-size:27px}
+.cpuReport tbody td{font:500 28px Arial,sans-serif;color:#20273d}
+.cpuReport tr>th:first-child{padding-left:14px;text-align:left}
+.cpuReport tbody th{font-size:24px;color:#535b72}
+.cpuReport tr>td:last-child{font-size:24px;color:#545f77}
+.cpuReport tr>td.win:last-child{color:#007764;font-weight:600}
+.cpuReport tr>td.loss:last-child,.cpuReport tr>td.cost:last-child{color:#a14a26}
+.cpuReport td small{font-size:19px;color:#66718a;font-family:inherit}
+.cpuReport td b{font-weight:500}
+.cpuReport .costRow td b{font-weight:650}
+.cpuReport .costRow td:last-child{font-size:23px}
+.cpuReport .costRow td:last-child b{font-weight:550}
 .cpuReport:has(.parity) tbody tr{height:56px}
-.cpuReport tbody tr.parity{height:48px;background:#eceef6}
-.cpuReport tbody tr.parity>*{font-size:24px;color:#535d77}
-.cpuTools .vTabs button{font-size:24px;padding:0 10px}
-.cpuTools .pairCap{font-size:24px;gap:6px}
-.cpuLink{display:flex;align-items:center;gap:6px}
-.cpuGpu{width:233px;height:52px;gap:3px;padding:0 6px;border:2px solid #d4d6eb;color:#4638c5;background:#f3f3fc}
-.cpuGpu input{min-width:0}
-.cpuGpu svg{width:23px;flex:none}
-.cpuLink:has([aria-pressed=false]) .cpuGpu{background:white;color:#737b95}
+.cpuReport tbody tr.parity{height:48px;background:#f4f5fa}
+.cpuReport tbody tr.parity>*{font-size:22px;color:#535d77}
+.isCpu .tName,.isCpu .tGap{font-size:25px;font-weight:520}
+.isCpu .tVal{font-size:28px}
+.isCpu .tVal i{height:5px}
+.cpuFoot{padding-inline:46px;background:white}
+.cpuFoot>button{color:#5144b9;font-size:21px;font-weight:550}
+.cpuFoot>button:hover{text-decoration:underline}
+.isCpu+.cpuFoot span{font-size:20px;font-weight:450}
+.cpuDesk .talkChoices small{display:none}
+.cpuDesk .talkNote{font-size:14px}
+#desk .cpuDesk .talkChoices button.quickItem{padding:12px 10px}
+.cpuDesk .talkChoices .quickItem strong{font-weight:540}
 .liveDrop.chooseFixedGpu{top:400px;padding:10px 15px}
 .chooseFixedGpu #liveList button[role=option]{min-height:59px;height:59px;font-size:27px}
 .chooseFixedGpu .pickFilters button{min-height:44px;font-size:23px}
 .chooseFixedGpu .dropInfo{height:54px}
-.vPair .cpuSwap{font:800 28px Arial,sans-serif;color:#dbd9f4;height:56px}
-.cpuSwap:hover{color:white;text-decoration:underline}
-.cpuFoot>button{color:#4936c7;font-size:25px;font-weight:650}
-.cpuFoot>button:hover{text-decoration:underline}
 .cpuHelp{margin:3px 38px 8px;height:430px;display:grid;align-content:space-evenly;font-size:26px;line-height:1.45;color:#454e66}
 .cpuHelp p{margin:0}
 .cpuHelp b{margin-right:16px;color:#4638c5}
