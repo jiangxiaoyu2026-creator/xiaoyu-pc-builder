@@ -75,6 +75,16 @@ const Talk=(()=>{
  const isOpen=()=>!!st&&mode==='talk';
  const isMarket=()=>isOpen()&&st.kind==='market';
  function fitModels(){
+  const summary=board.querySelector('.duoSummary');
+  if(summary){
+   for(const r of board.querySelectorAll('.namedResult')){
+    if(r.scrollWidth>r.clientWidth+1)r.classList.add('compactGap');
+    if(r.scrollWidth>r.clientWidth+1)r.classList.add('fitGap')
+   }
+   const overflows=()=>[...summary.children].some(el=>el.scrollWidth>el.clientWidth+1);
+   if(overflows())summary.classList.add('compact');
+   if(overflows())summary.classList.add('smaller')
+  }
   // Match the browser's actual typeface. A fallback font may be wider on Windows.
   for(const el of board.querySelectorAll('.onAirInput:not(.editing)')){
    if(!el.clientWidth)continue;
@@ -126,9 +136,13 @@ const Talk=(()=>{
    inDelta()?'只列出当前分辨率有实测的型号。先选 CPU 或显卡，另一栏会自动筛选。点「重选搭配」可重新选两件。':
    k==='mix'?'点游戏名搜三角洲、永劫等。点「选实测搭配」可查看其他配置，不会改动原单。':
    k?'点 A、B 可换型号。单件对比采用同一套预估数据，整机实测可在「游戏表现」查看。':'选一个工具开始讲解，客户的配置和报价都会保留。';
+  const cpuTools=k==='cpu'?'<div class="cpuHost">'+
+   tabs('bench',[[0,'R23'],[1,'2024']],st.edition,'benchTabs')+
+   '<button type="button" data-act="talk:cpuHelp">'+(st.cpuHelp?'返回对比':'数据说明')+'</button>'+
+   '<small class="cpuStatus">'+CpuReport.status(st.cpu)+'</small></div>':'';
   root.innerHTML='<div class="talkNav"><strong>主播讲解</strong>'+B('talk:exit','返回配单 <kbd>Esc</kbd>','','returnBtn')+'</div>'+
    '<div class="talkChoices">'+choices(k)+'</div>'+
-   '<p class="talkNote">'+hint+'</p><div class="talkQuote"><small>原单已保留</small><b>'+esc(t.title)+'</b><strong>'+money(pay())+'</strong></div>';
+   cpuTools+'<p class="talkNote">'+hint+'</p><div class="talkQuote"><small>原单已保留</small><b>'+esc(t.title)+'</b><strong>'+money(pay())+'</strong></div>';
  }
  function initial(k,p=item(k)){
   if(!p?.n)return '';
@@ -202,6 +216,8 @@ const Talk=(()=>{
  }
  function cpuChanged(key){
   if(!isOpen()||st.kind!=='cpu'||(key&&key!==CpuReport.pairKey(st.cpu)))return;
+  const status=root.querySelector('.cpuStatus');
+  if(status)status.textContent=CpuReport.status(st.cpu);
   if(picker){st.cpuDirty=true;return}
   st.cpuDirty=false;refreshBoard()
  }
@@ -651,7 +667,7 @@ const Talk=(()=>{
   const hint=reference?'<span>固定 CPU · R9 9950X3D</span>':st.from[opp]?
     '<button type="button" data-act="talk:fixed" class="pairCap" aria-pressed="'+!!fixed+'"><i>'+(fixed?I('ok',22):'')+'</i>搭配本单'+cats[opp]+' · '+esc(st.from[opp])+'</button>':
     '<span>本单暂无'+cats[opp]+'参考值</span>';
-  const delta=mix?'':missing?'<div class="vDelta limit"><b>—</b><span>数据不足</span></div>':
+  const delta=k==='cpu'&&!missing?CpuReport.heroDelta(st.cpu,vs):mix?'':missing?'<div class="vDelta limit"><b>—</b><span>数据不足</span></div>':
     '<div class="vDelta"><b>'+(vs[0]===vs[1]?'预估同值':diff(...vs)+' 帧')+'</b><span>B 比 A '+(pct(...vs)||'0%')+'</span></div>';
   const scale=mix?Math.max(...rows.map(i=>readings.get(i)?.avg||0)):0;
   const rowHead=mix?['其他游戏','平均帧','1% 低帧']:['其他游戏','A','B','B 比 A'];
@@ -660,7 +676,6 @@ const Talk=(()=>{
   const reset=inDelta()?'<button type="button" data-act="talk:resetPair">重选搭配</button>':'';
   const sampleTools=hasSamples?'<div class="perfOptions sampleTools"><span>'+esc(inDelta()&&missing?res[st.res]+' · '+deltaRows().length+' 组实测搭配':settings)+'</span>'+reset+'<button type="button" data-act="talk:sampleList" aria-haspopup="listbox">选实测搭配'+arrow+'</button></div>':'';
   const metrics=tabs('metric',[['avg','平均帧'],['low','1% 低帧']],st.metric,'metricTabs');
-  const benchmarks=k==='cpu'?tabs('bench',[[0,'Cinebench R23'],[1,'2024']],st.edition,'benchTabs'):'';
   const pairing=k==='cpu'?
    '<div class="cpuLink"><button type="button" data-act="talk:fixed" class="pairCap" aria-label="搭配显卡预估" aria-pressed="'+!!fixed+'"><i>'+(fixed?I('ok',22):'')+'</i>搭配显卡</button>'+field(2)+'</div>':hint;
   const controls=mix?sampleTools:'<div class="perfOptions">'+pairing+metrics+'</div>';
@@ -674,7 +689,7 @@ const Talk=(()=>{
   const cpu=k==='cpu';
   const gameControls='<small>'+label+' · '+['1080p','1440p','2160p'][reference?0:st.res]+'</small>';
   const top='<header class="tHead"><img src="logo.svg" alt="DIYXX"><span>'+(cpu?'CPU 综合对比':mix?'游戏表现':title(k))+'</span>'+resolution+'</header>'+
-   '<main class="tPerf '+(mix?'isMix':'')+'"><section class="vHero">'+art(g)+
+   '<main class="tPerf '+(mix?'isMix':'')+'"><section class="vHero'+(cpu?' duoHero':'')+'">'+art(g)+
     '<div class="gameHead">'+mainGame+gameControls+'</div>'+
     '<div class="vPair">'+first+versus+field(1)+'</div>'+
     (mix?'<div class="mixStats">'+(missing?'<span>'+missingText+'</span>':
@@ -682,9 +697,8 @@ const Talk=(()=>{
     '<div class="vScores">'+num(vs[0])+delta+num(vs[1],'tMint')+'</div>')+
    '</section>'+controls;
   if(cpu){
-   const report=st.cpuHelp?CpuReport.help:CpuReport.overview(st.cpu,st.edition);
-   return top+report+'</main><footer class="tFoot cpuFoot"><button data-act="talk:cpuHelp">'+(st.cpuHelp?'返回对比':'数据说明')+'</button>'+
-    '<span>'+CpuReport.status(st.cpu)+'</span>'+benchmarks+'</footer>'
+   const report=CpuReport.overview(st.cpu,st.edition,vs,metric);
+   return top+(st.cpuHelp?CpuReport.help:report.table)+'</main>'+report.summary
   }
   return top+'<div class="tGrid"><div class="tLine tLabels">'+rowHead.map(s=>'<span>'+s+'</span>').join('')+'</div>'+
     rows.map(i=>{

@@ -268,26 +268,88 @@
 .cpuGpu input{min-width:0}
 .cpuGpu svg{width:23px;flex:none}
 .cpuLink:has([aria-pressed=false]) .cpuGpu{color:#61687e}
-.cpuReport{width:964px;height:430px;margin:3px 38px 8px;table-layout:fixed;border-collapse:collapse;white-space:nowrap}
-.cpuReport col:first-child{width:186px}
-.cpuReport col:nth-child(2),.cpuReport col:nth-child(3){width:236px}
+.cpuReport{width:964px;height:422px;margin:3px 38px 8px;table-layout:fixed;border-collapse:collapse;white-space:nowrap}
 .cpuReport th,.cpuReport td{padding:0 0 0 25px;text-align:right;border-bottom:1px solid #e5e7f1}
 .cpuReport th:first-child{padding:0;text-align:left}
-.cpuReport thead th{height:43px;font-weight:inherit}
+.cpuReport thead th{height:42px;font-weight:inherit}
 .cpuReport tbody tr{height:64px}
 .cpuReport tbody tr:last-child>*{border:0}
 .cpuReport .tVal small,.cpuReport .tGap small{font:550 21px/1.2 Arial,sans-serif;letter-spacing:0}
-.cpuReport .tVal b{min-width:101px}
-.cpuReport .tGap small{margin-right:8px;color:#626b85}
-.cpuReport .specGap{font-size:25px}
-.cpuFoot>button{font-weight:650;color:#4737c6}
-.cpuFoot>button:hover{text-decoration:underline}
-.cpuFoot .benchTabs{padding:3px;background:#e7e9f5}
-.cpuFoot .benchTabs button{font-size:22px;min-height:40px;padding:0 14px}
 .liveDrop.chooseFixedGpu{top:400px;padding:10px 15px}
 .chooseFixedGpu #liveList button[role=option]{min-height:59px;height:59px;font-size:27px}
 .chooseFixedGpu .pickFilters button{min-height:44px;font-size:23px}
 .chooseFixedGpu .dropInfo{height:54px}
-.cpuHelp{margin:3px 38px 8px;height:430px;display:grid;align-content:space-evenly;font-size:26px;line-height:1.45;color:#454e66}
+.cpuHelp{margin:3px 38px 8px;height:422px;display:grid;align-content:space-evenly;font-size:26px;line-height:1.45;color:#454e66}
 .cpuHelp p{margin:0}
 .cpuHelp b{margin-right:16px;color:#4638c5}
+
+.cpuHost{display:grid;grid-template-columns:1fr auto;gap:7px 10px;align-items:center}
+.cpuHost .benchTabs{padding:3px;border-radius:10px}
+.cpuHost .benchTabs button,.cpuHost>button{font-size:15px;min-height:34px;padding:0 10px;border-radius:8px}
+.cpuHost>button{color:var(--vio);font-weight:600}
+.cpuHost .cpuStatus{grid-column:1/-1;font-size:13px;color:#626b85}
+#talkDesk:has(.cpuHost){gap:12px}
+#desk #talkDesk:has(.cpuHost) .quickItem{padding-block:10px}
+@media(max-height:850px) and (min-width:981px){
+ #talkDesk:has(.cpuHost) .quickItem small{display:none}
+}
+#board .duoReport thead th{font:650 25px/1.1 Arial,"PingFang SC","Microsoft Yahei",sans-serif}
+#board .duoReport thead th:nth-child(2),#board .duoReport thead th:nth-child(3){font-size:27px;letter-spacing:-.35px}
+#board .duoReport .tVal>small{font-size:19px;color:#696f84;font-weight:480}
+#board .duoReport tbody .tVal{gap:10px}
+#board .duoReport .tVal>span small{font-size:20px;font-weight:550}
+#board .duoReport tbody tr:nth-child(5){border-top:2px solid #dfe2ee}
+#board .duoHero .tNumber{font-size:66px}
+#board .duoHero .onAirInput{min-width:0}
+.viewerSummary{height:66px;flex:none;border-top:1px solid #dce0ee;display:grid;align-items:center;line-height:1.28;font-weight:560;color:#343b57;font-variant-numeric:tabular-nums;white-space:nowrap}
+.viewerSummary div{display:flex;padding-inline:6px;min-width:0}
+.viewerSummary div+div{border-left:1px solid #cdd3e5}
+.viewerSummary strong{font:750 23px Arial,sans-serif}
+/* Color is always assigned by the column, never by CPU manufacturer. */
+#board{--left:#5037d8;--right:#00734b;--leftPale:#ede9ff;--rightPale:#dbf7ea}
+#board .duoHero{background-color:#0c1027}
+#board .duoHero:after{background:linear-gradient(0deg,rgba(6,10,30,.96),rgba(7,10,30,.18) 80%),linear-gradient(90deg,rgba(30,14,98,.69),rgba(12,17,34,.37) 47%,rgba(0,57,44,.78))}
+#board .duoHero .vPair .aField{background:linear-gradient(100deg,#5234ccf5,#392595ec);border-color:#bdb1ff;color:white}
+#board .duoHero .vPair .bField{background:linear-gradient(100deg,#00583ff5,#007353f5);border-color:#65eabb;color:white}
+#board .duoHero .vPair .aField .tIndex{color:#4121bd;background:#eeeaff}
+#board .duoHero .vPair .bField .tIndex{color:#005d40;background:#bcffe3}
+#board .duoHero .vPair .onAirField:hover{border-color:#fff}
+#board .duoHero .vPair .onAirField:focus-within{background:white!important;color:#242037!important}
+#board .duoHero .vScores{grid-template-columns:1fr 276px 1fr}
+#board .duoHero .tNumber:first-child,#board .duoHero .leftCpu b{color:#cebeff}
+#board .duoHero .tNumber:last-child,#board .duoHero .rightCpu b{color:#77fac2}
+#board .duoHero .vDelta b{font:750 29px/1.18 Arial,"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:-.35px}
+#board .duoHero .vDelta span{font-size:23px;font-weight:550;color:#fcfbff;white-space:nowrap}
+#board .duoHero .vDelta.neutralCpu b,#board .duoHero .vDelta.limit b{color:#ececf7}
+#board .duoHero .vDelta{gap:5px}
+#board .duoReport col:first-child{width:164px}
+#board .duoReport col:nth-child(2),#board .duoReport col:nth-child(3){width:218px}
+#board .duoReport th:not(:first-child),#board .duoReport td{padding-left:16px}
+#board .duoReport th:last-child{text-align:left;padding-left:30px}
+#board .duoReport .tA,#board .leftCpu{color:var(--left)}
+#board .duoReport .tB,#board .rightCpu{color:var(--right)}
+#board .duoReport thead .tA,#board .duoReport thead .tB{font-weight:750}
+#board .duoReport .tVal{font-size:32px}
+#board .duoReport .tVal b{min-width:97px}
+#board .duoReport .tVal.tA i{background:#e8e2ff}
+#board .duoReport .tVal.tB i{background:#d1f3e4}
+#board .duoReport .tGap{padding-left:28px;font:600 24px/1.25 Arial,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+#board .duoReport .namedResult{display:flex;align-items:center;justify-content:space-between;gap:7px;white-space:nowrap}
+#board .duoReport .namedResult b{display:inline-flex;align-items:center;justify-content:center;min-width:134px;padding:6px 8px;border-radius:8px;font:700 24px/1.1 Arial,sans-serif;letter-spacing:-.4px}
+#board .duoReport .namedResult.leftCpu b{background:var(--leftPale)}
+#board .duoReport .namedResult.rightCpu b{background:var(--rightPale)}
+#board .duoReport .namedResult>span{font-size:25px;letter-spacing:-.25px}
+#board .duoReport tbody tr:nth-child(4) .namedResult>span{font-size:21px}
+#board .duoReport .splitResult{display:grid;gap:1px}
+#board .duoReport .splitResult .namedResult b{font-size:19px;padding:2px 6px}
+#board .duoReport .tGap .compactGap>span{font-size:20px}
+#board .duoReport .tGap .compactGap b{font-size:21px;min-width:116px}
+#board .duoReport .tGap .namedResult.fitGap{font-size:18px;gap:3px}
+#board .duoReport .tGap .namedResult.fitGap>*{font-size:18px}
+#board .duoReport .neutralCpu,#board .duoSummary .neutralCpu{color:#677186;font-weight:550;font-size:23px}
+#board .duoSummary{grid-template-columns:1fr 1.25fr 1fr;padding:0 12px;background:#f4f6fc;font-size:21px}
+#board .duoSummary div{gap:8px;font-size:21px;align-items:center;justify-content:center;letter-spacing:-.25px}
+#board .duoSummary strong{font-size:23px;white-space:nowrap}
+#board .duoSummary em{font:650 22px/1.25 Arial,"PingFang SC","Microsoft YaHei",sans-serif}
+#board .duoSummary.compact div,#board .duoSummary.compact strong,#board .duoSummary.compact em{font-size:19px}
+#board .duoSummary.compact.smaller div,#board .duoSummary.compact.smaller strong,#board .duoSummary.compact.smaller em{font-size:17px}

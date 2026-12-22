@@ -132,10 +132,7 @@ const chips=[
 ].map(([model,fullName,cores,threads,base,boost,price,sku,results])=>({model,fullName,cores,threads,base,boost,price,sku,results}))
 const byName=new Map(chips.map(c=>[c.model,c]))
 const getChip=name=>byName.get(name)||{model:'未收录',results:[[null,null],[null,null]]}
-const sign=n=>n>0?'+':n<0?'−':''
-const pct=(a,b)=>a>0&&b>0?(a===b?'持平':sign(b-a)+(Math.abs(b-a)*100/a).toFixed(1)+'%'):'—'
 const num=n=>n==null?'—':N(n)
-const color=(a,b)=>!a||!b||a===b?'':a<b?'pos':'neg'
 const pairKey=pair=>pair.slice().sort().join('/')
 let priceTime=0,pricePending=false
 const ttl=300000
@@ -221,37 +218,71 @@ function status(pair){
  const time=priceTime?new Date(priceTime).toTimeString().slice(0,5)+' 参考价':'12/22 报价快照'
  return (scores.has(pairKey(pair))?'站内榜已同步':'站内榜快照')+' · '+time
 }
-function overview(pair,edition){
+// In the two-color view each claim has a subject. The side is a visual cue only.
+function match(x,y){
+ if(!(Number.isFinite(x)&&Number.isFinite(y)&&x>0&&y>0))return {side:-2}
+ if(x===y)return {side:-1}
+ const d=Math.abs(x-y),percent=100*d/Math.min(x,y)
+ return {side:x>y?0:1,d,p:percent<.05?'不足 0.1%':percent.toFixed(1)+'%'}
+}
+function sideClass(side){return side===0?'leftCpu':side===1?'rightCpu':'neutralCpu'}
+function shortPair(pair){return pair.map(n=>esc(n.replace(/^R[3579] /,'').replace(/^i[3579]-/,'').replace(/^Ultra [3579] /,'')))}
+function heroDelta(pair,vs){
+ const {side,d,p}=match(...vs)
+ const title=side<0?(side===-1?'预估持平':'暂无数据'):shortPair(pair)[side]+' 领先'
+ const desc=side<0?(side===-1?'差距 0%':''):'多 '+num(d)+' 帧 · '+p
+ return '<div class="vDelta resultHero '+sideClass(side)+'"><b>'+title+'</b><span>'+desc+'</span></div>'
+}
+function overview(pair,edition,vs,metric){
+ const [a,b]=pair.map(getChip),names=shortPair(pair)
  const live=scores.get(pairKey(pair))
- const resultFor=x=>(live?.get(x.fullName)||x.results)[edition]
- const [a,b]=pair.map(getChip),price=a.price&&b.price?b.price-a.price:null
- const row=(name,left,right,gap,c='')=>`<tr><th scope="row"><span class="tName">${name}</span></th>
+ const [ar,br]=[a,b].map(ch=>(live?.get(ch.fullName)||ch.results)[edition])
+ const cost=match(a.price,b.price),game=match(...vs),single=match(ar[0],br[0]),multi=match(ar[1],br[1])
+ const neutral=text=>'<span class="neutralCpu">'+text+'</span>'
+ const tag=(side,text)=>'<span class="namedResult '+sideClass(side)+'"><b>'+names[side]+'</b><span>'+text+'</span></span>'
+ function compared(result,format,tie='持平'){
+  return result.side<0?neutral(result.side===-1?tie:'暂无数据'):tag(result.side,format(result))
+ }
+ const speed=k=>compared(match(a[k],b[k]),r=>'高 '+r.d.toFixed(1)+' GHz','相同')
+ const lead=r=>compared(r,v=>'领先 '+v.p)
+ const c=match(a.cores,b.cores),t=match(a.threads,b.threads)
+ function threads(){
+  if(c.side===-2||t.side===-2)return neutral('暂无数据')
+  if(c.side===-1&&t.side===-1)return neutral('相同')
+  if(c.side>=0&&t.side>=0&&c.side!==t.side)
+   return '<span class="splitResult">'+tag(c.side,'多 '+c.d+' 核')+tag(t.side,'多 '+t.d+' 线程')+'</span>'
+  const details=[c.side>=0?c.d+' 核':'',t.side>=0?t.d+' 线程':''].filter(Boolean)
+  return tag(Math.max(c.side,t.side),'多 '+details.join(' / '))
+ }
+ const row=(name,left,right,gap)=>`<tr><th scope="row"><span class="tName">${name}</span></th>
   <td><span class="tVal tA">${left}</span></td><td><span class="tVal tB">${right}</span></td>
-  <td class="tGap ${c}">${gap}</td></tr>`
+  <td class="tGap">${gap}</td></tr>`
  const score=(name,k)=>{
-  const [v,w]=[a,b].map(c=>resultFor(c)[k])
+  const v=ar[k],w=br[k]
   const bar=x=>v&&w?`<i style="--w:${Math.round(x*100/Math.max(v,w))}%"></i><b>${num(x)}</b>`:num(x)
-  return row(name,bar(v),bar(w),pct(v,w),color(v,w))
+  return row(name,bar(v),bar(w),lead(k===0?single:multi))
  }
  const cpuPrice=x=>x.price?`<small>${x.sku}</small><strong>¥${num(x.price)}</strong>`:'—'
- const threads=x=>x.cores&&x.threads?`<span>${x.cores} <small>核</small> ${x.threads} <small>线程</small></span>`:'—'
+ const threadCount=x=>x.cores&&x.threads?`<span>${x.cores} <small>核</small> ${x.threads} <small>线程</small></span>`:'—'
  const freq=(label,k)=>{
   const value=x=>x[k]?`<span>${x[k].toFixed(1)} <small>GHz</small></span>`:'—'
-  const gap=Math.round((b[k]-a[k])*10)/10
-  return row(label,value(a),value(b),!a[k]||!b[k]?'—':gap===0?'相同':sign(gap)+Math.abs(gap).toFixed(1)+' GHz')
+  return row(label,value(a),value(b),speed(k))
  }
- const cd=b.cores-a.cores,td=b.threads-a.threads
- const diff=!a.cores||!b.cores||!a.threads||!b.threads?'—':cd===0&&td===0?'相同':[cd?sign(cd)+Math.abs(cd)+' 核':'',td?sign(td)+Math.abs(td)+' 线程':''].filter(Boolean).join(' / ')
- const priceRow=row('CPU 单价',cpuPrice(a),cpuPrice(b),price===null?'—':price?`<small>${sign(price)}¥${num(Math.abs(price))}</small>${pct(a.price,b.price)}`:'同价',price===null||!price?'':price>0?'neg':'pos')
- const head='<table class="cpuReport"><colgroup><col><col><col><col></colgroup><thead><tr class="tLabels"><th>对比项目</th><th class="tA">A</th><th class="tB">B</th><th>B 比 A</th></tr></thead><tbody>'
- return head+priceRow+freq('基础频率','base')+freq('加速频率','boost')+
-  row('核心线程',threads(a),threads(b),diff,'specGap')+
+ const header='<tr class="tLabels"><th>对比项目</th><th class="tA">'+names[0]+'</th><th class="tB">'+names[1]+'</th><th>差距对比</th></tr>'
+ const table='<table class="cpuReport duoReport"><colgroup><col><col><col><col></colgroup><thead>'+header+'</thead><tbody>'+
+  row('CPU 单价',cpuPrice(a),cpuPrice(b),compared(cost,v=>'贵 '+v.p,'同价'))+
+  freq('基础频率','base')+freq('加速频率','boost')+
+  row('核心线程',threadCount(a),threadCount(b),threads())+
   score('单核跑分',0)+score('多核跑分',1)+'</tbody></table>'
+ const summaryItem=(r,label)=>'<div>'+label+(r.side<0?neutral(r.side===-1?'持平':'暂无数据'):'<strong class="'+sideClass(r.side)+'">'+names[r.side]+' <em>高 '+r.p+'</em></strong>')+'</div>'
+ const savings=cost.side<0?neutral(cost.side===-1?'两款同价':'暂无报价'):'<strong class="'+sideClass(1-cost.side)+'">'+names[1-cost.side]+' <em>省 '+num(cost.d)+' 元</em></strong>'
+ const summary='<footer class="viewerSummary duoSummary" aria-live="polite"><div>'+savings+'</div>'+summaryItem(game,metric==='平均帧'?'预估平均帧':'预估低帧')+summaryItem(multi,'多核')+'</footer>'
+ return {table,summary}
 }
 const help=`<section class="cpuHelp">
  <p><b>价格</b>按在售单价比较，优先散片，同类取最低价。未计整单优惠。缺价或型号冲突时显示“—”。</p>
- <p><b>跑分</b>来自小鱼装机同版本 Cinebench 榜。差异以 A 为基准，点 VS 交换。混合架构按性能核基础频率展示。加速频率指最高加速频率。</p>
- <p><b>游戏</b>上方是当前游戏的预估帧率。勾选显卡看搭配预估，取消勾选看 CPU 单件参考。</p>
+ <p><b>跑分</b>来自小鱼装机同版本 Cinebench 榜。领先幅度和溢价以较低值为基准，点 VS 交换左右。混合架构按性能核基础频率展示。加速频率指最高加速频率。</p>
+ <p><b>游戏</b>蓝紫代表左侧，绿色代表右侧，灰色表示持平或缺数据。上方为游戏预估帧率。勾选显卡看搭配预估，取消勾选看 CPU 单件参考。</p>
 </section>`
-return {sync,status,overview,help,pairKey}
+return {sync,status,overview,heroDelta,help,pairKey}
 })()
