@@ -12,7 +12,7 @@ let state={}
 const base=t=>({id:Math.random().toString(36).slice(2),items:{},own:[],extras:[],prices:{},qty:{},manual:{},game:3,activeGameName:t.game==null?(state.railGames?.[0]||defaultRailGames[0]):undefined,res:1,title:'新配单',nickname:'',uses:[],budget:0,cut:0,coupon:0,shipping:0,gift:'',noteText:'',notePrice:0,final:false,doneAt:'',pic:'case',...cp(t)});
 const init=()=>({orders:db.presets.map(p=>base({...p,activeGameName:defaultRailGames.includes(db.games[p.game])?db.games[p.game]:defaultRailGames[0]})),idx:0}),storeKey='diyxx-live-26-v2',broadcast='diyxx-cast-v2',cast=new URLSearchParams(location.search).has('cast');
 state=init()
-let historyStack=[],mode='',q='',cur='gpu',sel=0,scope='',lastEdit='',photo='',compare=null,timer,dupKey='',cachedResults=[],modal='',margin=0,proposal=null,bc,scopeHit='';
+let composingQuery=false,historyStack=[],mode='',q='',cur='gpu',sel=0,scope='',lastEdit='',photo='',compare=null,timer,dupKey='',cachedResults=[],modal='',margin=0,proposal=null,bc,scopeHit='';
 try{let saved=JSON.parse(localStorage.getItem(storeKey));if(saved?.orders?.[saved.idx])state=saved;bc=new BroadcastChannel(broadcast)}catch{}
 // Preserve saved quotes as manual entries when a board leaves the catalog.
 for(const order of state.orders){
@@ -375,7 +375,10 @@ return `<footer class="bill"><svg viewBox="0 0 1040 125" preserveAspectRatio="no
 ${Desk.footer(a,st,v,msg,small,bal,hasPrice)}</footer>`}
 
 const brands={酷冷至尊:'coolermaster 酷冷 klzz',微星:'msi wx',华硕:'asus hs',技嘉:'gigabyte jj',七彩虹:'colorful qch',影驰:'galaxy yc',金百达:'kingbank jbd',乔思伯:'jonsbo qsb',联力:'lianli ll',利民:'thermalright lm',长城:'greatwall',英特尔:'intel',AMD:'锐龙 ryzen',Intel:'英特尔 酷睿',金士顿:'kingston jsd',三星:'samsung'};
-const searchEntry=x=>({x,long:compact([cats[x.c],x.b,x.n,x.c==='disk'?compact(x.n).replace(/(\d)([tg])b/g,'$1$2')+' '+(x.s.capacity||''):'',x.s.gpuChip||'',x.s.memoryType||'',x.s.socket||'',x.s.chipset||'',brands[x.b]||'',aliases[x.c]].join(' ')),short:compact(x.b+x.n)});
+function searchEntry(x){
+ window.LivePinyin?.add(x)
+ return {x,long:compact([cats[x.c],x.b,x.n,x.c==='disk'?compact(x.n).replace(/(\d)([tg])b/g,'$1$2')+' '+(x.s.capacity||''):'',x.s.gpuChip||'',x.s.memoryType||'',x.s.socket||'',x.s.chipset||'',brands[x.b]||'',aliases[x.c]].join(' ')),short:compact(x.b+x.n)}
+}
 let index=db.list.map(searchEntry)
 function norm(s){return compact(s).replace(/(\d)([tg])b\b/g,'$1$2').replace(/9800?3?x?3d|98x3d|98033d/g,'9800x3d').replace(/七彩虹科技/,'七彩虹').replace(/gamingpluswifi/g,'gamingpluswifi')}
 // One vote per real order and category. Undo and corrections automatically update the counts.
@@ -394,11 +397,13 @@ function recentUsage(){
 function find(s,k,usage=recentUsage().parts){
  const ts=s.trim().split(/\s+/g).map(norm).filter(Boolean),together=norm(s)
  if(!together&&!k)return []
- const result=[]
+ const result=[],phonetic=window.LivePinyin?.prepare(s)
  for(const {x,long,short} of index){
    if(k&&x.c!==k)continue
-   if(!ts.every(word=>long.includes(word))&&!long.includes(together))continue
-   let rank=!together&&item(x.c)?.id===x.id?100:0
+   const literal=ts.every(word=>long.includes(word))||long.includes(together)
+   const sound=phonetic?.(x,long)||0
+   if(!literal&&!sound)continue
+   let rank=!together&&item(x.c)?.id===x.id?100:Math.max(literal?15:0,sound)
    if(together){
      const model=compact(x.n)
      if(short===together||model===together)rank+=100
@@ -489,7 +494,7 @@ function displayedPhoto(){
 }
 function stage(){
 let searching=mode==='search',usage=searching?recentUsage().parts:null,rr=searching?find(q,scope,usage):[],a=t,selected=null;
-scopeHit='';if(searching&&scope&&!rr.length&&norm(q).length>=3&&/\d/.test(q)){let alt=find(q,'',usage);if(alt.length&&alt.every(x=>x.c===alt[0].c)){rr=alt;scopeHit=rr[0].c}}
+scopeHit='';if(searching&&scope&&!rr.length&&norm(q).length>=2&&/[a-z\d]/i.test(q)){let alt=find(q,'',usage);if(alt.length&&alt.every(x=>x.c===alt[0].c)){rr=alt;scopeHit=rr[0].c}}
 cachedResults=rr;sel=Math.min(sel,Math.max(0,rr.length-1));if(searching&&rr[sel]){selected=rr[sel];a=trial(selected)}const curPic=displayedPhoto();
 const marked=searching?selected?.c||scope:mode==='item'?cur:'';
 const original=statuses(t)
@@ -711,8 +716,8 @@ function drawTools(){
  a=search&&x?trial(x):t,st=statuses(a),flag=st.e[0]||st.w.find(v=>v.cats.includes(k)),part=search?x:item(k,a)
  const nav=$('#deskNav'),qh=$('#qHint')
  nav.innerHTML=`<strong>${mode?viewNames[mode]+((search&&(x||scope))||edit?' · '+cats[k]:''):'快速选配'}</strong>${mode?B('back','返回配单 <kbd>Esc</kbd>','','returnBtn'):''}`
- qEl.placeholder=scope?'搜'+cats[scope]+' · 品牌或型号':'试试 9800X3D、微星 B850'
- if(qEl.value!==q)qEl.value=q
+ qEl.placeholder=scope?'搜'+cats[scope]+' · 拼音或型号':'品牌、拼音或型号 · wx B850'
+ if(!composingQuery&&qEl.value!==q)qEl.value=q
  $('#slash').hidden=search||!!q
  qh.innerHTML=search||edit?
     `${scope?B('global','搜全库','','chip'):''}<span>${edit?'空格看候选，回车跳过':!x?'未选用任何商品':'悬停看图　↑↓ 选款　↵ 确认'}</span>`:
@@ -961,7 +966,8 @@ function readQuery(){
  openSearch(scope,qEl.value,false)
 }
 qEl.addEventListener('input',e=>{if(!e.isComposing)readQuery()});
-qEl.addEventListener('compositionend',readQuery);
+qEl.addEventListener('compositionstart',()=>{composingQuery=true});
+qEl.addEventListener('compositionend',()=>{composingQuery=false;readQuery()});
 qEl.addEventListener('paste',e=>{let s=e.clipboardData.getData('text');if(s.trim().includes('\n')){e.preventDefault();bulk();$('#bulk').value=s;match()}});
 document.addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229)return;let key=e.key,lower=key.toLowerCase(),el=e.target;
 if(modal){if(key==='Escape'){e.preventDefault();backDialog()}else if(key==='Enter'&&!el.matches('textarea,select,button')&&$('#sheet .footerBtns .primary')){e.preventDefault();$('#sheet .footerBtns .primary').click()}return}
