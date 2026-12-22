@@ -244,8 +244,9 @@ function overview(pair,edition){
  const diff=!a.cores||!b.cores||!a.threads||!b.threads?'—':cd===0&&td===0?'相同':[cd?sign(cd)+Math.abs(cd)+' 核':'',td?sign(td)+Math.abs(td)+' 线程':''].filter(Boolean).join(' / ')
  const priceRow=row('CPU 单价',cpuPrice(a),cpuPrice(b),price===null?'—':price?`<small>${sign(price)}¥${num(Math.abs(price))}</small>${pct(a.price,b.price)}`:'同价',price===null||!price?'':price>0?'neg':'pos')
  const head='<table class="cpuReport"><colgroup><col><col><col><col></colgroup><thead><tr class="tLabels"><th>对比项目</th><th class="tA">A</th><th class="tB">B</th><th>B 比 A</th></tr></thead><tbody>'
- return head+priceRow+score('单核跑分',0)+score('多核跑分',1)+freq('基础频率','base')+freq('加速频率','boost')+
-  row('核心线程',threads(a),threads(b),diff,'specGap')+'</tbody></table>'
+ return head+priceRow+freq('基础频率','base')+freq('加速频率','boost')+
+  row('核心线程',threads(a),threads(b),diff,'specGap')+
+  score('单核跑分',0)+score('多核跑分',1)+'</tbody></table>'
 }
 const help=`<section class="cpuHelp">
  <p><b>价格</b>按在售单价比较，优先散片，同类取最低价。未计整单优惠。缺价或型号冲突时显示“—”。</p>
