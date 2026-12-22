@@ -12,6 +12,10 @@ window.Plaza6 = (() => {
   const ids = new Map(data.ids.map(id=>[id.slice(0,8),id]));
   const known = new Map(data.other.map(([id,c,b,n,p,archived])=>[id,{c,b,n,p,archived:!!archived}]));
   const uuid = short => ids.get(String(short).toLowerCase()) || '';
+  function registerProduct(full,x){
+    ids.set(x.id,full);
+    cat.set(x.id,x);
+  }
   // Keep historical saved builds readable without offering retired boards in search.
   function archivedPart(key){
     const x=known.get(uuid(key));
@@ -175,5 +179,5 @@ window.Plaza6 = (() => {
       cancel();
     }
   }
-  return {asOf:'2026-12-14',snapshot,search,refresh,toOrder,saved,uuid,archivedPart,sensitiveNote};
+  return {asOf:'2026-12-14',snapshot,search,refresh,toOrder,saved,uuid,registerProduct,archivedPart,sensitiveNote};
 })();

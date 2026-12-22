@@ -374,8 +374,10 @@ return `<footer class="bill draftBill">
 return `<footer class="bill"><svg viewBox="0 0 1040 125" preserveAspectRatio="none" fill="none" aria-hidden="true"><defs><linearGradient id="shine" x2=".9" y2=".6"><stop stop-color="#cfddff" stop-opacity=".51"/><stop offset="1" stop-color="#beb2ff" stop-opacity=".01"/></linearGradient><pattern id="grid" width="7" height="6" patternTransform="rotate(42)" patternUnits="userSpaceOnUse"><path d="M0 0V6" stroke="white" opacity=".21" stroke-width="1.6"/></pattern></defs><path fill="url(#grid)" d="m285 125 122-125h55L340 125Z"/><path fill="url(#shine)" d="M390 -18h71l51 67 66-74h71L495 143h-72l57-63Z"/><path fill="url(#shine)" d="m554 66 75 86h-65l-76-83 148-142h63Z"/><path stroke="#ebeaff" opacity=".3" d="M360 125 483 -6m135 139-65-74 72-72m-101 145 75-78"/></svg>
 ${Desk.footer(a,st,v,msg,small,bal,hasPrice)}</footer>`}
 
-const brands={微星:'msi wx',华硕:'asus hs',技嘉:'gigabyte jj',七彩虹:'colorful qch',影驰:'galaxy yc',金百达:'kingbank jbd',乔思伯:'jonsbo qsb',联力:'lianli ll',利民:'thermalright lm',长城:'greatwall',英特尔:'intel',AMD:'锐龙 ryzen',Intel:'英特尔 酷睿',金士顿:'kingston jsd',三星:'samsung'};const index=db.list.map(x=>({x,long:compact([cats[x.c],x.b,x.n,x.s.gpuChip||'',x.s.memoryType||'',x.s.socket||'',x.s.chipset||'',brands[x.b]||'',aliases[x.c]].join(' ')),short:compact(x.b+x.n)}));
-function norm(s){return compact(s).replace(/9800?3?x?3d|98x3d|98033d/g,'9800x3d').replace(/七彩虹科技/,'七彩虹').replace(/gamingpluswifi/g,'gamingpluswifi')}
+const brands={酷冷至尊:'coolermaster 酷冷 klzz',微星:'msi wx',华硕:'asus hs',技嘉:'gigabyte jj',七彩虹:'colorful qch',影驰:'galaxy yc',金百达:'kingbank jbd',乔思伯:'jonsbo qsb',联力:'lianli ll',利民:'thermalright lm',长城:'greatwall',英特尔:'intel',AMD:'锐龙 ryzen',Intel:'英特尔 酷睿',金士顿:'kingston jsd',三星:'samsung'};
+const searchEntry=x=>({x,long:compact([cats[x.c],x.b,x.n,x.c==='disk'?compact(x.n).replace(/(\d)([tg])b/g,'$1$2')+' '+(x.s.capacity||''):'',x.s.gpuChip||'',x.s.memoryType||'',x.s.socket||'',x.s.chipset||'',brands[x.b]||'',aliases[x.c]].join(' ')),short:compact(x.b+x.n)});
+let index=db.list.map(searchEntry)
+function norm(s){return compact(s).replace(/(\d)([tg])b\b/g,'$1$2').replace(/9800?3?x?3d|98x3d|98033d/g,'9800x3d').replace(/七彩虹科技/,'七彩虹').replace(/gamingpluswifi/g,'gamingpluswifi')}
 // One vote per real order and category. Undo and corrections automatically update the counts.
 function recentUsage(){
  const parts=new Map(),builds=new Map()
@@ -591,8 +593,94 @@ function createCallTimer(){
  render()
  return button
 }
+// Search and quotes share the same active inventory. Retain old IDs for saved builds.
+const productsKey='diyxx-live-products-v1'
+let loadingProducts=false,lastProducts=0
+function pinUnits(order){
+ for(const k of keys)if(item(k,order))order.prices[k]??=unit(k,order)
+}
+function applyProducts(rows){
+ const next=[],seen=new Set()
+ for(const [full,c,b,n,p,img,s] of rows){
+   const id=full.slice(0,8),previous=byID[id]
+   if(!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(full)||seen.has(id)||
+      (Plaza6.uuid(id)&&Plaza6.uuid(id)!==full)||!keys.includes(c)||!Number.isFinite(p)||p<=0||
+      typeof b!=='string'||typeof n!=='string'||!n||previous&&previous.c!==c)throw Error('商品数据异常')
+   seen.add(id)
+   const x={score:0,watts:Number(s?.power_draw)||0,fps:null,...previous,id,c,b,n,p,
+     img:previous?.img&&!photoRefs.has(previous)?previous.img:trustedPhoto(img)||previous?.img||'',s:{...previous?.s,...s}}
+   next.push(x)
+ }
+ if(!next.length)throw Error('商品目录为空')
+ const entries=next.map(searchEntry)
+ next.forEach((x,i)=>{
+   const old=byID[x.id]
+   if(old&&photoRefs.has(old)&&old.img===x.img)photoRefs.set(x,photoRefs.get(old))
+   if(old)photoRefs.delete(old)
+   byID[x.id]=x
+   Plaza6.registerProduct(rows[i][0],x)
+ })
+ db.list=next
+ index=entries
+}
+async function syncProducts(){
+ if(loadingProducts||cast)return
+ if(Desk.active()||modal){
+   if(!lastProducts)setTimeout(syncProducts,5000)
+   return
+ }
+ loadingProducts=true
+ const button=$('#syncProducts'),controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000)
+ button.textContent='同步中…'
+ try{
+   const rows=[]
+   let total
+   for(let page=1;total===undefined||rows.length<total;page++){
+     const res=await fetch(photoOrigin+'/api/products?page='+page+'&page_size=2000',{
+       cache:'no-store',credentials:'omit',signal:controller.signal
+     })
+     if(!res.ok)throw Error('商品读取失败')
+     const data=await res.json()
+     if(!Number.isSafeInteger(data.total)||!data.items?.length||total!==undefined&&data.total!==total)throw Error('目录变动')
+     total=data.total
+     rows.push(...data.items)
+   }
+   if(rows.length!==total||new Set(rows.map(x=>x.id)).size!==total)throw Error('目录不完整')
+   const active=rows.filter(x=>keys.includes(x.category)&&x.status==='active'&&x.price>0)
+     .map(x=>[x.id,x.category,(x.brand||'').trim(),x.model.trim(),Number(x.price),trustedPhoto(x.image),x.specs||{}])
+   if(Desk.active()||modal){
+     button.textContent='待同步'
+     setTimeout(syncProducts,5000)
+     return
+   }
+   const picked=cachedResults[sel]?.id
+   applyProducts(active)
+   lastProducts=Date.now()
+   try{localStorage.setItem(productsKey,JSON.stringify(active))}catch{}
+   button.textContent='已同步 '+new Date().toTimeString().slice(0,5)
+   for(const order of state.orders)if(!order.final)Desk.validateDeal(order)
+   if(mode==='search'&&picked)sel=Math.max(0,find(q,scopeHit||scope).findIndex(x=>x.id===picked))
+   if(mode!=='talk'&&!$('#board input:focus')&&!$('#board textarea:focus'))draw()
+   else payUI()
+ }catch{
+   button.textContent='价格未同步 · 重试'
+ }finally{clearTimeout(timer);loadingProducts=false}
+}
+function startProducts(){
+ for(const order of state.orders)if(order.final)pinUnits(order)
+ try{
+   const rows=JSON.parse(localStorage.getItem(productsKey))
+   if(rows)applyProducts(rows)
+ }catch{}
+ $('#syncProducts').addEventListener('click',syncProducts)
+ const refresh=()=>{if(!document.hidden&&Date.now()-lastProducts>120000)syncProducts()}
+ window.addEventListener('focus',refresh)
+ window.setInterval?.(refresh,180000)
+ syncProducts()
+}
+
 function headUI(){
- $('#top').innerHTML=`<div class="wordmark" title="商品快照 · 12/14"><img class="logo" src="logo.svg" alt="DIYXX"><i></i><span class="name">直播配单台</span></div>${B('cast','直播窗口','split','btn ink')}`
+ $('#top').innerHTML=`<div class="wordmark" title="商品与报价来自本站在售目录"><img class="logo" src="logo.svg" alt="DIYXX"><i></i><span class="name">直播配单台</span><button id="syncProducts" type="button" class="sub" title="点击刷新商品和单价">同步中…</button></div>${B('cast','直播窗口','split','btn ink')}`
 }
 function planUI(){
  const i=state.lastIdx!==state.idx&&state.orders[state.lastIdx]?state.lastIdx:state.orders.findLastIndex((a,n)=>n!==state.idx)
@@ -779,6 +867,7 @@ function act(a){
  if(a.startsWith('desk:'))return Desk.act(a.slice(5))
  if(Desk.busy())return toast('请稍候，正在连接配置广场')
  if(Desk.active()&&!(Desk.browsing()&&/^(cast|close)$/.test(a)))Desk.reset()
+ if(a==='talk:reload')syncProducts()
  if(a.startsWith('talk:'))return Talk.act(a.slice(5))
  let [doit,k]=a.split(':');switch(doit){
 case 'back':dismiss();break;
@@ -843,7 +932,7 @@ case 'price':priceUI();break;
 case 'shipping':shippingUI();break;
 case 'shippingGo':{const shipping=Desk.amount(t)?t.shipping:value('#ship'),gift=toText('gift');change(()=>Object.assign(t,{shipping,gift}));endDialog();review();break}
 case 'review':review();break;
-case 'ready':change(()=>{delete t.requote;Desk.lock(t);t.final=true;t.doneAt=new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})},false);dismiss();toast('已确认报价，可在「历史」中保存报价图');break;
+case 'ready':change(()=>{pinUnits(t);delete t.requote;Desk.lock(t);t.final=true;t.doneAt=new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})},false);dismiss();toast('已确认报价，可在「历史」中保存报价图');break;
 case 'revise':add({...cp(t),id:Math.random().toString(36).slice(2),title:t.title.slice(0,13)+' 改单'});toast('已保留原报价，现在编辑新版本');break;
 case 'export':savePic();break;
 case 'undo':if(!historyStack.length)return toast('当前还没有修改');state=JSON.parse(historyStack.pop());t=state.orders[state.idx];save();dismiss();toast('已撤销上一步');break;
@@ -862,6 +951,7 @@ if(bc){bc.onmessage=e=>received(e.data);bc.postMessage('hello')}window.addEventL
 if(bc)bc.onmessage=e=>{if(e.data==='hello')broadcastView()};
 Talk.init();Desk.init();Quote.init();initZoom();
 headUI()
+startProducts()
 $('#iconQ').innerHTML=I('q');draw();
 document.addEventListener('click',e=>{if(e.target.id==='curtain')return backDialog();let b=e.target.closest('[data-act]');if(!b||b.disabled)return;let a=b.dataset.act;lastEdit='';if(t.final&&/^(row:|item:|price$|shipping$|paste$|try:|manual|goOwn|choose:|go$|own:)/.test(a)){let key=a.split(':')[1];unlockReady();if(a.startsWith('row:'))return openSearch(key)}act(a)});
 document.addEventListener('change',e=>{if(e.target.id==='manCat')$('#iq').disabled=!['ram','fan'].includes(e.target.value)});
