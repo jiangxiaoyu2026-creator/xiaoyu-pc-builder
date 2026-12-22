@@ -135,12 +135,12 @@ const getChip=name=>byName.get(name)||{model:'未收录',results:[[null,null],[n
 const sign=n=>n>0?'+':n<0?'−':''
 const pct=(a,b)=>a>0&&b>0?(a===b?'持平':sign(b-a)+(Math.abs(b-a)*100/a).toFixed(1)+'%'):'—'
 const num=n=>n==null?'—':N(n)
-const color=(a,b)=>!a||!b||a===b?'':a<b?'win':'loss'
+const color=(a,b)=>!a||!b||a===b?'':a<b?'pos':'neg'
 const pairKey=pair=>pair.slice().sort().join('/')
 let priceTime=0,pricePending=false
 const ttl=300000
 const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'')
-const titles=['R23','2024'], boards=['cpu-r23','cpu-cinebench2024']
+const boards=['cpu-r23','cpu-cinebench2024']
 const scores=new Map(), pending=new Set()
 const endpoint='https://diyxx.com/api/'
 async function getSite(path,body){
@@ -225,30 +225,31 @@ function overview(pair,edition){
  const live=scores.get(pairKey(pair))
  const resultFor=x=>(live?.get(x.fullName)||x.results)[edition]
  const [a,b]=pair.map(getChip),price=a.price&&b.price?b.price-a.price:null
- const row=(name,left,right,gap,c='',style='')=>`<tr class="${style}"><th scope="row">${name}</th><td>${left}</td><td>${right}</td><td class="${c}">${gap}</td></tr>`
+ const row=(name,left,right,gap,c='')=>`<tr><th scope="row"><span class="tName">${name}</span></th>
+  <td><span class="tVal tA">${left}</span></td><td><span class="tVal tB">${right}</span></td>
+  <td class="tGap ${c}">${gap}</td></tr>`
  const score=(name,k)=>{
   const [v,w]=[a,b].map(c=>resultFor(c)[k])
-  return row(name,num(v),num(w),pct(v,w),color(v,w),'benchRow')
+  const bar=x=>v&&w?`<i style="--w:${Math.round(x*100/Math.max(v,w))}%"></i><b>${num(x)}</b>`:num(x)
+  return row(name,bar(v),bar(w),pct(v,w),color(v,w))
  }
- const cpuPrice=x=>x.price?`<small>${x.sku}</small> <b>¥${num(x.price)}</b>`:'—'
- const threads=x=>x.cores&&x.threads?`${x.cores} <small>核</small> ${x.threads} <small>线程</small>`:'—'
+ const cpuPrice=x=>x.price?`<small>${x.sku}</small><strong>¥${num(x.price)}</strong>`:'—'
+ const threads=x=>x.cores&&x.threads?`<span>${x.cores} <small>核</small> ${x.threads} <small>线程</small></span>`:'—'
  const freq=(label,k)=>{
-  const value=x=>x[k]?`<b>${x[k].toFixed(1)}</b> <small>GHz</small>`:'—'
+  const value=x=>x[k]?`<span>${x[k].toFixed(1)} <small>GHz</small></span>`:'—'
   const gap=Math.round((b[k]-a[k])*10)/10
   return row(label,value(a),value(b),!a[k]||!b[k]?'—':gap===0?'相同':sign(gap)+Math.abs(gap).toFixed(1)+' GHz')
  }
  const cd=b.cores-a.cores,td=b.threads-a.threads
  const diff=!a.cores||!b.cores||!a.threads||!b.threads?'—':cd===0&&td===0?'相同':[cd?sign(cd)+Math.abs(cd)+' 核':'',td?sign(td)+Math.abs(td)+' 线程':''].filter(Boolean).join(' / ')
- const short=x=>x.model.replace(/^R\d /,'').replace(/^Ultra \d /,'')
-
- const priceRow=row('CPU 单价',cpuPrice(a),cpuPrice(b),price===null?'—':price?`<small>${sign(price)}¥${num(Math.abs(price))}</small> ${pct(a.price,b.price)}`:'同价',price===null?'':price>0?'cost':'win','costRow')
- const head=`<table class="cpuReport"><colgroup><col><col><col><col></colgroup><thead><tr><th>对比项目</th><th>A　${esc(short(a))}</th><th>B　${esc(short(b))}</th><th>B 相比 A</th></tr></thead><tbody>`
- return head+priceRow+score(titles[edition]+' 单核',0)+score(titles[edition]+' 多核',1)+row('核心 / 线程',threads(a),threads(b),diff)+
-  freq('基础频率','base')+freq('最高加速频率','boost')+'</tbody></table>'
+ const priceRow=row('CPU 单价',cpuPrice(a),cpuPrice(b),price===null?'—':price?`<small>${sign(price)}¥${num(Math.abs(price))}</small>${pct(a.price,b.price)}`:'同价',price===null||!price?'':price>0?'neg':'pos')
+ const head='<table class="cpuReport"><colgroup><col><col><col><col></colgroup><thead><tr class="tLabels"><th>对比项目</th><th class="tA">A</th><th class="tB">B</th><th>B 比 A</th></tr></thead><tbody>'
+ return head+priceRow+score('单核跑分',0)+score('多核跑分',1)+freq('基础频率','base')+freq('加速频率','boost')+
+  row('核心线程',threads(a),threads(b),diff,'specGap')+'</tbody></table>'
 }
 const help=`<section class="cpuHelp">
  <p><b>价格</b>按在售单价比较，优先散片，同类取最低价。未计整单优惠。缺价或型号冲突时显示“—”。</p>
- <p><b>跑分</b>来自小鱼装机同版本 Cinebench 榜。差异以 A 为基准，点 VS 交换。混合架构按性能核基础频率展示。</p>
+ <p><b>跑分</b>来自小鱼装机同版本 Cinebench 榜。差异以 A 为基准，点 VS 交换。混合架构按性能核基础频率展示。加速频率指最高加速频率。</p>
  <p><b>游戏</b>上方是当前游戏的预估帧率。勾选显卡看搭配预估，取消勾选看 CPU 单件参考。</p>
 </section>`
 return {sync,status,overview,help,pairKey}
