@@ -334,14 +334,13 @@ let [pts,w]=stats(a);return `<section class="rail"><div class="outer"><div class
 function pane(a,k,what){let title='',s='',x=item(k,a);if(what==='image'){title=cats[k]+photoLabel(x);s=`<div class="paneContent">${picHTML(x,k)}<div class="focusName">${esc(full(x))}</div><div class="statText">${!x?.img?'此型号暂无商品图，可切换其他配件。':photoRefs.has(x)?esc(photoRefs.get(x).note):x.id==='2843c4f8'?'装机实拍仅供参考，内部配件需另购。图片来源为电玩帮。':k==='case'?'机箱商品图，图中内部配件仅供外观参考。':'商品图片仅供参考，以具体型号为准。'}</div>${B('pics','切换配件图片','pic','btn')}</div>`}
 if(what==='budget'){
  title='钱花在哪'
- const total=Desk.standard(a),fee=+(total-gross(a)).toFixed(2)
+ const total=gross(a)
  const entries=keys.filter(k=>cost(k,a)>0).map(k=>[cats[k],cost(k,a)])
  if(noteCost(a))entries.push(['备注',noteCost(a)])
- if(fee>0)entries.push(['服务费',fee])
  entries.sort((a,b)=>b[1]-a[1])
- s=`<div class="paneContent spending"><div class="statText">标准售价 · ${money(total)}</div>${entries.map(([name,price])=>{
-   const v=total?Math.round(100*price/total):0
-   return `<div class="slice"><div><b>${name}　${v||'&lt;1'}%</b><span class="num">${money(price)}</span></div><span class="portion"><i style="width:${Math.max(v,1)}%"></i></span></div>`
+ s=`<div class="paneContent spending">${entries.map(([name,price])=>{
+   const v=total?Math.round(100*price/total):0,amount=money(price)
+   return `<div class="slice"><div><b>${name}</b><span class="num share">${v||'&lt;1'}%</span><span class="num amount${amount.length>11?' long':''}">${amount}</span></div><span class="portion"><i style="width:${Math.max(v,1)}%"></i></span></div>`
  }).join('')||'<div class="note">选配后显示金额占比</div>'}</div>`
 }
 if(what==='performance'){
@@ -612,7 +611,7 @@ function selectActions(){
 function explainView(){
  const titles={
   performance:['客户关心的游戏','点游戏名更换游戏，点帧数查看配置与测试条件。实测与预估分别标注。'],
-  budget:['预算分布','按标准售价看配件和服务费各占多少。自带件、运费和优惠不计入。'],
+  budget:['预算分布','按配件和计价备注的合计金额计算占比。自带件、运费和优惠不计入。'],
   check:['兼容初筛',statuses().e.length?'先处理标红的配件，点左侧型号即可换件。':'左侧列出可核对的规格。标注待核的项目，需要再确认实物参数。']
  }
  const [title,desc]=titles[mode]
