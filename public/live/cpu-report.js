@@ -221,7 +221,7 @@ function status(pair){
  const time=priceTime?new Date(priceTime).toTimeString().slice(0,5)+' 参考价':'12/22 报价快照'
  return (scores.has(pairKey(pair))?'站内榜已同步':'站内榜快照')+' · '+time
 }
-function overview(pair,edition,view,vs,metric){
+function overview(pair,edition){
  const live=scores.get(pairKey(pair))
  const resultFor=x=>(live?.get(x.fullName)||x.results)[edition]
  const [a,b]=pair.map(getChip),price=a.price&&b.price?b.price-a.price:null
@@ -230,7 +230,7 @@ function overview(pair,edition,view,vs,metric){
   const [v,w]=[a,b].map(c=>resultFor(c)[k])
   return row(name,num(v),num(w),pct(v,w),color(v,w),'benchRow')
  }
- const cpuPrice=x=>x.price?`<b>¥${num(x.price)}</b> <small>${x.sku}</small>`:'—'
+ const cpuPrice=x=>x.price?`<small>${x.sku}</small> <b>¥${num(x.price)}</b>`:'—'
  const threads=x=>x.cores&&x.threads?`${x.cores} <small>核</small> ${x.threads} <small>线程</small>`:'—'
  const freq=(label,k)=>{
   const value=x=>x[k]?`<b>${x[k].toFixed(1)}</b> <small>GHz</small>`:'—'
@@ -241,31 +241,14 @@ function overview(pair,edition,view,vs,metric){
  const diff=!a.cores||!b.cores||!a.threads||!b.threads?'—':cd===0&&td===0?'相同':[cd?sign(cd)+Math.abs(cd)+' 核':'',td?sign(td)+Math.abs(td)+' 线程':''].filter(Boolean).join(' / ')
  const short=x=>x.model.replace(/^R\d /,'').replace(/^Ultra \d /,'')
 
- const priceRow=row('CPU 单价',cpuPrice(a),cpuPrice(b),price===null?'—':price?`<b>${sign(price)}¥${num(Math.abs(price))}</b>　${pct(a.price,b.price)}`:'同价',price===null?'':price>0?'cost':'win','costRow')
- const head=`<table class="cpuReport"><colgroup><col><col><col><col></colgroup><thead><tr><th>${view==='value'?'每 100 元':'对比项目'}</th><th>A　${esc(short(a))}</th><th>B　${esc(short(b))}</th><th>B 相比 A</th></tr></thead><tbody>`
- if(view==='value'){
-  // Compare unrounded results. Break-even B price = A price × B performance / A performance.
-  const efficiency=(name,x,y)=>{
-   const v=x&&a.price?100*x/a.price:null,w=y&&b.price?100*y/b.price:null
-   return row(name,num(v),num(w),pct(v,w),color(v,w),'benchRow')
-  }
-  const parity=(name,x,y)=>{
-   const ref=a.price&&x&&y?Math.round(a.price*y/x):null
-   const d=ref&&b.price?b.price-ref:null
-   return row(name,a.price?money(a.price):'—',ref?money(ref):'—',d===null?'—':d?(d>0?'高 ':'低 ')+money(Math.abs(d)):'持平',d>0?'cost':d<0?'win':'')
-  }
-  const [sa,ma]=resultFor(a),[sb,mb]=resultFor(b)
-  return head+priceRow+efficiency(metric,vs[0],vs[1])+efficiency(titles[edition]+' 单核',sa,sb)+efficiency(titles[edition]+' 多核',ma,mb)+
-   '<tr class="parity"><th>持平参考价</th><td>A 现价</td><td>B 持平价</td><td>B 现价比持平价</td></tr>'+
-   parity('当前游戏',vs[0],vs[1])+parity('多核跑分',ma,mb)+'</tbody></table>'
- }
+ const priceRow=row('CPU 单价',cpuPrice(a),cpuPrice(b),price===null?'—':price?`<small>${sign(price)}¥${num(Math.abs(price))}</small> ${pct(a.price,b.price)}`:'同价',price===null?'':price>0?'cost':'win','costRow')
+ const head=`<table class="cpuReport"><colgroup><col><col><col><col></colgroup><thead><tr><th>对比项目</th><th>A　${esc(short(a))}</th><th>B　${esc(short(b))}</th><th>B 相比 A</th></tr></thead><tbody>`
  return head+priceRow+score(titles[edition]+' 单核',0)+score(titles[edition]+' 多核',1)+row('核心 / 线程',threads(a),threads(b),diff)+
   freq('基础频率','base')+freq('最高加速频率','boost')+'</tbody></table>'
 }
 const help=`<section class="cpuHelp">
  <p><b>价格</b>按在售单价比较，优先散片，同类取最低价。未计整单优惠。缺价或型号冲突时显示“—”。</p>
  <p><b>跑分</b>来自小鱼装机同版本 Cinebench 榜。差异以 A 为基准，点 VS 交换。混合架构按性能核基础频率展示。</p>
- <p><b>性价比</b>每 100 元 CPU 价格能换到的帧数或跑分，越高越好。B 持平价为 A 单价 × B 性能 ÷ A 性能。</p>
  <p><b>游戏</b>上方是当前游戏的预估帧率。勾选显卡看搭配预估，取消勾选看 CPU 单件参考。</p>
 </section>`
 return {sync,status,overview,help,pairKey}

@@ -264,10 +264,10 @@
 .cpuHead{height:82px;font-size:28px;font-weight:600;gap:20px}
 .cpuHead img{width:119px}
 .cpuHead>span{padding-left:20px;line-height:30px}
-.cpuHead .resTabs,.cpuFoot .benchTabs,.isCpu .metricTabs{padding:4px;border-radius:12px}
-.cpuHead .resTabs button,.cpuFoot .benchTabs button,.isCpu .metricTabs button{min-height:40px;padding:0 16px;font-size:22px;font-weight:540;border-radius:9px}
+.cpuHead .resTabs,.cpuTools .benchTabs,.isCpu .metricTabs{padding:4px;border-radius:12px}
+.cpuHead .resTabs button,.cpuTools .benchTabs button,.isCpu .metricTabs button{min-height:40px;padding:0 16px;font-size:22px;font-weight:540;border-radius:9px}
 .cpuHead .resTabs button{width:74px;font-size:23px}
-:is(.cpuHead,.cpuFoot) .vTabs button[aria-pressed=true]{background:white;color:#463ac4;box-shadow:0 1px 3px #1f1c461c}
+:is(.cpuHead,.cpuTools) .vTabs button[aria-pressed=true]{background:white;color:#463ac4;box-shadow:0 1px 3px #1f1c461c}
 .isCpu .vHero{margin:0 32px;padding:14px 26px 16px;border-radius:18px;height:238px;text-shadow:none}
 .isCpu .tArt{opacity:.48}
 .isCpu .gamePick{font-size:28px;letter-spacing:0;gap:10px;font-weight:580}
@@ -287,11 +287,7 @@
 .isCpu .tNumber small{font-size:21px;font-weight:500}
 .isCpu .vDelta{font-size:21px;font-weight:450}
 .isCpu .vDelta b{font-size:31px;font-weight:600}
-.cpuTools{height:77px;padding:4px 46px 0}
-.cpuTools .viewTabs{background:none;gap:32px;padding:0}
-.cpuTools .viewTabs button{font-size:24px;padding:0 2px;min-height:53px;border-radius:0;border-bottom:3px solid transparent;font-weight:500}
-.cpuTools .viewTabs button[aria-pressed=true],.cpuTools .viewTabs button:hover{color:#4436bd;background:none;box-shadow:none}
-.cpuTools .viewTabs button[aria-pressed=true]{border-color:currentColor;font-weight:650}
+.cpuTools{height:77px;padding:2px 44px 0}
 .cpuTools .pairCap{font-size:22px;gap:8px;font-weight:520}
 .cpuTools .pairCap i{height:26px;width:26px;border-radius:6px}
 .cpuLink{display:flex;align-items:center;gap:12px}
@@ -299,34 +295,28 @@
 .cpuGpu input{min-width:0;font-size:min(23px,var(--nameSize));font-weight:550;letter-spacing:0}
 .cpuGpu svg{width:21px;flex:none}
 .cpuLink:has([aria-pressed=false]) .cpuGpu{background:white;color:#656d86}
-.cpuReport{margin:3px 44px 8px;width:952px;table-layout:fixed;border-collapse:collapse;height:430px;text-align:center;font-variant-numeric:tabular-nums}
-.cpuReport col:first-child{width:200px}
-.cpuReport col:nth-child(2),.cpuReport col:nth-child(3){width:236px}
-.cpuReport th,.cpuReport td{padding:0 4px;white-space:nowrap;font-weight:500}
+.cpuReport{margin:3px 44px 8px;width:952px;table-layout:fixed;border-collapse:collapse;height:430px;text-align:right;font-variant-numeric:tabular-nums}
+.cpuReport col:first-child{width:190px}
+.cpuReport col:nth-child(2),.cpuReport col:nth-child(3){width:228px}
+.cpuReport th,.cpuReport td{padding:0 18px 0 0;text-align:right;white-space:nowrap;font-weight:500}
 .cpuReport tbody tr+tr{border-top:1px solid #e9ebf2}
 .cpuReport thead tr{height:46px;background:#f4f5fa}
 .cpuReport thead th{font-size:22px;color:#576079;font-weight:550}
 .cpuReport thead th:nth-child(2){color:#5142c8}
 .cpuReport thead th:nth-child(3){color:#007766}
 .cpuReport tbody tr{height:64px}
-.cpuReport tbody td{font:500 28px Arial,sans-serif;color:#20273d}
+.cpuReport tbody td{font:500 28px Arial,sans-serif;font-variant-numeric:tabular-nums;color:#20273d}
 .cpuReport tr>th:first-child{padding-left:14px;text-align:left}
 .cpuReport tbody th{font-size:24px;color:#535b72}
-.cpuReport tr>td:last-child{font-size:24px;color:#545f77}
+.cpuReport tr>td:last-child{font-size:25px;color:#545f77}
+.cpuReport .costRow small{margin-right:5px;font-weight:450}
+.cpuReport .costRow td:last-child small{font-size:21px}
 .cpuReport tr>td.win:last-child{color:#007764;font-weight:600}
 .cpuReport tr>td.loss:last-child,.cpuReport tr>td.cost:last-child{color:#a14a26}
 .cpuReport td small{font-size:19px;color:#66718a;font-family:inherit}
 .cpuReport td b{font-weight:500}
 .cpuReport .costRow td b{font-weight:650}
-.cpuReport .costRow td:last-child{font-size:23px}
-.cpuReport .costRow td:last-child b{font-weight:550}
-.cpuReport:has(.parity) tbody tr{height:56px}
-.cpuReport tbody tr.parity{height:48px;background:#f4f5fa}
-.cpuReport tbody tr.parity>*{font-size:22px;color:#535d77}
-.isCpu .tName,.isCpu .tGap{font-size:25px;font-weight:520}
-.isCpu .tVal{font-size:28px}
-.isCpu .tVal i{height:5px}
-.cpuFoot{padding-inline:46px;background:white}
+.cpuFoot{padding-inline:48px;background:white}
 .cpuFoot>button{color:#5144b9;font-size:21px;font-weight:550}
 .cpuFoot>button:hover{text-decoration:underline}
 .isCpu+.cpuFoot span{font-size:20px;font-weight:450}
