@@ -86,7 +86,18 @@ function gameIcon(name){
  return typeof Talk!=='undefined'&&Talk.gameIcon?Talk.gameIcon(name):i>=0?`<img src="data:image/webp;base64,${db.icons[i]}" alt="">`:`<i class="tGameMark" aria-hidden="true">${esc(name.slice(0,2))}</i>`
 }
 function statuses(a=t){const r=checks(a),e=r.filter(x=>x.level==='error'),w=r.filter(x=>x.level==='warn'),miss=core.filter(k=>!item(k,a)),manual=keys.filter(k=>a.manual[k]),p=manual.filter(k=>!a.own.includes(k)&&!unit(k,a)),count=new Set([...p,...miss]).size;return {e,w,miss,p,count,r,status:e.length?'error':w.length||manual.length||miss.length?'warn':'ok',msg:e.length?e.length+' 项冲突 · '+e[0].name:manual.length?manual.length+' 件手填待核':w.length?w.length+' 项待核对':miss.length?'还差 '+miss.length+' 项主件':r.length+' 项兼容初筛通过'}}
-function save(){try{localStorage.setItem(storeKey,JSON.stringify(state))}catch{}}
+function save(){
+ const value=JSON.stringify(state)
+ try{localStorage.setItem(storeKey,value);return true}
+ catch(error){
+   if(error.name==='QuotaExceededError'){
+     // The catalog can be downloaded again. Keep the user's orders first.
+     try{localStorage.removeItem(productsKey);localStorage.setItem(storeKey,value);return true}catch{}
+   }
+   toast('本机历史保存失败，请检查浏览器存储空间')
+   return false
+ }
+}
 function snapshot(){clearUndoNotice();historyStack.push(JSON.stringify(state));if(historyStack.length>45)historyStack.shift()}
 function change(action,dirty=true){snapshot();action();t=state.orders[state.idx];Desk.validateDeal(t);if(dirty){t.final=false;t.doneAt='';delete t.lockedStandard;delete t.lockedRate}save()}
 function clearUndoNotice(){
@@ -690,7 +701,7 @@ function headUI(){
 function planUI(){
  const i=state.lastIdx!==state.idx&&state.orders[state.lastIdx]?state.lastIdx:state.orders.findLastIndex((a,n)=>n!==state.idx)
  const prev=state.orders[i]
- const last=prev?B('plan:'+i,'上一单','','sub prevOrder','切回上一单 · '+(prev.nickname||prev.title)+' · '+money(pay(prev))):''
+ const last=prev?B('plan:'+i,'上一单','','sub prevOrder','切回上一单 · '+(prev.title||prev.nickname)+' · '+money(pay(prev))):''
  $('#orders').innerHTML='<div class="title" role="group" aria-label="连麦配单">'+B('desk:load','载入配置','folder','sub plazaLink')+'<div class="cluster">'+last+B('history','历史','','sub')+B('new','新建','new','sub newOrder')+'</div></div>'
 }
 const viewNames={item:'正在配单',search:'候选商品',compare:'两单对比',image:'展示图片',performance:'游戏帧率',budget:'预算分布',check:'兼容初筛'}
@@ -760,6 +771,7 @@ function choose(i,own=false){let x=cachedResults[i];if(!x)return;let k=x.c,inclu
 function toggleOwn(k){t.own=t.own.includes(k)?t.own.filter(v=>v!==k):[...t.own,k]}
 function switchTo(idx){clearUndoNotice();if(idx!==state.idx)state.lastIdx=state.idx;state.idx=idx;t=state.orders[idx];save();cur='cpu';dismiss()}
 function add(a){
+ delete a.published
  if(!a.railGames&&state.railGames)a.railGames=railGames(a)
  change(()=>{state.lastIdx=state.idx;state.orders.push(a);state.idx=state.orders.length-1});switchTo(state.idx)}
 function cmpUI(){return `<div class="toolBlock"><div class="title"><strong>对照方案</strong></div>${state.orders.map((a,i)=>i===state.idx?'':`<button class="lineItem ${i===compare?'ok':''}" data-act="cmp:${i}"><span>${esc(a.title)}</span><b>${money(pay(a))}</b>${i===compare?I('ok'):''}</button>`).join('')}<p class="note" style="margin-top:12px">按当前单的游戏和分辨率比较，主机、自带件和优惠分别列出。</p></div>`}
@@ -815,7 +827,7 @@ ${t.own.length?'<p class="note">自带不计价 · '+t.own.map(k=>esc(full(item(
 function imageChoices(){dialog('切换展示图片',`<p class="note">选择要放大的配件。点“固定为首图”后，结束讲解会恢复这张图。</p><div class="photoSelect">${keys.filter(k=>item(k)).map(k=>B('see:'+k,productImage(item(k),"select")+cats[k]+(photoRefs.has(item(k))&&item(k).img?' · '+photoLabel(item(k)):''),'',k===t.pic?'on':'')).join('')||'配单后可选图'}</div>`,B('close','完成'))}
 function archive(){
  const quoteAction=t.final?B('export','保存本单报价图','save','sub'):B('review','本单报价明细','','sub')
- dialog('配单历史',`<div class="between"><span class="note">配单保存在当前浏览器</span>${quoteAction}</div>${state.orders.map((a,i)=>`<button class="lineItem" data-act="plan:${i}"><span><b>${i===state.idx?'当前 · ':''}${esc((a.nickname?a.nickname+' · ':'')+a.title)}</b><small>${a.final?'已确认 '+esc(a.doneAt):'草稿'} · ${esc(activeGame(a))}${a.plazaSerial?' · '+esc(a.plazaSerial.slice(-8)):''}</small></span>${money(pay(a))}${I('next',16)}</button>`).reverse().join('')}`,B('seed','载入示例','','btn')+B('reuse','沿用当前配件','','btn')+B('new','新建配单','new','btn primary'))
+ dialog('配单历史',`<div class="between"><span class="note">本机历史 · 广场配单可按单号查找</span>${quoteAction}</div>${state.orders.map((a,i)=>`<button class="lineItem" data-act="plan:${i}"><span><b>${i===state.idx?'当前 · ':''}${esc((a.nickname?a.nickname+' · ':'')+a.title)}</b><small>${a.final?'已确认 '+esc(a.doneAt):'草稿'} · ${esc(activeGame(a))}${a.published?' · 上次发布 '+esc(a.published.serial):a.plazaSerial?' · 载入 '+esc(a.plazaSerial.slice(-8)):''}</small></span>${money(pay(a))}${I('next',16)}</button>`).reverse().join('')}`,B('seed','载入示例','','btn')+B('reuse','沿用当前配件','','btn')+B('new','新建配单','new','btn primary'))
 }
 function bulk(){dialog('按客户的顺序写单',`<label class="field"><span>每行一件，空格分开品牌和型号</span><textarea id="bulk" rows="6" placeholder="CPU 9800X3D 盒&#10;微星 B850 GAMING PLUS WIFI6E&#10;自带 显卡 5060"></textarea></label><p class="note">可以跳着写。加“自带”不计价，有多款匹配时由你选择。分类明确、未找到同款的可保留原话。</p><div id="matches"></div>`,B('fillExample','填入示例')+B('match','核对候选','q','btn primary'),'wide');$('#bulk').focus({preventScroll:true})}
 function match(){let ls=$('#bulk').value.split(/\n|；|;/).map(x=>x.trim()).filter(Boolean);if(ls.length<1||ls.length>10)return toast('请填入 1 到 10 行型号');proposal=ls.map(l=>{let own=l.includes('自带'),key=l.replace(/客户自带|自带/g,'').trim(),k=keys.find(k=>key.toLowerCase().startsWith(cats[k].toLowerCase()));if(k)key=key.slice(cats[k].length).replace(/^[\s:：]+/,'');let rr=find(key,k);return {own,k:k||rr[0]?.c,raw:key,l,rr:rr.slice(0,60)}});$('#matches').innerHTML=proposal.map((p,i)=>`<div class="twoCol">${opt('mv'+i,esc(p.l),[...p.rr.map(x=>[x.id,full(x)+' '+money(x.p)]),['raw','保留原话 · 待核对'],['skip','跳过']],p.rr.length===1?p.rr[0].id:p.rr.length?'wait':'raw').replace('<select ', '<select ').replace(/(<select[^>]*>)/,p.rr.length>1?'$1<option selected value="wait">请选择 · '+p.rr.length+' 款候选</option>':'$1')}${opt('mc'+i,'手填所属分类',[['','请选择'],...Object.entries(cats)],p.k||'')}</div>`).join('');$('#sheet .footerBtns').innerHTML=B('match','重新匹配')+B('applyList','写入配单','ok','btn primary');$('#bulk').oninput=()=>{proposal=null;$('#matches').innerHTML='';$('#sheet .footerBtns').innerHTML=B('match','重新匹配')}}
@@ -884,7 +896,7 @@ case 'meta':Quote.action(k,a.split(':')[2]);break;
 case 'seed':dialog('载入一份新示例',db.presets.map((p,i)=>B('load:'+i,'<span>'+esc(p.title)+'</span>'+money(pay(base(p))),'','lineItem')).join(''),B('close','取消'));break;
 case 'load':add(base(db.presets[+k]));break;
 case 'copy':add({...cp(t),id:Math.random().toString(36).slice(2),title:(t.title.slice(0,13)+' 副本')});toast('已复制，可以在副本上修改');break;
-case 'reuse':add(base({items:t.items,manual:t.manual,qty:t.qty,extras:t.extras,prices:t.prices}));Quote.action('nickname');break;
+case 'reuse':add(base({items:t.items,manual:t.manual,qty:t.qty,extras:t.extras,prices:t.prices}));Quote.action('title');break;
 case 'row':endDialog();if(t.final)unlockReady();openSearch(k);break;
 case 'try':endDialog();openSearch('',k);break;
 case 'choose':choose(+k);break;case 'go':choose(sel);break;

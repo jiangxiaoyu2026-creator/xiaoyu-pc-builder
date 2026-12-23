@@ -1,6 +1,6 @@
 'use strict';
 const Desk=(()=>{
- let area='', session=null, pending=false, lastReceipt=null, publicTitle='', activeOrder='';
+ let area='', session=null, pending=false, lastReceipt=null, publicTitle='', activeOrder='', titleDraft=null;
  let list=[], query='', filter='', cursor=0, matches=[], detailPage=0, chosen=null, fresh=false, loading=false, stale=false;
  const shelf=()=>$('#shelfDesk');
  const browsing=()=>area==='load'||area==='view'
@@ -39,8 +39,6 @@ const Desk=(()=>{
    panel().innerHTML=html
  }
 
- const place='https://diyxx.com/?tab=square';
- const opening=()=>'<a class="sqOpen" href="'+place+'" target="_blank" rel="noopener noreferrer">打开配置广场 ↗</a>';
  const D=(a,name,cl='sub',icon='')=>B('desk:'+a,name,icon,cl);
  const round=v=>Math.round(v*100)/100;
  // Every live total uses the same fee and rounding as the host's standard tier.
@@ -220,7 +218,8 @@ const Desk=(()=>{
  function renderList(restore=false){
    const usage=recentUsage().builds
    matches=Plaza6.search(list,query).filter(x=>!filter||x[filter])
-   matches.sort((a,b)=>(usage.get(b.serial||b.id)||0)-(usage.get(a.serial||a.id)||0))
+   const latest=lastReceipt?.id||state.latestPublishedId
+   matches.sort((a,b)=>Number(b.id===latest)-Number(a.id===latest)||(usage.get(b.serial||b.id)||0)-(usage.get(a.serial||a.id)||0))
    if(restore&&chosen)cursor=Math.max(0,matches.findIndex(x=>x.id===chosen.id))
    cursor=Math.min(cursor,Math.max(0,matches.length-1))
    $('#sqCount').innerHTML=source()
@@ -283,7 +282,8 @@ const Desk=(()=>{
  function importOrder(){
    const a=base(Plaza6.toOrder(chosen))
    if(!Object.keys(parts(a)).length)return
-   a.title=a.autoTitle=(shortBuild(a)||'广场配单').slice(0,17);a.budget=0
+   if(!chosen.title)a.title=a.autoTitle=(shortBuild(a)||'广场配单').slice(0,48)
+   a.budget=0
    a.plazaSerial=chosen.serial||chosen.id;a.omitted=chosen.parts.filter(p=>p.unsupported).length
    const warning=chosen.issues.length
    add(a)
@@ -298,7 +298,7 @@ const Desk=(()=>{
  }
 
 
- // Explicit allowlist. No order titles, budgets, caller identity or session data.
+ // Only the reviewed public title goes to the square. Never submit the local nickname.
  function payload(a,title){
    const meta={v:1,game:a.game,res:a.res,own:[],unitPrices:{},ownIds:{},priceIds:{},quotedPrices:{},quotedTotal:pay(a)}
    if(a.activeGameName && window.ReviewedFPS?.games.some(g=>g.zh===a.activeGameName))meta.gameName=a.activeGameName
@@ -324,6 +324,7 @@ const Desk=(()=>{
    }
    return out
  }
+ const reprice='配件或价格已变动。请确认当前合计，或重新填优惠价。'
  function blockReason(){
    const st=statuses(t)
    if(!Object.keys(parts(t)).length)return '请先选择要保存的配件'
@@ -332,14 +333,15 @@ const Desk=(()=>{
    if(st.p.length)return '请先核对'+st.p.map(k=>cats[k]).join('、')+'的价格'
    if(st.e.length)return '请先解决兼容冲突 · '+st.e[0].name
    if(pay()<=0)return '请先核对总价'
-   if(t.requote)return '配件已变动，请重新确认报价'
+   if(t.requote)return reprice
    return ''
  }
  function savePanel(start=false){
    if(start){
-     publicTitle=(shortBuild(t)||'小鱼装机')+' 装机单'
+     const typed=t.title?.trim()
+     publicTitle=titleDraft?.id===t.id&&titleDraft.source===t.title?titleDraft.value:
+       typed&&typed!=='新配单'&&!Plaza6.sensitiveNote(typed)?typed.slice(0,48):(shortBuild(t)||'小鱼装机')+' 装机单'
      activeOrder=JSON.stringify([t,pay(t)])
-     if(lastReceipt?.key===activeOrder)return success(lastReceipt)
    }
    open('save')
    const reason=blockReason(), st=statuses(t)
@@ -357,14 +359,39 @@ const Desk=(()=>{
      field('sqUser','用户名','','text','autocomplete="off" maxlength="120" spellcheck="false"')+
      field('sqPassword','密码','','password','autocomplete="off" maxlength="256"')+'</div>')+
      '</div><div id="sqError" role="status"></div>'+
-     (reason?D(t.requote?'deal':'back',t.requote?'重新填写总价':'返回配单调整','btn primary fill'):session?
-      D('publish','确认公开发布','btn primary fill'):D('login','登录后核对','btn primary fill'))
-   $('#sqTitle').addEventListener('input',e=>{publicTitle=e.target.value})
+     (reason===reprice?D('deal','重新填优惠价','btn fill')+D('acceptTotal','按当前合计 '+money(pay())+' 继续','btn primary fill'):
+      reason?D('back','返回配单调整','btn primary fill'):session?
+      D('publish','确认保存并公开','btn primary fill'):D('login','登录后核对 · 尚未保存','btn primary fill'))
+   $('#sqTitle').addEventListener('input',e=>{
+     publicTitle=e.target.value
+     titleDraft={id:t.id,source:t.title,value:publicTitle}
+   })
  }
  function success(receipt){
    open('receipt')
-   shelf().innerHTML=head('配置广场')+'<div class="sqDone">'+I('ok',42)+'<strong>'+(receipt.dupe?'广场已有相同配置':'已保存到配置广场')+'</strong><span>'+esc(receipt.title)+'</span><b>'+money(receipt.price)+'</b><small>'+esc(receipt.serial)+'</small>'+opening()+'</div>'+
+   shelf().innerHTML=head('配置广场')+'<div class="sqDone">'+I('ok',42)+
+     '<strong>'+(!receipt.verified?'已收到保存回执':receipt.dupe?'广场已有这张配单':'已保存到配置广场')+'</strong><span>'+esc(receipt.title)+
+     '</span><b>'+money(receipt.price)+'</b><small>'+esc(receipt.serial)+'</small>'+
+     (receipt.verified?D('savedDetail','查看刚保存的配单','btn fill'):
+       '<p class="sqWarn">已收到单号，暂未核实广场记录。</p>'+D('verify','按单号重新核对','btn fill'))+'</div>'+
      '<div class="between">'+D('logout','退出 DIYXX')+D('back','继续写单','btn primary')+'</div>'
+ }
+ async function verifyReceipt(receipt){
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000)
+   try{
+     const r=await fetch('https://diyxx.com/api/configs/'+encodeURIComponent(receipt.id),{
+       credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal
+     })
+     if(!r.ok)return
+     const data=await r.json()
+     if(data.id!==receipt.id||data.status!=='published'||data.title!==receipt.title||
+        data.totalPrice!==receipt.price||data.userId!==session?.id)return
+     const row=Plaza6.saved(data)
+     if(!row)return
+     list=[row,...list.filter(x=>x.id!==row.id)]
+     receipt.verified=true
+   }catch{ /* Keep the successful POST receipt. Retry only the read. */ }
+   finally{clearTimeout(timer)}
  }
  async function post(path,data,auth){
    const headers={'Content-Type':'application/json'}
@@ -380,14 +407,16 @@ const Desk=(()=>{
    if($('#sqError'))$('#sqError').textContent=text
  }
  async function submit(login){
-   if(area!=='save'||pending||blockReason())return
+   if(area!=='save'||pending)return
+   if(blockReason()){savePanel();return}
+   publicTitle=$('#sqTitle').value.trim()
    if(JSON.stringify([t,pay(t)])!==activeOrder){
      savePanel(true)
      return notice('报价已有变化，请重新核对总价')
    }
    if(!publicTitle.trim())return notice('请填写公开标题')
    const contact=/(?:^|\D)1[3-9]\d{9}(?!\d)|微信[号：:]|手机号|联系方式|\S+@\S+\.\S+/i
-   if(contact.test(publicTitle)||keys.some(k=>t.manual[k]&&contact.test(full(t.manual[k]))))return notice('标题或手填配件中可能有联系方式，请删除后再发布。')
+   if(Plaza6.sensitiveNote(publicTitle)||contact.test(publicTitle)||keys.some(k=>t.manual[k]&&contact.test(full(t.manual[k]))))return notice('标题或手填配件中可能有联系方式，请删除后再发布。')
    if(login){
      if(session||!$('#sqUser')?.value.trim()||!$('#sqPassword')?.value)return notice('请填写 DIYXX 用户名和密码')
    }else if(!session)return
@@ -400,22 +429,34 @@ const Desk=(()=>{
        const result=await post('auth/login',info)
        if(!result?.access_token||!result.user?.id)throw {code:401}
        session={token:result.access_token,id:result.user.id,name:result.user.username||'DIYXX 用户'}
-       savePanel();notice('登录成功，请核对总价后再发布')
+       savePanel();notice('登录成功，尚未保存。请核对后点「确认保存并公开」。')
      }else{
        const draft=payload(t,publicTitle.trim())
        const data=await post('configs',draft,session.token)
        if(!data?.id||data.status!=='published'||data.userId!==session.id){
          session=null;savePanel();return notice('未确认以当前账号发布，请在广场核对后重新登录。')
        }
-       const row=Plaza6.saved(data)
-       if(row)list=[row,...list.filter(x=>x.id!==row.id)]
-       lastReceipt={dupe:!!data.deduplicated,serial:data.serialNumber||data.id,title:data.title||draft.title,price:data.totalPrice??draft.totalPrice,key:activeOrder}
+       if(data.title!==draft.title||data.totalPrice!==draft.totalPrice){
+         return notice('回执与提交内容不一致，请核对广场单号 '+(data.serialNumber||data.id))
+       }
+       const receipt={id:data.id,serial:data.serialNumber||data.id,title:data.title,price:data.totalPrice}
+       t.title=receipt.title
+       delete t.autoTitle
+       t.published=receipt
+       state.latestPublishedId=receipt.id
+       titleDraft=null
+       save()
+       lastReceipt={...receipt,dupe:!!data.deduplicated,verified:false}
+       notice('已收到单号，正在核对广场记录…')
+       await verifyReceipt(lastReceipt)
        success(lastReceipt)
+       draw()
      }
    }catch(error){
      if([401,403].includes(error?.code)){
        session=null;savePanel();notice(login?'登录失败，请核对账号和密码或账号状态。':'登录已失效，请重新登录。')
      }else if(error?.code===429)notice('操作过于频繁，请稍后重试。')
+     else if([400,422].includes(error?.code))notice(login?'登录信息有误，请核对后重试。':'未保存。请核对标题、配件和总价后重试。')
      else notice(login?'暂时无法连接 DIYXX，请稍后再试。':'暂未确认保存结果，请先去配置广场核对，避免重复发布。')
    }finally{
      pending=false;shelf().querySelectorAll('button,input').forEach(x=>x.disabled=false)
@@ -436,6 +477,23 @@ const Desk=(()=>{
      case 'import': if(area==='view')importOrder();break
      case 'back': close();break
      case 'deal': close();edit();break
+     case 'acceptTotal':
+       if(area!=='save'||blockReason()!==reprice)break
+       if(activeOrder!==JSON.stringify([t,pay(t)])){savePanel(true);notice('合计有变动，请重新核对');break}
+       change(()=>{delete t.requote},false)
+       draw();savePanel(true)
+       break
+     case 'savedDetail':{
+       const row=list.find(x=>x.id===lastReceipt?.id)
+       if(row){query='';filter='';cursor=0;details(row)}
+       else load()
+       break
+     }
+     case 'verify':
+       if(!lastReceipt||area!=='receipt')break
+       pending=true
+       verifyReceipt(lastReceipt).finally(()=>{pending=false;success(lastReceipt)})
+       break
      case 'save': savePanel(true);break
      case 'login': submit(true);break
      case 'publish': submit(false);break
@@ -458,7 +516,8 @@ const Desk=(()=>{
    }else if(area==='view'&&k==='Enter'&&!e.repeat){e.preventDefault();importOrder()}
    else if(area==='save'&&k==='Enter'&&!e.repeat){
      e.preventDefault()
-     if(e.target.id==='sqUser')$('#sqPassword').focus()
+     if(e.target.id==='sqTitle')shelf().querySelector(session?'[data-act="desk:publish"]':'#sqUser')?.focus()
+     else if(e.target.id==='sqUser')$('#sqPassword').focus()
      else if(e.target.id==='sqPassword')submit(true)
    }
    return true

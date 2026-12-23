@@ -8,9 +8,9 @@
 .metaCell{height:48px;max-width:100%;min-width:0;justify-content:flex-start;white-space:nowrap;border-radius:8px}
 .metaCell b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.23}
 .metaCell:hover,.useSummary:hover{background:#f6f5ff}
-.wrap-nickname{max-width:390px}
-.wrap-nickname:has(input){min-width:270px;max-width:345px;flex:1}
-.mc-nickname b{font-weight:700;letter-spacing:-.02em}
+.wrap-title{max-width:390px}
+.wrap-title:has(input){min-width:270px;max-width:345px;flex:1}
+.mc-title b{font-weight:700;letter-spacing:-.02em}
 .useSummary{flex:none;font-size:22px;color:var(--vio);font-weight:600;min-height:44px;gap:6px;border-radius:8px;white-space:nowrap}
 .useSummary:before{content:'/';color:#bec2d2;margin-right:10px;font-weight:400}
 .callLine .isEmpty,.mc-budget.isEmpty b{color:#707891;font-weight:500}
@@ -20,7 +20,7 @@
 .mc-budget b{font-family:Arial,"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:-.8px;font-weight:700}
 .liveMetaInput{position:absolute;inset:0;background:white;border:1.5px solid var(--vio);box-shadow:0 0 0 3px #5646ed1a;padding:1px 8px;border-radius:7px;height:100%;width:100%;color:#252845;font-size:20px;font-weight:600}
 .wrap-budget .liveMetaInput{left:57px;width:calc(100% - 57px);text-align:right;font-size:23px}
-.wrap-nickname .liveMetaInput{font-size:25px}
+.wrap-title .liveMetaInput{font-size:25px}
 .noteRow :is(.wrap-noteText,.wrap-notePrice){position:relative;min-width:0;height:100%}
 .noteRow .cat svg{width:23px;height:23px}
 .noteRow .partname{overflow:hidden}
@@ -41,15 +41,15 @@
 .useChip[aria-pressed=true]{background:#f0eeff;color:#4936d0;font-weight:650}
 .useChip[aria-pressed=true] i{background:#5949e5;box-shadow:none}
 .useChip[aria-pressed=true] svg{visibility:visible}
-.mc-title{display:grid;width:100%;gap:2px;text-align:left;grid-template-columns:minmax(0,1fr);height:62px;padding:5px 7px}
-.mc-title small{font-size:15px;color:var(--mut)}
-.mc-title b{font-weight:600}
-.wrap-title .liveMetaInput{top:auto;height:37px;font-size:17px}
+.mc-nickname{display:grid;width:100%;gap:2px;text-align:left;grid-template-columns:minmax(0,1fr);height:62px;padding:5px 7px}
+.mc-nickname small{font-size:15px;color:var(--mut)}
+.mc-nickname b{font-weight:600}
+.wrap-nickname .liveMetaInput{top:auto;height:37px;font-size:17px}
 .useDone{border-radius:9px;background:var(--lav);font-size:18px;color:var(--vio);font-weight:620;height:44px}
 .useDone:hover{background:#e7e3ff}
 :is(.cast,.board) .callHead .useSummary svg,:is(.cast,.board) .callHead .useSummary.isEmpty{display:none}
-:is(.cast,.board) .mc-nickname.isEmpty b{font-size:0!important}
-:is(.cast,.board) .mc-nickname.isEmpty b:after{font-size:26px;content:"装机配置单";color:var(--ink)}
+:is(.cast,.board) .mc-title.isEmpty b{font-size:0!important}
+:is(.cast,.board) .mc-title.isEmpty b:after{font-size:26px;content:"装机配置单";color:var(--ink)}
 #checkout .title{gap:7px}
 #checkout .title strong{white-space:nowrap}
 #checkout .offerNote{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}

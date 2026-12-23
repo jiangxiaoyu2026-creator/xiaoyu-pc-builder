@@ -10,12 +10,12 @@ const Quote=(()=>{
  }).join('')
  function cell(k,a){
    const val=a[k], nick=k==='nickname', title=k==='title', budget=k==='budget'
-   const fallback=a.title&&a.title!=='新配单'?a.title:''
-   const name=nick?val||fallback||'填写昵称':title?val||'新配单':val?money(val):'待定'
+   const empty=title?(!val||val==='新配单'):!val
+   const name=title?(empty?'填写配单标题':val):nick?val||'选填':val?money(val):'待定'
    const length=Array.from(String(name)).reduce((n,c)=>n+(/[^\x00-\xff]/.test(c)?1:.58),0)
-   const px=title?17:budget?Math.min(34,Math.floor(204/length)):Math.max(19,Math.min(29,Math.floor(370/length)))
-   return '<div class="metaWrap wrap-'+k+'"><button type="button" class="metaCell mc-'+k+(!val&&!(nick&&fallback)?' isEmpty':'')+'" data-act="meta:'+k+'" aria-label="'+fields[k]+' · '+esc(name)+'" title="'+esc(fields[k]+' · '+name)+'">'+
-    (budget?'<small>预算</small>':title?'<small>配单标题</small>':'')+
+   const px=nick?17:budget?Math.min(34,Math.floor(204/length)):Math.max(19,Math.min(29,Math.floor(370/length)))
+   return '<div class="metaWrap wrap-'+k+'"><button type="button" class="metaCell mc-'+k+(empty?' isEmpty':'')+'" data-act="meta:'+k+'" aria-label="'+fields[k]+' · '+esc(name)+'" title="'+esc(fields[k]+' · '+name)+'">'+
+    (budget?'<small>预算</small>':nick?'<small>连麦昵称</small>':'')+
     '<b style="font-size:'+px+'px">'+esc(name)+'</b></button></div>'
  }
  function needs(a){
@@ -24,7 +24,7 @@ const Quote=(()=>{
  }
  function header(a){
    return '<header class="sHead callHead"><img class="liveMark" src="logo.svg" alt="小鱼装机 DIYXX">'+
-    '<div class="callIdentity"><div class="callLine">'+cell('nickname',a)+needs(a)+'</div></div>'+
+    '<div class="callIdentity"><div class="callLine">'+cell('title',a)+needs(a)+'</div></div>'+
     cell('budget',a)+'</header>'
  }
  function noteRow(a){
@@ -41,7 +41,7 @@ const Quote=(()=>{
    const box=$('#board .callIdentity')
    if(!box||box.querySelector('.useEditor'))return
    box.querySelector('.useSummary').setAttribute('aria-expanded','true')
-   box.insertAdjacentHTML('beforeend','<div class="useEditor"><div class="useSet" role="group" aria-label="装机需求">'+chips(t)+'</div>'+cell('title',t)+B('meta:done','完成','','useDone')+'</div>')
+   box.insertAdjacentHTML('beforeend','<div class="useEditor"><div class="useSet" role="group" aria-label="装机需求">'+chips(t)+'</div>'+cell('nickname',t)+B('meta:done','完成','','useDone')+'</div>')
    box.querySelector('.useChip').focus({preventScroll:true})
  }
  function collapse(focus=false){
@@ -134,7 +134,6 @@ const Quote=(()=>{
    }
    const el=$('#board .mc-'+k)
    if(el)el.parentElement.outerHTML=cell(k,a)
-   if(k==='title'&&!a.nickname){const n=$('#board .mc-nickname');if(n)n.parentElement.outerHTML=cell('nickname',a)}
    if(k==='budget'){
      const bill=$('#board footer.bill')
      if(bill){
@@ -156,7 +155,7 @@ const Quote=(()=>{
    if((k==='noteText'||k==='notePrice')&&mode)dismiss()
    if(!costEdit&&t.final){
      unlockReady()
-     if(k==='title')expand()
+     if(k==='nickname')expand()
    }
    const parent=costEdit?$('#profit .profitCard'):$('#board .wrap-'+k)
    if(!parent)return
@@ -171,7 +170,7 @@ const Quote=(()=>{
    el.setAttribute('aria-label',fields[k])
    el.setAttribute('placeholder',k==='noteText'?'如灯板、定制':k==='notePrice'?'金额':isText?fields[k]:costEdit?'实际总成本 · 清空恢复估算':'如 8000 或 1万')
    el.type='text';el.autocomplete='off';el.spellcheck=false
-   el.maxLength=k==='noteText'?48:isText?(k==='title'?17:12):16
+   el.maxLength=k==='noteText'?48:isText?(k==='title'?48:12):16
    if(!isText)el.inputMode='decimal'
    el.value=a[k]||''
    if(k==='title'&&a.title==='新配单')el.value=''
@@ -187,8 +186,8 @@ const Quote=(()=>{
        toast('金额格式不正确，已保留原值')
        return false
      }
-     if(k==='noteText'&&Plaza6.sensitiveNote(val)){
-       toast('备注会显示在直播画面，请勿填写联系方式')
+     if((k==='title'||k==='noteText')&&Plaza6.sensitiveNote(val)){
+       toast('标题和备注会上屏，请勿填写联系方式')
        return false
      }
      if(k==='nickname'&&/(^|\D)1[3-9]\d{9}(?!\d)/.test(val)){
@@ -226,15 +225,15 @@ const Quote=(()=>{
        else if(e.key==='Tab')$('#board .dealButton')?.focus({preventScroll:true})
        return
      }
-     if(k==='title'){
+     if(k==='nickname'){
        if(e.key==='Enter')collapse(true)
        else $(e.shiftKey?'#board .useChip:last-child':'#board .useDone')?.focus({preventScroll:true})
        return
      }
      if(e.shiftKey&&e.key==='Tab'){
-       if(k==='budget')edit('nickname')
-       else $('#board .mc-nickname')?.focus({preventScroll:true})
-     }else if(k==='nickname')edit('budget')
+       if(k==='budget')edit('title')
+       else $('#board .mc-title')?.focus({preventScroll:true})
+     }else if(k==='title')edit('budget')
      else if(k==='budget'){
        if(mode==='item'||mode==='search')qEl.focus({preventScroll:true})
        else if(!item('cpu')){cur='cpu';scope=cur;mode='item';q='';draw();qEl.focus({preventScroll:true})}
@@ -268,7 +267,7 @@ const Quote=(()=>{
  }
  function create(){
    add(base({}))
-   edit('nickname')
+   edit('title')
    if(innerWidth<=980)$('#frame').scrollIntoView({block:'start'})
  }
  return {header,noteRow,action,create,estimate,display,margin,parseMoney,init,collapse}

@@ -33,6 +33,7 @@ window.Plaza6 = (() => {
   };
   function cleanTitle(row){
     const t = text(row.title,80);
+    if(row.buildMeta?.liveDesk?.v===1&&!sensitiveNote(t))return t;
     const names = [row.items?.__liveMeta?.customerName,row.userName].map(n=>text(n)).filter(n=>n.length>1);
     if (!t || sensitive.test(t) || row.items?.__liveMeta || names.some(n=>t.includes(n)) || /预算装机单|的装机单|的配置单/.test(t)) return '';
     return t;
