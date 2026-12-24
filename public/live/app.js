@@ -72,14 +72,18 @@ function fpsPair(a,b){
  const name=activeGame(b),orders=[{...a,res:b.res},b],rows=orders.map(o=>fpsRow(o,name))
  const measured=rows.every(r=>r?.source==='measured'&&!r.limited)&&rows[0].settings&&rows[0].settings===rows[1].settings
  // Compare like with like. Do not compare one measured recording against a model estimate.
- return {label:measured?'实测':'预估',values:(measured?rows:orders.map(o=>fpsRow(o,name,true))).map(r=>r?.avg)}
+ return {label:measured?'实测':estimateLabel(name),values:(measured?rows:orders.map(o=>fpsRow(o,name,true))).map(r=>r?.avg)}
 }
 function needParts(a){
  const missing=['cpu','gpu'].filter(k=>!item(k,a)?.n)
  return missing.length?'选择'+missing.map(k=>cats[k]).join('和')+'后查看帧率':''
 }
-function fpsLabel(row){
- return !row?'暂无同条件数据':row.source==='measured'?(row.limited?'样本':'实测'):row.source==='reference'?'参考':'预估'
+function estimateLabel(name){
+ const preset=window.ReviewedFPS?.games.find(g=>g.zh===name)?.preset||''
+ return preset.includes('光追')?'光追预估':'预估'
+}
+function fpsLabel(row,name){
+ return !row?'暂无同条件数据':row.source==='measured'?(row.limited?'样本':'实测'):row.source==='reference'?'参考':estimateLabel(name)
 }
 function gameIcon(name){
  const i=db.games.indexOf(name)
@@ -325,14 +329,15 @@ function gameRows(a){
  const needed=needParts(a),current=activeGame(a)
  const rows=railGames(a).map((name,i)=>{
    const row=fpsRow(a,name),val=row?.avg
-   const info=[name,res[a.res],needed||fpsLabel(row),val?val+' FPS':'',row?.detail].filter(Boolean).join(' · ')
+   const held=!needed&&!row&&window.ReviewedFPS?.pendingReview?.(name,item('gpu',a).n,[1080,1440,2160][a.res])
+   const info=[name,res[a.res],needed||(held?'该分辨率预估异常，待核实':fpsLabel(row,name)),val?val+' FPS':'',row?.detail].filter(Boolean).join(' · ')
    return `<div class="railGame ${name===current?'on':''}">
     <button type="button" class="game" data-act="railPick:${i}" title="更换游戏 · ${esc(name)}" aria-label="更换游戏，当前${esc(name)}" aria-haspopup="listbox">
      ${gameIcon(name)}<span class="railTitle"><span class="railName"><span class="gname">${esc(name)}</span>${I('down',15)}</span>
       <span class="track"><i style="width:${val?Math.min(100,val/6.5):0}%"></i></span></span>
     </button>
     <button type="button" data-act="railOpen:${i}" title="${esc(info)}" aria-label="查看${esc(info)}" class="railValue${row?.source==='measured'?' recorded':''}">
-     ${row?`<small>${fpsLabel(row)}</small>`:''}<b>${val??'—'}</b>
+     ${row?`<small>${fpsLabel(row,name)}</small>`:held?'<small>待核</small>':''}<b>${val??'—'}</b>
     </button>
    </div>`
  }).join('')
@@ -361,7 +366,7 @@ if(what==='performance'){
  s=`<button class="spot railSpot" data-act="railDetail" title="查看游戏详情">${art}
   <span>${esc(name)} · ${res[a.res]}</span>
   <strong>${row?.avg??'—'} <small>FPS</small></strong>
-  <small>${esc(needParts(a)||fpsLabel(row))} · 详情 ›</small></button>
+  <small>${esc(needParts(a)||fpsLabel(row,name))} · 详情 ›</small></button>
   ${gameRows(a)}${row?.detail?`<div class="tiny spotText">${esc(row.detail)}</div>`:''}`
 }
 if(what==='check'){title='兼容性初筛';s=`<div class="paneContent" style="justify-content:flex-start;padding-top:0">${checks(a).map(checkRow).join('')||'选配后显示结果'}<div class="tiny" style="margin-top:9px">仅核对已知规格，装机前需复核 BIOS、接线与实际安装空间。</div></div>`}

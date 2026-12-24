@@ -64,7 +64,11 @@ export interface GameFpsIndex {
     gpus: GameFpsHardware[];
 }
 
-type CompactFpsEntry = [queryName: string, avgFps: number, low1Fps: number, avgPerformanceRating: number | null, low1PerformanceRating: number | null];
+export type CompactFpsEntry = [queryName: string, avgFps: number, low1Fps: number | null, avgPerformanceRating: number | null, low1PerformanceRating: number | null];
+
+export function combinedLow(cpu: CompactFpsEntry, gpu: CompactFpsEntry) {
+    return cpu[2] == null || gpu[2] == null ? null : Math.min(cpu[2], gpu[2]);
+}
 
 export interface GameFpsGameData {
     reviewed?: boolean;
@@ -84,7 +88,7 @@ export interface GameFpsLeaderboardRow {
     fpsScore: number | null;
     fpsScorePosition: number | null;
     avgFps: number;
-    low1Fps: number;
+    low1Fps: number | null;
     avgPerformanceRating: number | null;
     low1PerformanceRating: number | null;
 }
@@ -256,7 +260,7 @@ export function getGameFpsGame(queryName: string) {
     if (!gameDataPromises.has(queryName)) {
         const fileName = gameDataFileNames[queryName] || queryName;
         gameDataPromises.set(queryName, fetchJson<GameFpsGameData>(
-            `${DATA_BASE_PATH}/games/${encodeURIComponent(fileName)}.json?review=20261215`
+            `${DATA_BASE_PATH}/games/${encodeURIComponent(fileName)}.json?review=20261224`
         ).then(async data => {
             // Production files are filtered by postbuild. Dev and cached legacy files may still be raw.
             if (!data.reviewed) {
@@ -323,13 +327,13 @@ export function buildLeaderboardRows(
 
     const sorted = [...rows];
     if (sortKey === 'low') {
-        sorted.sort((a, b) => b.low1Fps - a.low1Fps || b.avgFps - a.avgFps);
+        sorted.sort((a, b) => (b.low1Fps ?? 0) - (a.low1Fps ?? 0) || b.avgFps - a.avgFps);
     } else if (sortKey === 'score') {
         sorted.sort((a, b) => (a.fpsScorePosition || Number.MAX_SAFE_INTEGER) - (b.fpsScorePosition || Number.MAX_SAFE_INTEGER));
     } else if (sortKey === 'name') {
         sorted.sort((a, b) => a.name.localeCompare(b.name));
     } else {
-        sorted.sort((a, b) => b.avgFps - a.avgFps || b.low1Fps - a.low1Fps);
+        sorted.sort((a, b) => b.avgFps - a.avgFps || (b.low1Fps ?? 0) - (a.low1Fps ?? 0));
     }
 
     return sorted.map((row, displayIndex) => ({ ...row, rank: displayIndex + 1 }));
@@ -389,7 +393,7 @@ export async function getBuildGameFps(
         const gpuEntry = findEntry(gameData.gpu[resolution], gpuQueryName);
         if ((cpuItem && !cpuEntry) || (gpuItem && !gpuEntry)) return [];
         const avgFps = cpuEntry && gpuEntry ? Math.min(cpuEntry[1], gpuEntry[1]) : (gpuEntry?.[1] ?? cpuEntry?.[1] ?? 0);
-        const lowFps = cpuEntry && gpuEntry ? Math.min(cpuEntry[2], gpuEntry[2]) : (gpuEntry?.[2] ?? cpuEntry?.[2] ?? undefined);
+        const lowFps = cpuEntry && gpuEntry ? combinedLow(cpuEntry, gpuEntry) ?? undefined : (gpuEntry?.[2] ?? cpuEntry?.[2] ?? undefined);
 
         return {
             name: visual.displayName,

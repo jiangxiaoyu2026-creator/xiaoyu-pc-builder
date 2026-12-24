@@ -157,13 +157,14 @@ export function getEstimateRows(cpu: string, gpu: string, height: number): Build
         const g = cardKey ? game?.gpu[cardKey]?.[resolution] : undefined;
         if ((cpu && !c) || (gpu && !g)) continue;
         if ((c && !valid(c.avg, c.low)) || (g && !valid(g.avg, g.low))) continue;
-        const metric = c && g ? {avg: Math.min(c.avg, g.avg), low: Math.min(c.low, g.low)} : c || g;
-        if (!metric) continue;
+        const metric = c && g ? {avg: Math.min(c.avg, g.avg), low: c.low && g.low ? Math.min(c.low, g.low) : undefined} : c || g;
+        if (!metric || !game) continue;
+        const preset = game.preset;
         rows.push({
             name, fps: metric.avg, lowFps: metric.low,
             source: c && g ? 'both' : c ? 'cpu' : 'gpu',
-            label: c && g ? '预估' : c ? 'CPU 上限' : '显卡上限',
-            detail: [cpuKey, cardKey, 'HowManyFPS 2026-06-26 组件预估'].filter(Boolean).join(' · '),
+            label: c && g ? (preset.includes('光追') ? preset.split(' ')[0] + '预估' : preset.includes('上限') && preset.endsWith(' ' + metric.avg) ? '预估达上限' : '预估') : c ? 'CPU 上限' : '显卡上限',
+            detail: [cpuKey, cardKey, preset, 'HowManyFPS 2026-06-26 组件预估'].filter(Boolean).join(' · '),
         });
     }
     return rows;

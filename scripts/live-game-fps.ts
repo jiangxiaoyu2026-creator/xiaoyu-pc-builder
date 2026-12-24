@@ -6,8 +6,8 @@ import tables from '../src/data/howManyFps1080.json';
 export {cpuList, gpuList, findCpuModel, findGpuModel};
 
 // Injected by prepare-game-fps after the component archive passes review.
-declare const LIVE_GAMES: { zh: string; name: string; cover: string | null }[];
-declare const LIVE_EXTRA: Record<string, {cpu: number[][]; gpu: number[][]}>;
+declare const LIVE_GAMES: { zh: string; name: string; preset: string; repeated: boolean; held: number[][]; cover: string | null }[];
+declare const LIVE_EXTRA: Record<string, {preset: string; cpu: (number | null)[][]; gpu: (number | null)[][]}>;
 const components = typeof LIVE_GAMES === 'undefined' ? [] : LIVE_GAMES;
 const extra = typeof LIVE_EXTRA === 'undefined' ? {} : LIVE_EXTRA;
 const reference = components.length ? tables.filter(t => !components.some(g => g.zh === t.zh || g.name === t.name)) : [];
@@ -28,27 +28,34 @@ export const games = [
     ...exclusive.filter(g => measuredNames.has(g.zh) && !catalog.some(h => h.zh === g.zh))
         .map(g => ({...g, measured:true, measuredOnly:true, reference:false})),
 ];
+export function pendingReview(game: string, gpu: string, height: number) {
+    const g = components.find(x => x.zh === game);
+    if (!g || (height !== 1440 && height !== 2160)) return false;
+    if (g.repeated) return true;
+    const model = findGpuModel(gpu, gpuList);
+    return !!model && g.held[height === 1440 ? 1 : 2].includes(gpuList.indexOf(model));
+}
 export const referenceCards = [...new Set(reference.flatMap(t => t.rows.map(r => r.gpu)))];
 
 // Keep the original sidebar estimates. Other titles use the same minimum of the
 // two component limits, or the exact fixed-CPU table, never a substitute SKU.
 const cache = new Map<string, ReturnType<typeof estimates>>();
 function estimates(cpu: string, gpu: string, height: number) {
-    const rows = new Map(getEstimateRows(cpu, gpu, height).map(r => [r.name, {avg:r.fps, low:r.lowFps, source:r.source}]));
+    const rows = new Map(getEstimateRows(cpu, gpu, height).map(r => [r.name, {avg:r.fps, low:r.lowFps, source:r.source, detail:r.detail}]));
     const c = findCpuModel(cpu, cpuList), g = findGpuModel(gpu, gpuList);
     const offset = [1080,1440,2160].indexOf(height) * 2;
     if (offset < 0 || (cpu && !c) || (gpu && !g) || (!c && !g)) return rows;
     const ci = c ? cpuList.indexOf(c) : -1, gi = g ? gpuList.indexOf(g) : -1;
     for (const [name, table] of Object.entries(extra)) {
-        const read = (i: number) => Math.min(table.cpu[ci]?.[i] ?? Infinity, table.gpu[gi]?.[i] ?? Infinity);
-        const avg = read(offset), low = read(offset + 1);
-        if (Number.isFinite(avg) && low > 0 && low <= avg) {
-            rows.set(name, {avg, low, source: c && g ? 'both' : c ? 'cpu' : 'gpu'});
+        const read = (i: number) => Math.min(c ? table.cpu[ci]?.[i] ?? 0 : Infinity, g ? table.gpu[gi]?.[i] ?? 0 : Infinity);
+        const avg = read(offset), low = read(offset + 1) || undefined;
+        if (Number.isFinite(avg) && avg > 0 && (!low || low <= avg)) {
+            rows.set(name, {avg, low, source: c && g ? 'both' : c ? 'cpu' : 'gpu', detail:'HowManyFPS · ' + table.preset});
         }
     }
     if (height === 1080 && c && g) for (const game of reference) {
         const row = referenceFps(game.zh, c, g, '1080p');
-        if (row && row.avg >= row.low && row.low > 0) rows.set(game.zh, {avg:row.avg, low:row.low, source:'reference'});
+        if (row && row.avg >= row.low && row.low > 0) rows.set(game.zh, {avg:row.avg, low:row.low, source:'reference', detail:'HowManyFPS · ' + row.preset});
     }
     return rows;
 }

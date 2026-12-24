@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import {
+    combinedLow,
+    type CompactFpsEntry as CompactEntry,
     GameFpsGameData,
     GameFpsHardware,
     GameFpsIndex,
@@ -39,8 +41,6 @@ const paletteClasses = [
     'from-blue-500 to-teal-500',
     'from-amber-500 to-red-500',
 ];
-
-type CompactEntry = [queryName: string, avgFps: number, low1Fps: number, avgPerformanceRating: number | null, low1PerformanceRating: number | null];
 
 type GameEstimate = {
     avgFps: number | null;
@@ -386,7 +386,7 @@ function createGameEstimate(gameData: GameFpsGameData, cpuQueryName: string, gpu
     if (!cpuEntry || !gpuEntry) return { avgFps: null, lowFps: null, bottleneckType: 'missing' };
 
     const avgFps = Math.min(cpuEntry[1], gpuEntry[1]);
-    const lowFps = Math.min(cpuEntry[2], gpuEntry[2]);
+    const lowFps = combinedLow(cpuEntry, gpuEntry);
     const diff = Math.abs(cpuEntry[1] - gpuEntry[1]);
     const isBalanced = diff <= Math.max(5, avgFps * 0.05);
 
@@ -552,7 +552,7 @@ export const GameFPSViewer: React.FC = () => {
     const cpuEntry = activeGameData ? findEntry(activeGameData.cpu[selectedResolution], selectedCpuQueryName) : null;
     const gpuEntry = activeGameData ? findEntry(activeGameData.gpu[selectedResolution], selectedGpuQueryName) : null;
     const finalAvgFps = cpuEntry && gpuEntry ? Math.min(cpuEntry[1], gpuEntry[1]) : null;
-    const finalLowFps = cpuEntry && gpuEntry ? Math.min(cpuEntry[2], gpuEntry[2]) : null;
+    const finalLowFps = cpuEntry && gpuEntry ? combinedLow(cpuEntry, gpuEntry) : null;
     const cpuAvgFps = cpuEntry?.[1] ?? null;
     const gpuAvgFps = gpuEntry?.[1] ?? null;
     const finalTone = fpsTone(finalAvgFps || 0);

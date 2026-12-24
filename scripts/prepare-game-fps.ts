@@ -13,17 +13,23 @@ const dir = 'data/howmanyfps/2026-06-26';
 const read = (name: string) => JSON.parse(readFileSync('public/' + dir + '/' + name, 'utf8'));
 const write = (name: string, data: unknown) => writeFileSync('dist/' + dir + '/' + name, JSON.stringify(data));
 const idx = labelReviewedModels(read('index.json'));
-const counts = { floor: 0, reversal: 0, invalid: 0 };
+const counts = { floor: 0, reversal: 0, invalid: 0, duplicateResolution: 0, offsetTail: 0, lowFloor: 0, capped: 0 };
 const subset: Record<string, unknown> = {};
 const liveExtra: Record<string, unknown> = {};
-const liveGames: { zh: string; name: string; cover: string | null }[] = [];
+const liveGames: { zh: string; name: string; preset: string; repeated: boolean; held: number[][]; cover: string | null }[] = [];
+const gpuNames = new Map(idx.gpus.filter(h => h.segment === 'Desktop').map(h => [h.queryName, gpuList.indexOf(h.name)]));
 let processedRows = 0;
 for (const g of idx.games) {
     const file = 'games/' + g.queryName + '.json';
     const d: GameFpsGameData = read(file);
     assert.equal(d.game.queryName, g.queryName);
-    const skip = reviewComponentData(idx, d);
-    for (const reason of ['floor','reversal','invalid'] as const) counts[reason] += skip[reason];
+    d.game.preset = g.preset;
+    const held: number[][] = [[],[],[]];
+    const skip = reviewComponentData(idx, d, (res,id) => {
+        const i = gpuNames.get(id);
+        if (i != null && i >= 0) held[res === '1440p' ? 1 : 2].push(i);
+    });
+    for (const reason of Object.keys(counts) as (keyof typeof counts)[]) counts[reason] += skip[reason];
     g.stats = d.stats;
     processedRows += d.stats.cpuRows + d.stats.gpuRows;
     for (const res of ['1080p','1440p','4K'] as const) {
@@ -38,7 +44,7 @@ for (const g of idx.games) {
         if (g.queryName === 'god-of-war-ragnarök') write('games/god-of-war-ragnarok.json',d);
     }
     const { displayName: name, coverPath } = getGameVisual(g);
-    if (!publish) liveGames.push({ zh: name, name: g.name, cover: coverPath });
+    if (!publish) liveGames.push({ zh: name, name: g.name, preset: g.preset, repeated: !!skip.duplicateResolution, held, cover: coverPath });
     if (publish && !gamesList.includes(name)) continue;
     const compact = (kind: 'cpu'|'gpu', names: string[]) => {
         const hardware = kind === 'cpu' ? idx.cpus : idx.gpus;
@@ -54,9 +60,9 @@ for (const g of idx.games) {
     };
     // Extra live-only games use the same audited rows but stay out of the desktop subset.
     const target = gamesList.includes(name) ? subset : liveExtra;
-    target[name] = { cpu: compact('cpu',cpuList), gpu: compact('gpu',gpuList) };
+    target[name] = { preset: g.preset, cpu: compact('cpu',cpuList), gpu: compact('gpu',gpuList) };
 }
-const skippedRows = counts.floor + counts.reversal + counts.invalid;
+const skippedRows = counts.floor + counts.reversal + counts.invalid + counts.duplicateResolution + counts.offsetTail;
 assert.equal(processedRows + skippedRows, idx.counts.expectedRows);
 assert.equal(Object.keys(subset).length, 20);
 console.log('Game FPS archive', {processedRows,skippedRows,...counts});

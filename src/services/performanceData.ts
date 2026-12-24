@@ -8,7 +8,7 @@ export type CpuLibrary = {
     details(pair: string[], edition: number): Chip[];
 };
 type Libraries = { ReviewedFPS: FpsLibrary, CpuReport: CpuLibrary };
-const assets = { ReviewedFPS: 'fps-reviewed.js?v=26121901', CpuReport: 'cpu-report.js?v=26122401' };
+const assets = { ReviewedFPS: 'fps-reviewed.js?v=26122402', CpuReport: 'cpu-report.js?v=26122401' };
 const pending = new Map<string, Promise<void>>();
 
 export async function loadPerformanceData<K extends keyof Libraries>(key: K): Promise<Libraries[K]> {

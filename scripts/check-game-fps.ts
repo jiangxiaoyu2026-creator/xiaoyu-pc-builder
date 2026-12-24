@@ -134,21 +134,29 @@ for (const kind of ['cpu','gpu'] as const) {
 let kept = 0, removed = 0, checks = 0;
 for (const game of index.games) {
     const data: GameFpsGameData = JSON.parse(readFileSync(folder+'/games/'+game.queryName+'.json','utf8'));
-    const {invalid,floor,reversal} = reviewComponentData(index, data);
+    const {invalid,floor,reversal,duplicateResolution,offsetTail} = reviewComponentData(index, data);
     assert.equal(invalid,0);
-    removed += floor + reversal;
+    removed += floor + reversal + duplicateResolution + offsetTail;
+    if (['helldivers-2','tom-clancys-the-division-2','god-of-war-ragnarök','the-last-of-us-part-ii'].includes(game.queryName)) {
+        for (const kind of ['cpu','gpu'] as const) {
+            assert(data[kind]['1080p'].length > 0);
+            assert.equal(data[kind]['1440p'].length + data[kind]['4K'].length, 0);
+        }
+    }
     const side = gamesFpsData[getGameVisual(game).displayName];
     for (const kind of ['cpu','gpu'] as const) {
         const devices = kind === 'cpu' ? index.cpus : index.gpus;
         const selected = kind === 'cpu' ? cpuList : gpuList;
         for (const res of Object.keys(heights) as (keyof typeof heights)[]) {
             const rows = data[kind][res];
-            const map = new Map(rows.map(([slug,avg,low])=>[slug,{avg,low}]));
+            const map = new Map(rows.map(([slug,avg,low])=>[slug,{avg,low:low ?? undefined}]));
             if (game.queryName === 'tom-clancys-the-division-2' && kind === 'gpu') {
                 assert(!map.has('geforce-410m'));
-                assert(map.has('geforce-rtx-5090'));
+                assert.equal(map.has('geforce-rtx-5090'), res === '1080p');
             }
-            assert(rows.every(row=>row[1] > 1 && row[1] >= row[2] && row[2] > 0));
+            assert(rows.every(row=>row[1] > 1 && (row[2] == null || row[1] >= row[2] && row[2] > 1)));
+            if (game.queryName === 'elden-ring') assert(rows.every(r => r[1] <= 60));
+            if (game.queryName === 'apex-legends') assert(rows.every(r => r[1] <= 300));
             kept += rows.length;
             if (!side) continue;
             for (const name of selected) {
@@ -162,3 +170,16 @@ for (const game of index.games) {
 assert.equal(kept+removed,262050);
 assert.equal(referenceFps('GTA 5 增强版','Ryzen 9 9950X3D','GeForce RTX 5070','1080p')?.avg,137);
 console.log({kept,removed,checks});
+
+// The June GPU model subtracts 20–21 FPS at 1440p from both 5090 and 5060 Ti.
+// Its 12/13 FPS tail must not pass as a verified build result.
+for (const vram of [8,16]) {
+    const gpu = 'RTX 5060 Ti ' + vram + 'GB';
+    assert.equal(lookup('14600KF',gpu,'赛博朋克 2077',1440),null);
+    assert(!getSidebarFps('14600KF',gpu,1440).some(r => r.name === '赛博朋克 2077'));
+}
+assert.equal(lookup('14600KF','RTX 5060 Ti 8GB','英雄联盟',1440)?.avg,384);
+assert.equal(lookup('14600KF','RTX 5060 Ti 8GB','腐蚀',1440)?.avg,188);
+assert.equal(lookup('14600KF','RTX 5060 Ti 8GB','腐蚀',1440)?.low,undefined);
+assert.match(lookup('14600KF','RTX 5070','赛博朋克 2077',1440)?.detail ?? '',/光追超速/);
+assert.equal(lookup('9800X3D','RTX 5090 D V2','赛博朋克 2077',1080)?.avg,239);

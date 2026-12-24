@@ -681,13 +681,14 @@ const Talk=(()=>{
   const controls=mix?sampleTools:'<div class="perfOptions">'+pairing+metrics+'</div>';
   const hasVariants=missing&&st.measured&&a&&b&&reviewed.samples(data.games[g],a,b,heights[st.res]).some(r=>!r.review);
   const missingText=inDelta()&&st.deltaMismatch?'原搭配暂无 '+res[st.res]+' 实测，请重选 CPU 或显卡':!a||!b?'请选择'+(!a&&!b?' CPU 和显卡':!a?' CPU':'显卡'):hasVariants?'点「选实测搭配」选择场景或帧生成档位':
-   st.measured?'暂无这套配置的同条件实测':'暂无这套配置的同条件预估';
+   st.measured?'暂无这套配置的同条件实测':mix&&reviewed?.pendingReview?.(data.games[g],b,heights[st.res])?'该分辨率预估异常，待核实':'暂无这套配置的同条件预估';
   const mainGame='<button type="button" class="gamePick" data-act="talk:gameList" aria-haspopup="listbox" aria-expanded="false" aria-label="选择游戏，当前'+esc(data.games[g])+'">'+gameLabel(g)+arrow+'</button>';
   const resolution=reference?'<button class="backToStandard" data-act="talk:game:'+st.standardGame+'">返回多分辨率</button>':tabs('res',res.map((s,i)=>[i,s]),st.res,'resTabs');
   const first=reference&&mix?'<div class="fixedCPU"><b class="tIndex">CPU</b>R9 9950X3D · 固定</div>':field(0);
   const versus=k==='cpu'?'<button class="cpuSwap" data-act="talk:cpuSwap" title="交换 A 和 B">VS</button>':'<span>'+(mix?'＋':'VS')+'</span>';
   const cpu=k==='cpu';
-  const gameControls='<small>'+label+' · '+['1080p','1440p','2160p'][reference?0:st.res]+'</small>';
+  const preset=!measured&&!st.measured&&gameInfo[g].preset;
+  const gameControls='<small>'+label+(preset?' · '+esc(preset.split(' (')[0]):'')+' · '+['1080p','1440p','2160p'][reference?0:st.res]+'</small>';
   const top='<header class="tHead"><img src="logo.svg" alt="DIYXX"><span>'+(cpu?'CPU 综合对比':mix?'游戏表现':title(k))+'</span>'+resolution+'</header>'+
    '<main class="tPerf '+(mix?'isMix':'')+'"><section class="vHero'+(cpu?' duoHero':'')+'">'+art(g)+
     '<div class="gameHead">'+mainGame+gameControls+'</div>'+
@@ -703,7 +704,7 @@ const Talk=(()=>{
   return top+'<div class="tGrid"><div class="tLine tLabels">'+rowHead.map(s=>'<span>'+s+'</span>').join('')+'</div>'+
     rows.map(i=>{
      const row=readings?.get(i),[v,w]=mix?[row?.avg,row?.low]:calculate(i,low),scaleY=mix?scale:Math.max(v,w);
-     const tag=!row?'':row.source==='measured'?'<small class="sampleBadge">'+(row.limited?'同系列':'实测')+'</small>':'<small class="estimateBadge">预估</small>';
+     const tag=!row?'':row.source==='measured'?'<small class="sampleBadge">'+(row.limited?'同系列':'实测')+'</small>':'<small class="estimateBadge">'+(gameInfo[i].preset?.includes('光追')?'光追预估':'预估')+'</small>';
      const cell=(n,color)=>'<span class="tVal '+color+'"><b>'+number(n)+'</b><i style="--w:'+(n&&scaleY?Math.round(n*100/scaleY):0)+'%"></i></span>';
      const comparable=v!=null&&w!=null,gap=comparable?diff(v,w)+(v===w?'':' 帧'):'—';
      return '<button type="button" class="tLine" data-act="talk:game:'+i+'"><span class="tName">'+gameLabel(i)+tag+'</span>'+cell(v,'tA')+cell(w,'tB')+(mix?'':'<span class="tGap '+(!comparable?'':w>v?'pos':w<v?'neg':'')+'">'+gap+'</span>')+'</button>'

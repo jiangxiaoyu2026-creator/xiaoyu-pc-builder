@@ -250,8 +250,10 @@ function PerformanceView({ data, cpu, gpu, request, height, onClose, open }: Pro
         : !(mode === 'cpu' ? cpu : gpu) && names === initial[mode];
     const sameBuild = mix ? cpu && gpu && names.every((n,i) => n === initial.mix[i]) :
         (mode === 'cpu' ? cpu : gpu) && names[0] === initial[mode][0];
+    const held = mix && !row && data.pendingReview(title,names[1],res);
+    const preset = !measured && 'preset' in game ? game.preset : '';
     const source = measured ? (measured.limited ? '同系列实测参考' : '整机实测') :
-        mix ? (row ? '搭配预估' : '暂无匹配数据') : partner ? '搭配预估' : '单件预估';
+        mix ? (row ? '搭配预估' : held ? '预估异常，待核实' : '暂无匹配数据') : partner ? '搭配预估' : '单件预估';
     const related = games.filter(g => g.zh !== title && (mix ? reading(g) : compare(g).every(Boolean))).slice(0, 8);
     const restore = () => { changeGame(mix ? request.game || priority[0] : priority[0]); setPairs(initial); setRes(height); setFixed(partners); setLow(false); };
     return <>
@@ -284,7 +286,7 @@ function PerformanceView({ data, cpu, gpu, request, height, onClose, open }: Pro
                 {mix ? <Plus size={18}/> : <button aria-label="交换左右型号" onClick={() => setPairs({ ...pairs, [mode]: [names[1],names[0]] })}><ArrowLeftRight size={18}/></button>}
             </div>
             {!mix && <div className="perf-judgement" aria-live="polite">
-                <div><small>{resolution(res)} · {low ? '1% 低帧' : '平均帧'} · {source}</small>
+                <div><small>{resolution(res)} · {low ? '1% 低帧' : '平均帧'} · {source}{preset && ' · ' + preset}</small>
                     <strong className={lead.side}>{lead.text === '持平' ? '两款帧率持平' : lead.text}</strong>
                     {!!a && !!b && a !== b && <em>多 {+Math.abs(a - b).toFixed(1)} 帧</em>}
                 </div>
@@ -307,7 +309,7 @@ function PerformanceView({ data, cpu, gpu, request, height, onClose, open }: Pro
                     </div>)}
                 </div>
                 {mix && <div className="perf-verdict">
-                    {source + (measured ? ' · ' + measured.settings : row ? ' · HowManyFPS' : '，可更换型号或分辨率')}
+                    {source + (measured ? ' · ' + measured.settings : (preset ? ' · ' + preset : '') + (row ? ' · HowManyFPS' : '，可更换型号或分辨率'))}
                 </div>}
             </section>
             {!mix && <div className="perf-section perf-metric">
@@ -351,7 +353,7 @@ function PerformanceView({ data, cpu, gpu, request, height, onClose, open }: Pro
                         return <button key={g.zh} onClick={() => changeGame(g.zh)}>
                             <span>{g.zh}</span>{[x,y].map((v,i) => <b key={i} className={i ? 'is-b' : 'is-a'}>{format(v)}
                                 {v && <i style={{width: (v / Math.max(x || 0,y || 0) * 100) + '%'}}/>}</b>)}
-                            <span className={mix ? '' : gap.side}>{mix ? (r?.source === 'measured' ? ('limited' in r && r.limited ? '同系列' : '实测') : '预估') : gap.text}</span>
+                            <span className={mix ? '' : gap.side}>{mix ? (r?.source === 'measured' ? ('limited' in r && r.limited ? '同系列' : '实测') : 'preset' in g && g.preset.includes('光追') ? '光追预估' : '预估') : gap.text}</span>
                         </button>;
                     })}
                 </div>
