@@ -1,6 +1,6 @@
 'use strict';
 // CPU comparison is read-only. Only load prices and scores when the host opens it.
-const CpuReport=(()=>{
+var CpuReport=(()=>{
 // DIYXX 2026-12-22 offline snapshot. Display, leaderboard name, cores, threads,
 // base GHz, max GHz, price, package, then [single, multi] for R23 and 2024.
 const chips=[
@@ -139,7 +139,7 @@ const ttl=300000
 const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'')
 const boards=['cpu-r23','cpu-cinebench2024']
 const scores=new Map(), pending=new Set()
-const endpoint='https://diyxx.com/api/'
+const endpoint=typeof document!=='undefined'&&document.currentScript?.hasAttribute('data-builder')?'/api/':'https://diyxx.com/api/'
 async function getSite(path,body){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000)
  try{
@@ -284,5 +284,14 @@ const help=`<section class="cpuHelp">
  <p><b>跑分</b>来自小鱼装机同版本 Cinebench 榜。领先幅度和溢价以较低值为基准，点 VS 交换左右。混合架构按性能核基础频率展示。加速频率指最高加速频率。</p>
  <p><b>游戏</b>蓝紫代表左侧，绿色代表右侧，灰色表示持平或缺数据。上方为游戏预估帧率。勾选显卡看搭配预估，取消勾选看 CPU 单件参考。</p>
 </section>`
-return {sync,status,overview,heroDelta,help,pairKey}
+// Read the same matched pair and score edition from the responsive builder.
+function details(pair,edition){
+ const live=scores.get(pairKey(pair))
+ return pair.map(name=>{
+  const ch=getChip(name)
+  const [single,multi]=(live?.get(ch.fullName)||ch.results)[edition]
+  return {...ch,single,multi}
+ })
+}
+return {sync,status,overview,heroDelta,help,pairKey,details}
 })()

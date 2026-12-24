@@ -1,6 +1,6 @@
 
-import { useState, useMemo, useCallback, useEffect, type UIEvent } from 'react';
-import { Sparkles, X, Search, Zap, CheckCircle2, AlertCircle, RefreshCw, FileText, ChevronDown, ArrowRight, Plus, ChevronUp, Info, Activity, Gamepad2, Bell } from 'lucide-react';
+import { lazy, Suspense, useState, useMemo, useCallback, useEffect, type UIEvent } from 'react';
+import { Sparkles, X, Search, Zap, CheckCircle2, AlertCircle, RefreshCw, FileText, ChevronDown, ArrowRight, Plus, ChevronUp, Info, Activity, Gamepad2, Box, Bell } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { BuildEntry, HardwareItem, Category, SystemAnnouncementSettings } from '../../types/clientTypes';
 import { CATEGORY_MAP } from '../../data/clientData';
@@ -13,9 +13,11 @@ import { motion, useMotionValue, useTransform, animate } from 'framer-motion';
 import { availableIconNames } from '../../services/gameFpsApi';
 import { getSidebarFps } from '../../services/buildFps';
 import { normalizeBrand } from '../../utils/hardwareCompatibility';
+import { PerformanceButtons, type PerformanceRequest } from './PerformanceButtons';
 
+const PerformancePanel = lazy(() => import('./PerformancePanel'));
 const MODAL_ITEM_BATCH_SIZE = 40;
-const DESKTOP_VISUAL_COLUMN_HEIGHT = 'lg:h-[clamp(720px,calc(100dvh-196px),860px)]';
+const DESKTOP_VISUAL_COLUMN_HEIGHT = 'lg:h-[clamp(725px,calc(100dvh-260px),890px)]';
 const DESKTOP_BUILD_CATEGORY_ORDER: Category[] = [
     'case',
     'cpu',
@@ -316,11 +318,12 @@ function VisualBuilder({
          });
     }, [buildList]);
 
-    const fpsData = useMemo(() => getSidebarFps(
-        buildList.find(b => b.category === 'cpu')?.item?.model || '',
-        buildList.find(b => b.category === 'gpu')?.item?.model || '',
-        resolution,
-    ), [buildList, resolution]);
+    const [showCase, setShowCase] = useState<boolean | null>(null);
+    const viewingCase = showCase ?? buildList.some(entry => entry.category === 'case' && entry.item);
+    const [performance, setPerformance] = useState<PerformanceRequest | null>(null);
+    const cpu = buildList.find(b => b.category === 'cpu')?.item?.model || '';
+    const gpu = buildList.find(b => b.category === 'gpu')?.item?.model || '';
+    const fpsData = useMemo(() => getSidebarFps(cpu, gpu, resolution), [cpu, gpu, resolution]);
 
     const resetModalFilters = () => {
         setModalSearch('');
@@ -748,84 +751,45 @@ function VisualBuilder({
         </div>
     );
 
+    const fpsMode = cpu && gpu ? 'mix' : cpu ? 'cpu' : gpu ? 'gpu' : 'mix';
+    const featured = fpsData.find(row => row.name === '三角洲行动') || fpsData[0];
+    const fastest = Math.max(1, ...fpsData.map(row => row.fps));
     const renderGameFpsSection = () => (
-        <div className="bg-[#F6F6FD] dark:bg-[#121218] lg:bg-white lg:dark:bg-[#121218] lg:rounded-xl lg:border lg:border-slate-200 lg:dark:border-[#1E293B] p-4 lg:p-3 relative overflow-hidden lg:shadow-sm lg:dark:shadow-none">
-            <div className="absolute right-0 top-0 w-48 h-48 bg-indigo-500/10 lg:bg-indigo-500/[0.04] rounded-full blur-3xl pointer-events-none translate-x-1/2 -translate-y-1/2"></div>
-            
-            <div className="flex items-center justify-between mb-5 lg:mb-2.5 relative z-10">
-                <h3 className="font-extrabold text-slate-900 dark:text-white text-[14px] lg:text-[12px] flex items-center gap-1.5 tracking-wide">
-                    <Gamepad2 size={16} className="text-indigo-500 lg:w-3.5 lg:h-3.5" />
-                    游戏试玩体验
-                </h3>
-                <div className="flex gap-1 bg-white dark:bg-[#1A1A24] lg:bg-slate-100 lg:dark:bg-[#1A1A24] p-0.5 rounded-[12px] lg:rounded-lg shadow-sm lg:shadow-none border border-transparent lg:border-slate-200 lg:dark:border-[#2D3748]">
-                    {[1080, 1440, 2160].map(res => (
-                        <button
-                            key={res}
-                            onClick={() => setResolution(res)}
-                            className={`text-[9px] font-black px-3 lg:px-2.5 py-1.5 lg:py-1 rounded-[10px] lg:rounded-md transition-all uppercase tracking-wider ${resolution === res ? 'bg-[#5B5CE6] text-white shadow-sm' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'}`}
-                        >
-                            {res === 1080 ? '1080P' : res === 1440 ? '2K' : '4K'}
-                        </button>
-                    ))}
-                </div>
+        <section className="xy-games">
+            <div className="xy-section-title">
+                <strong>当前配置帧率</strong>
+                <div>{[1080, 1440, 2160].map(res =>
+                    <button key={res} aria-pressed={resolution === res} onClick={() => setResolution(res)}>
+                        {res === 1080 ? '1080P' : res === 1440 ? '2K' : '4K'}
+                    </button>)}</div>
             </div>
-            <div className="space-y-3.5 lg:space-y-2 relative z-10 min-h-[140px] lg:min-h-[96px]">
-                {fpsData.length > 0 ? (
-                    fpsData.slice(0, 6).map(item => (
-                            <div key={item.name} title={item.detail} className="group/item">
-                                <div className="flex justify-between items-center text-[11px] lg:text-[10px] mb-2 lg:mb-1.5">
-                                    <span className="font-bold text-slate-700 dark:text-slate-300 group-hover/item:text-slate-900 dark:group-hover/item:text-white transition-colors flex items-center gap-1.5 flex-1 min-w-0 pr-2">
-                                        {availableIconNames.has(item.name) && <img src={`/images/games/icons/${item.name}.png`} alt="" className="w-4 h-4 rounded-[4px] object-cover bg-slate-100 dark:bg-slate-800 shadow-sm shrink-0" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
-                                        <span className="truncate">{item.name}</span>
-                                        <span className="shrink-0 text-[10px] opacity-75">{item.label}</span>
-                                    </span>
-                                    <div className="flex items-baseline gap-1.5 shrink-0">
-                                        {item.lowFps && (
-                                            <span className="flex items-baseline justify-end gap-0.5 text-slate-400 w-12">
-                                                <span className="text-[10px] lg:text-[8px] uppercase font-bold tracking-wider">Low</span>
-                                                <span className="font-mono text-xs lg:text-[10px] font-bold">{item.lowFps}</span>
-                                            </span>
-                                        )}
-                                        <div className="flex items-baseline justify-end gap-0.5 ml-1 w-14">
-                                            <span className={`font-display font-black text-sm ${
-                                                item.fps === 0 ? 'text-slate-400 dark:text-slate-500' :
-                                                item.fps >= 200 ? 'text-emerald-500 dark:text-emerald-400' : 
-                                                item.fps >= 100 ? 'text-blue-500 dark:text-blue-400' :
-                                                item.fps >= 60 ? 'text-yellow-600 dark:text-yellow-400' :
-                                                'text-red-500 dark:text-red-400'
-                                            }`}>{item.fps}</span>
-                                            <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">FPS</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="w-full bg-slate-200/60 dark:bg-[#1A1A24] rounded-full h-[6px] lg:h-1 overflow-hidden relative">
-                                    <div 
-                                        className={`h-full rounded-full transition-all duration-1000 ease-out relative overflow-hidden ${
-                                            item.fps === 0 ? 'bg-slate-300 dark:bg-slate-600' :
-                                            item.fps >= 200 ? 'bg-emerald-500' : 
-                                            item.fps >= 100 ? 'bg-blue-500' :
-                                            item.fps >= 60 ? 'bg-yellow-500' :
-                                            'bg-red-500'
-                                        }`}
-                                        style={{ width: `${Math.min(100, (item.fps / 240) * 100)}%` }}
-                                    >
-                                        {item.fps > 0 && <div className="absolute top-0 bottom-0 left-0 right-0 bg-gradient-to-r from-white/0 via-white/30 to-white/0 animate-[shimmer_2s_infinite]"></div>}
-                                    </div>
-                                </div>
-                            </div>
-                        ))
-                    ) : (
-                        <div className="py-12 lg:py-8 flex flex-col items-center justify-center text-slate-500 gap-3 lg:gap-2 opacity-60">
-                            <div className="w-12 h-12 lg:w-10 lg:h-10 rounded-2xl lg:rounded-xl bg-slate-50 dark:bg-[#1A1A24] flex items-center justify-center border border-slate-200 dark:border-[#2D3748]"><Gamepad2 size={24} className="text-slate-400 lg:w-5 lg:h-5" /></div>
-                            <div className="text-xs lg:text-[10px] font-black text-slate-400 mt-2 lg:mt-1">{buildList.some(b => b.item && (b.category === 'cpu' || b.category === 'gpu')) ? '暂无该配置的帧率数据' : '添加 CPU 或显卡后展示帧率'}</div>
-                        </div>
-                    )}
-                </div>
-        </div>
+            <button className="xy-feature" onClick={() => setPerformance({ mode: fpsMode, game: featured?.name })}>
+                <img alt="" src={featured?.name === '三角洲行动' ? '/images/games/covers/三角洲行动.jpg' :
+                    featured && availableIconNames.has(featured.name) ? '/images/games/icons/' + featured.name + '.png' : '/live/game0.webp'} />
+                <span>{featured ? featured.label : cpu || gpu ? '当前搭配暂无数据' : '选好 CPU 或显卡后可查看'}</span>
+                <strong>{featured?.name || '想玩的游戏能跑多少帧？'}</strong>
+                <div>{featured ? <><b>{featured.fps}</b> FPS</> : '试选硬件和游戏'}<ArrowRight size={18}/></div>
+            </button>
+            <div className="xy-game-list">
+                {fpsData.filter(item => item !== featured).slice(0,5).map(item => (
+                    <button key={item.name} title={item.detail} className="group/item" onClick={() => setPerformance({mode: fpsMode, game: item.name})}>
+                        {availableIconNames.has(item.name) ? <img src={`/images/games/icons/${item.name}.png`} alt="" /> : <Gamepad2 size={22}/>}
+                        <div><div className="truncate">{item.name}</div><small>{item.label}</small></div>
+                        <span><i style={{width: (100 * item.fps / fastest) + '%'}}/></span>
+                        <strong>{item.fps} <small>FPS</small></strong>
+                    </button>
+                ))}
+            </div>
+            <button className="xy-all" onClick={() => setPerformance({mode:'mix'})}>查看全部游戏 <ArrowRight size={15}/></button>
+        </section>
     );
 
     return (
-        <div className="grid grid-cols-1 gap-3 xl:gap-4 relative lg:grid-cols-[minmax(390px,0.9fr)_minmax(0,1.1fr)] lg:items-stretch">
+        <div className="xy-builder grid grid-cols-1 gap-3 xl:gap-4 relative lg:grid-cols-[minmax(440px,1.04fr)_minmax(0,0.96fr)] lg:items-stretch">
+
+            {performance && <Suspense fallback={<div className="fixed inset-0 z-[210] grid place-items-center bg-white/90">正在打开性能工具…</div>}>
+                <PerformancePanel request={performance} cpu={cpu} gpu={gpu} height={resolution} onClose={() => setPerformance(null)} />
+            </Suspense>}
 
             {/* Image Preview Modal */}
             {previewImage && typeof document !== 'undefined' && createPortal((
@@ -859,7 +823,7 @@ function VisualBuilder({
                 </div>
             ), document.body)}
 
-            <div className={`hidden lg:grid lg:col-span-2 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border px-3 py-2 shadow-sm backdrop-blur-xl dark:shadow-none ${announcementToneClass}`}>
+            {hasDesktopAnnouncements && <div className={`hidden lg:grid lg:col-span-2 w-full grid-cols-1 items-center gap-3 rounded-xl border px-3 py-2 shadow-sm backdrop-blur-xl dark:shadow-none ${announcementToneClass}`}>
                 <button
                     type="button"
                     onClick={() => primaryAnnouncement?.linkUrl && window.open(primaryAnnouncement.linkUrl, '_blank')}
@@ -884,70 +848,28 @@ function VisualBuilder({
                     )}
                 </button>
 
-                <div className="flex shrink-0 items-center justify-end gap-2">
-                    <motion.button
-                        type="button"
-                        whileHover={{ y: -1 }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={() => {
-                            if (onAiCheck && !onAiCheck()) return;
-                            setShowAiModal(true);
-                        }}
-                        className="group flex h-9 items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-600 px-3 text-[11px] font-black text-white shadow-sm shadow-indigo-500/15 transition-colors hover:bg-indigo-500 dark:border-indigo-500/20"
-                    >
-                        <Sparkles size={13} className="animate-pulse" />
-                        <span className="whitespace-nowrap">AI 装机</span>
-                    </motion.button>
-                    <motion.button
-                        type="button"
-                        whileHover={{ y: -1 }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={onOpenLibrary}
-                        className="group flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-[11px] font-black text-slate-700 shadow-sm transition-colors hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#1A1A24] dark:text-slate-200"
-                    >
-                        <FileText size={13} />
-                        <span className="whitespace-nowrap">快速装机</span>
-                    </motion.button>
-                </div>
-            </div>
+            </div>}
+            <PerformanceButtons open={setPerformance} />
 
             {renderAiResultSummary()}
 
 
 
             {/* Mobile Column View (Tabular & Compact) */}
-            <div className="lg:hidden flex flex-col bg-white dark:bg-[#0B0B10] relative pb-28">
-                {/* Tabular List Items */}
-                <div className="flex flex-col border-b border-slate-100">
+            <div className="xy-mobile lg:hidden flex flex-col bg-white dark:bg-[#0B0B10] relative pb-28">
+                <div className="xy-list-title"><strong>我的配置 <small>已选 {selectedItemCount} 项</small></strong>
+                    <b>¥{Math.floor(pricing.finalPrice).toLocaleString('zh-CN')}</b>
+                </div>
+                <div className="xy-parts">
                     {buildList.map((entry) => {
-                        const getCatColor = (cat: string) => {
-                            const map: Record<string, string> = {
-                                cpu: 'bg-[#3B82F6] text-white',
-                                mainboard: 'bg-[#60A5FA] text-white',
-                                cooling: 'bg-[#94A3B8] text-white',
-                                ram: 'bg-[#818CF8] text-white',
-                                disk: 'bg-[#2DD4BF] text-white',
-                                gpu: 'bg-[#CBD5E1] text-white',
-                                power: 'bg-[#34D399] text-white',
-                                case: 'bg-[#6EE7B7] text-white',
-                                monitor: 'bg-[#E2E8F0] text-slate-800',
-                                fan: 'bg-[#A7F3D0] text-slate-800',
-                                accessory: 'bg-[#F1F5F9] text-slate-800'
-                            };
-                            return map[cat] || 'bg-slate-100 text-slate-700';
-                        };
                         return (
                             <div
                                 key={entry.id}
                                 ref={(el) => { if (el) rowRefs[entry.id] = el; }}
                                 onClick={() => openSelector(entry)}
-                                className="flex items-stretch min-h-[34px] border-b border-slate-50 last:border-b-0 cursor-pointer bg-white"
+                                className="xy-mobile-row"
                             >
-                                {/* Category Column */}
-                                <div className={`w-[45px] shrink-0 flex flex-col items-center justify-center font-bold text-[10px] tracking-widest ${getCatColor(entry.category)}`}>
-                                    {CATEGORY_MAP[entry.category]}
-                                </div>
-
+                                <div className="xy-part-type">{getIconByCategory(entry.category)}{CATEGORY_MAP[entry.category]}</div>
                                 {/* Item Name Column */}
                                 <div className="flex-1 flex items-center px-2 min-w-0 bg-white dark:bg-[#1A1A24]">
                                     {entry.category === 'accessory' ? (
@@ -961,20 +883,20 @@ function VisualBuilder({
                                         />
                                     ) : entry.item ? (
                                         <div className="flex min-w-0 items-center gap-1.5">
-                                            <div className="min-w-0 truncate text-[11px] font-bold text-slate-800 leading-tight">
-                                                {entry.item.brand}_{entry.item.model}
+                                            <div className="min-w-0 truncate text-[13px] font-bold text-slate-800 leading-snug">
+                                                {entry.item.brand} {entry.item.model}
                                             </div>
                                             {renderPc3dBadge(getPc3dMatch(entry.item), true)}
                                         </div>
                                     ) : (
-                                        <div className="text-[10px] text-slate-400 flex items-center gap-1">
-                                            <Plus size={8} strokeWidth={3} /> 去挑选
+                                        <div className="text-[12px] text-slate-500 flex items-center gap-1">
+                                            <Plus size={13} /> 选择配件
                                         </div>
                                     )}
                                 </div>
 
                                 {/* Price Column */}
-                                <div className="w-[90px] shrink-0 flex flex-col items-end justify-center px-2 bg-white relative group">
+                                <div className="shrink-0 flex flex-col items-end justify-center pr-8 bg-white relative group">
                                     {entry.category === 'fan' && entry.item && (
                                         <div className="flex items-center gap-1.5 bg-slate-100 rounded-lg px-1.5 py-0.5 mb-1 shadow-sm" onClick={e => e.stopPropagation()}>
                                             <button onClick={() => onUpdate(entry.id, { quantity: Math.max(1, entry.quantity - 1) })} className="w-6 h-6 flex items-center justify-center text-slate-600 hover:text-indigo-600 bg-white rounded-[4px] shadow-sm font-bold text-[14px] active:scale-95 transition-transform">-</button>
@@ -983,11 +905,11 @@ function VisualBuilder({
                                         </div>
                                     )}
                                     <div className="text-[12px] font-bold font-mono text-slate-900 text-right w-full">
-                                        {(entry.item || entry.customName) ? `¥${(entry.customPrice ?? entry.item?.price ?? 0) * (entry.quantity || 1)}` : '¥0'}
+                                        {(entry.item || entry.customName) ? `¥${(entry.customPrice ?? entry.item?.price ?? 0) * (entry.quantity || 1)}` : ''}
                                     </div>
                                     {(entry.item || entry.customName) && (
                                         <button
-                                            className="absolute -top-1.5 -right-1 p-0.5 text-slate-300 hover:text-red-500 active:text-red-500 transition-colors z-10"
+                                            className="absolute right-0 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-red-500 active:text-red-500 transition-colors z-10"
                                             onClick={(e) => { e.stopPropagation(); onUpdate(entry.id, { item: null, customName: '', customPrice: undefined, quantity: 1 }); }}
                                         >
                                             <div className="bg-slate-50 border border-slate-100 rounded-full p-0.5 shadow-sm">
@@ -1002,10 +924,10 @@ function VisualBuilder({
                 </div>
 
                 {/* Total Row */}
-                <div className="bg-black text-white flex items-center justify-between px-3 py-2">
+                <div className="bg-slate-900 text-white flex items-center justify-between px-4 py-3">
                     <div className="text-[12px] font-bold text-white flex items-center gap-1.5 whitespace-nowrap">
                         合计
-                        <span className="text-white/50 font-normal text-[10px] transform origin-left truncate max-w-[200px]">含装机+走线+三年售后+显卡原封发...</span>
+                        <span className="text-white/50 font-normal text-[10px] transform origin-left truncate max-w-[200px]">含装机、走线及三年售后</span>
                     </div>
                     <div className="text-[16px] font-black font-mono">
                         ¥<BouncyNumber value={Math.floor(pricing.finalPrice)} />
@@ -1035,10 +957,37 @@ function VisualBuilder({
             </div>
 
             {/* Desktop List View (Hidden on mobile) */}
-            <div className={`hidden min-h-0 min-w-0 flex-col overflow-y-auto pr-1 custom-scrollbar lg:flex ${DESKTOP_VISUAL_COLUMN_HEIGHT} relative`}>
+            <div className={`xy-desktop hidden min-h-0 min-w-0 flex-col overflow-y-auto custom-scrollbar lg:flex ${DESKTOP_VISUAL_COLUMN_HEIGHT} relative`}>
+                <div className="xy-list-title"><strong>我的配置 <small>已选 {selectedItemCount} 项</small></strong>
+                <div className="flex shrink-0 items-center justify-end gap-2">
+                    <motion.button
+                        type="button"
+                        whileHover={{ y: -1 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => {
+                            if (onAiCheck && !onAiCheck()) return;
+                            setShowAiModal(true);
+                        }}
+                        className="group flex h-9 items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-600 px-3 text-[11px] font-black text-white shadow-sm shadow-indigo-500/15 transition-colors hover:bg-indigo-500 dark:border-indigo-500/20"
+                    >
+                        <Sparkles size={13} className="animate-pulse" />
+                        <span className="whitespace-nowrap">AI 装机</span>
+                    </motion.button>
+                    <motion.button
+                        type="button"
+                        whileHover={{ y: -1 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={onOpenLibrary}
+                        className="group flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-[11px] font-black text-slate-700 shadow-sm transition-colors hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#1A1A24] dark:text-slate-200"
+                    >
+                        <FileText size={13} />
+                        <span className="whitespace-nowrap">快速装机</span>
+                    </motion.button>
+                </div>
+                </div>
                 <motion.div 
                     initial="hidden" animate="visible" variants={{ visible: { transition: { staggerChildren: 0.035 } } }}
-                    className="flex flex-col space-y-1"
+                    className="xy-parts flex flex-col"
                 >
                     {desktopBuildList.map((entry) => (
                         <motion.div
@@ -1049,10 +998,7 @@ function VisualBuilder({
                             key={entry.id}
                             ref={(el: any) => { if (el) rowRefs[entry.id] = el; }}
                             onClick={() => openSelector(entry)}
-                            className={`relative rounded-lg px-2 py-1 border transition-all duration-200 cursor-pointer group flex items-center gap-2 min-h-[40px] ${entry.item || entry.customName
-                                ? 'bg-white dark:bg-[#121218] border-slate-100 dark:border-white/5 hover:bg-slate-50/80 dark:hover:bg-[#15151d] hover:border-slate-200 dark:hover:border-white/15'
-                                : 'bg-white/50 dark:bg-[#121218]/50 border-dashed border-slate-200/70 dark:border-white/10 hover:bg-white dark:hover:bg-[#121218] hover:border-indigo-200 dark:hover:border-indigo-500/30'
-                                }`}
+                            className={`xy-desktop-row relative flex items-center cursor-pointer group ${entry.item || entry.customName ? 'is-selected' : ''}`}
                         >
                             <div 
                                 className={`w-7 h-7 rounded-md flex items-center justify-center text-sm shrink-0 transition-all duration-300 relative overflow-hidden ${entry.item ? 'bg-indigo-50 text-indigo-600 group-hover:bg-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-400 dark:group-hover:bg-indigo-500/20' : 'bg-slate-100 dark:bg-[#1A1A24] text-slate-400 dark:text-slate-500 group-hover:bg-indigo-50 dark:group-hover:bg-indigo-500/10 group-hover:text-indigo-500'} ${entry.item?.image ? 'cursor-zoom-in hover:ring-2 hover:ring-indigo-300 hover:ring-offset-1 hover:z-10' : ''}`}
@@ -1066,7 +1012,7 @@ function VisualBuilder({
                                 {entry.item && <div className="absolute inset-0 bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity"></div>}
                                 {getIconByCategory(entry.category)}
                             </div>
-                            <div className={`text-[10px] font-black w-9 tracking-wider ${entry.item ? 'text-slate-700 dark:text-slate-300' : 'text-slate-400 group-hover:text-slate-500'}`}>{CATEGORY_MAP[entry.category]}</div>
+                            <div className={`text-xs font-bold w-10 tracking-wide ${entry.item ? 'text-slate-700 dark:text-slate-300' : 'text-slate-400 group-hover:text-slate-500'}`}>{CATEGORY_MAP[entry.category]}</div>
 
                             <div className="flex-1 min-w-0 flex flex-col justify-center">
                                 {entry.category === 'accessory' ? (
@@ -1080,7 +1026,7 @@ function VisualBuilder({
                                     />
                                 ) : entry.item ? (
                                     <div className="flex min-w-0 items-center gap-1.5">
-                                        <div className="min-w-0 truncate font-bold text-slate-800 dark:text-slate-100 text-[11px] group-hover:text-slate-950 dark:group-hover:text-white transition-colors leading-snug tracking-tight">{entry.item.brand} {entry.item.model}</div>
+                                        <div className="min-w-0 truncate font-bold text-slate-800 dark:text-slate-100 text-[13px] group-hover:text-slate-950 dark:group-hover:text-white transition-colors leading-snug tracking-tight">{entry.item.brand} {entry.item.model}</div>
                                         {renderPc3dBadge(getPc3dMatch(entry.item), true)}
                                     </div>
                                 ) : entry.category === aiActiveCategory ? (
@@ -1089,13 +1035,13 @@ function VisualBuilder({
                                         AI 正在为您挑选...
                                     </div>
                                 ) : (
-                                    <div className="text-slate-300/80 text-xs font-bold tracking-wide">未挑选 {CATEGORY_MAP[entry.category]}</div>
+                                    <div className="text-slate-400 text-xs font-medium inline-flex gap-1 items-center"><Plus size={13}/>选择配件</div>
                                 )}
                             </div>
                             <div className="flex items-center gap-1.5 w-28 justify-end shrink-0">
                                 <div className="hidden md:flex" onClick={e => e.stopPropagation()}>
                                     {entry.category === 'accessory' ? null : (
-                                        !entry.isLockedQty ? (
+                                        !entry.isLockedQty && entry.item ? (
                                             <div className="flex items-center bg-slate-50 rounded-md p-0.5 border border-slate-100 dark:bg-white/5 dark:border-white/10">
                                                 <button onClick={() => onUpdate(entry.id, { quantity: Math.max(1, entry.quantity - 1) })} className="w-[18px] h-5 flex items-center justify-center hover:bg-white rounded text-slate-500 font-black hover:text-indigo-600 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-indigo-300 transition-all">-</button>
                                                 <span className="w-4 text-center text-[10px] font-black text-slate-600 dark:text-slate-300">{entry.quantity}</span>
@@ -1104,13 +1050,13 @@ function VisualBuilder({
                                         ) : null
                                     )}
                                 </div>
-                                <div className="text-right font-black text-slate-900 dark:text-slate-200 text-[11px] font-mono tracking-tight min-w-[46px]">
-                                    {entry.item || entry.customName ? `¥${(entry.customPrice ?? entry.item?.price ?? 0) * (entry.quantity || 1)}` : <span className="text-slate-200">-</span>}
+                                <div className="text-right font-black text-slate-900 dark:text-slate-200 text-sm tabular-nums min-w-[46px]">
+                                    {entry.item || entry.customName ? `¥${(entry.customPrice ?? entry.item?.price ?? 0) * (entry.quantity || 1)}` : null}
                                 </div>
                             </div>
                             {(entry.item || (entry.category === 'accessory' && entry.customName)) && (
                                 <button
-                                    className="absolute -top-1.5 -right-1.5 p-1 bg-white text-slate-300 hover:text-red-500 hover:bg-red-50 border border-slate-100 rounded-full transition-all opacity-0 group-hover:opacity-100 shadow-sm"
+                                    className="absolute right-1 top-1/2 -translate-y-1/2 p-1 bg-white text-slate-300 hover:text-red-500 hover:bg-red-50 border border-slate-100 rounded-full transition-all opacity-0 group-hover:opacity-100 shadow-sm"
                                     onClick={(e) => { e.stopPropagation(); onUpdate(entry.id, { item: null, customName: '', customPrice: undefined, quantity: 1 }); }}
                                 >
                                     <X size={10} strokeWidth={3} />
@@ -1120,14 +1066,16 @@ function VisualBuilder({
                     ))}
                 </motion.div>
 
-                <div className="mt-auto hidden lg:block">
-                    {renderGameFpsSection()}
-                </div>
+
 
             </div>
             {/* Merged Sidebar */}
-            <div className={`w-full min-w-0 flex flex-col gap-3 mt-2 lg:mt-0 mb-28 lg:mb-0 ${DESKTOP_VISUAL_COLUMN_HEIGHT} lg:overflow-hidden relative z-10`}>
-                <PC3DViewer
+            <div className={`w-full min-w-0 hidden lg:flex flex-col gap-3 ${DESKTOP_VISUAL_COLUMN_HEIGHT} lg:overflow-hidden relative z-10`}>
+                <div className="xy-views">
+                    <button aria-pressed={!viewingCase} onClick={() => setShowCase(false)}><Gamepad2 size={17}/>游戏表现</button>
+                    <button aria-pressed={viewingCase} onClick={() => setShowCase(true)}><Box size={17}/>3D 预览</button>
+                </div>
+                {!viewingCase ? renderGameFpsSection() : <PC3DViewer
                     buildList={buildList}
                     issues={health.issues}
                     className="hidden lg:flex min-h-0 flex-1"
@@ -1135,7 +1083,7 @@ function VisualBuilder({
                         const entry = buildList.find(item => item.category === 'case');
                         if (entry) openSelector(entry);
                     }}
-                />
+                />}
                 {renderBuildSummarySection()}
             </div>
 
