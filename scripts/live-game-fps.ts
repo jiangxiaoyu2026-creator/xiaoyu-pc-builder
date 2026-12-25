@@ -1,5 +1,5 @@
 import { cpuList, gpuList } from '../src/data/gameFpsData';
-import { findCpuModel, findGpuModel, getEstimateRows, matchBenchmark } from '../src/services/buildFps';
+import { findCpuModel, findGpuModel, getEstimateRows, exactBenchmark } from '../src/services/buildFps';
 import { referenceFps } from '../src/services/referenceFps';
 import { benchmarks, type Benchmark, type Reading } from '../src/data/measuredFps';
 import tables from '../src/data/howManyFps1080.json';
@@ -60,6 +60,7 @@ function estimates(cpu: string, gpu: string, height: number) {
     return rows;
 }
 export function estimate(cpu = '', gpu = '', game: string, height: number) {
+    if (game === '三角洲行动') return null;
     const key = JSON.stringify([cpu, gpu, height]);
     if (!cache.has(key)) {
         if (cache.size >= 128) cache.clear();
@@ -103,10 +104,7 @@ function measuredBuild(cpu: string, gpu: string, height: number) {
         if (matched.size >= 128) matched.clear();
         // A 265 with no SKU or a 5060 Ti with no VRAM is available only as an
         // explicitly named sample. Never match it to a more specific retail SKU.
-        let b = matchBenchmark(cpu,gpu,res);
-        if (b?.gpu === 'RTX 5060 Ti' && gpu !== b.gpu) b = undefined;
-        if (!b && cpu === '265（没调）') b = benchmarks.find(x => x.cpu === cpu && x.gpu === gpu && x.resolution === res);
-        matched.set(key,b);
+        matched.set(key,exactBenchmark(cpu,gpu,res));
     }
     return matched.get(key);
 }

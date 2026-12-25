@@ -111,6 +111,21 @@ for (const game of ['三角洲行动','永劫无间']) {
         assert.equal(result?.low,undefined);
     }
 }
+// The same exact-match rules apply to the live desk and both builder sidebars.
+for (const [cpu, gpu, height, expected] of [
+    ['i5-14600KF散', 'RTX 5070', 1440, 251],
+    ['i5-14600KF散', 'RTX 5070', 2160, undefined],
+    ['9600X', 'RTX 5060 Ti 16GB', 1440, undefined],
+    ['9600X', 'RTX 5060 Ti 8GB', 1440, 134],
+    ['Ultra 7 265KF', 'RTX 5060', 1080, undefined],
+] as const) {
+    assert.equal(estimate(cpu, gpu, '三角洲行动', height), null);
+    assert.equal(lookup(cpu, gpu, '三角洲行动', height)?.avg, expected);
+    const rows = getSidebarFps(cpu, gpu, height).filter(r => r.name === '三角洲行动');
+    assert.equal(rows.length, expected ? 1 : 0);
+    assert.equal(rows[0]?.fps, expected);
+    if (expected) assert.equal(rows[0].label, '实测');
+}
 assert.equal(lookup('i5-14600KF散','RTX 5070','三角洲行动',1440)?.avg,251);
 assert.equal(lookup('i5-14600KF散','RTX 5070','三角洲行动',2160),null);
 assert.equal(lookup('i5-14600KF散','RTX 5060 Ti 16GB','三角洲行动',1440),null);

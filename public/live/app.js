@@ -71,6 +71,10 @@ function fpsRow(a,name,estimatesOnly=false){
 function fpsPair(a,b){
  const name=activeGame(b),orders=[{...a,res:b.res},b],rows=orders.map(o=>fpsRow(o,name))
  const measured=rows.every(r=>r?.source==='measured'&&!r.limited)&&rows[0].settings&&rows[0].settings===rows[1].settings
+ if(window.ReviewedFPS?.games.find(g=>g.zh===name)?.measuredOnly){
+   const different=rows.every(Boolean)&&!measured
+   return {label:different?'实测 · 条件不同':'实测',values:rows.map(r=>r?.avg),different}
+ }
  // Compare like with like. Do not compare one measured recording against a model estimate.
  return {label:measured?'实测':estimateLabel(name),values:(measured?rows:orders.map(o=>fpsRow(o,name,true))).map(r=>r?.avg)}
 }
@@ -377,14 +381,14 @@ if(hasPrice)small=`${a.shipping?'　运费 +'+money(a.shipping):''}${a.cut?'　�
 if(st.count)small='还有 '+st.count+' 项待选或待核价';if(st.e.length)small='存在兼容冲突 · 请复核';
 
 if(pv&&previous!=null){
-let {label:source,values:[was,now]}=fpsPair(t,a),key=cachedResults[sel]?.c;
+let {label:source,values:[was,now],different}=fpsPair(t,a),key=cachedResults[sel]?.c;
 let trialDiff=signed(+(v-previous).toFixed(2))
 let why=st.e.length?'冲突 · '+st.e[0].name:msg
 return `<footer class="bill draftBill">
   <div class="oldQuote"><span>当前${statuses(t).count?'小计':'合计'}</span><b>${money(previous)}</b></div>
   <div class="tryQuote"><span>试换后${Desk.amount(t)?'预估':'合计'} <em>${trialDiff}</em></span><b>${money(v)}</b></div>
   <div class="trialNote"><b class="${st.e.length||bal<0&&a.budget?'over':''}">${esc(why)}</b>
-  <span>${['cpu','gpu'].includes(key)&&was&&now?`${res[a.res]} ${source}　${was} → ${now} FPS`:'试选中 · 原单未变'}</span></div>
+  <span>${['cpu','gpu'].includes(key)&&was&&now&&!different?`${res[a.res]} ${source}　${was} → ${now} FPS`:'试选中 · 原单未变'}</span></div>
   </footer>`
 }
 return `<footer class="bill"><svg viewBox="0 0 1040 125" preserveAspectRatio="none" fill="none" aria-hidden="true"><defs><linearGradient id="shine" x2=".9" y2=".6"><stop stop-color="#cfddff" stop-opacity=".51"/><stop offset="1" stop-color="#beb2ff" stop-opacity=".01"/></linearGradient><pattern id="grid" width="7" height="6" patternTransform="rotate(42)" patternUnits="userSpaceOnUse"><path d="M0 0V6" stroke="white" opacity=".21" stroke-width="1.6"/></pattern></defs><path fill="url(#grid)" d="m285 125 122-125h55L340 125Z"/><path fill="url(#shine)" d="M390 -18h71l51 67 66-74h71L495 143h-72l57-63Z"/><path fill="url(#shine)" d="m554 66 75 86h-65l-76-83 148-142h63Z"/><path stroke="#ebeaff" opacity=".3" d="M360 125 483 -6m135 139-65-74 72-72m-101 145 75-78"/></svg>

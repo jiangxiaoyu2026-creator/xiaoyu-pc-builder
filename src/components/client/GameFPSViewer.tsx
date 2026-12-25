@@ -1,6 +1,7 @@
 import { HowManyFps1080, referenceGames } from './HowManyFps1080';
-import { findMeasuredGame, MeasuredFps } from './MeasuredFps';
-import { matchBenchmark } from '../../services/buildFps';
+import { benchmarks } from '../../data/measuredFps';
+import { exactBenchmark, findCpuModel, findGpuModel } from '../../services/buildFps';
+import { aliases } from '../../services/performanceData';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
     Activity,
@@ -71,10 +72,12 @@ function AnimatedNumber({
     value,
     className = '',
     duration = 0.55,
+    exact = false,
 }: {
     value: number | null | undefined;
     className?: string;
     duration?: number;
+    exact?: boolean;
 }) {
     const prefersReducedMotion = useReducedMotion();
     const numericValue = Number.isFinite(value) ? Number(value) : null;
@@ -83,7 +86,7 @@ function AnimatedNumber({
 
     useEffect(() => {
         if (numericValue === null) return;
-        if (prefersReducedMotion) {
+        if (exact || prefersReducedMotion) {
             count.set(numericValue);
             return;
         }
@@ -92,9 +95,10 @@ function AnimatedNumber({
             ease: [0.16, 1, 0.3, 1],
         });
         return controls.stop;
-    }, [count, duration, numericValue, prefersReducedMotion]);
+    }, [count, duration, exact, numericValue, prefersReducedMotion]);
 
-    if (numericValue === null) return <span className={className}>--</span>;
+    if (numericValue === null) return <span className={className}>—</span>;
+    if (exact) return <span className={className}>{numericValue}</span>;
 
     return (
         <motion.span className={`tabular-nums ${className}`}>
@@ -397,6 +401,19 @@ function createGameEstimate(gameData: GameFpsGameData, cpuQueryName: string, gpu
     };
 }
 
+// Add only rigs missing from the component catalog. Their keys cannot match an estimate.
+function includeTestHardware(items: GameFpsHardware[], type: 'cpu' | 'gpu') {
+    const names = items.filter(item => item.segment === 'Desktop').map(item => item.name);
+    const resolve = type === 'cpu' ? findCpuModel : findGpuModel;
+    const models = new Set(benchmarks.map(b => b[type]));
+    const extra = [...models].filter(name => !resolve(name, names)).map(name => {
+        const id = 'sample-' + name;
+        const shortName = name === 'RTX 5060 Ti' ? name + '（显存未注明）' : name;
+        return { id, name, shortName, queryName: id, segment: 'Desktop', fpsScore: null, fpsScorePosition: null };
+    });
+    return [...items, ...extra];
+}
+
 export const GameFPSViewer: React.FC = () => {
     const [index, setIndex] = useState<GameFpsIndex | null>(null);
     const [indexError, setIndexError] = useState<string | null>(null);
@@ -411,7 +428,6 @@ export const GameFPSViewer: React.FC = () => {
     const [selectedResolution, setSelectedResolution] = useState<GameFpsResolution>('1080p');
     const modeRef = useRef<HTMLDivElement>(null);
     const [referenceSearch, setReferenceSearch] = useState<string | null>(null);
-    const [measuredGame, setMeasuredGame] = useState<string | null>(null);
     const [gameSearch, setGameSearch] = useState('');
     const mobileConfigPanelRef = useRef<HTMLElement>(null);
     const desktopConfigPanelRef = useRef<HTMLElement>(null);
@@ -470,7 +486,8 @@ export const GameFPSViewer: React.FC = () => {
             .then((nextIndex) => {
                 if (ignore) return;
                 const defaultGame = nextIndex.games.find((game) => game.imageKind !== 'fallback_cover') || nextIndex.games[0];
-                setIndex(nextIndex);
+                setIndex({ ...nextIndex, cpus: includeTestHardware(nextIndex.cpus, 'cpu'),
+                    gpus: includeTestHardware(nextIndex.gpus, 'gpu') });
                 setSelectedGameQueryName(defaultGame?.queryName || '');
                 setSelectedCpuQueryName(nextIndex.baselineCpu.queryName);
                 setSelectedGpuQueryName(nextIndex.baselineGpu.queryName);
@@ -483,8 +500,27 @@ export const GameFPSViewer: React.FC = () => {
         };
     }, []);
 
+    // Keep measured-only titles out of the component JSON download queue.
+    const games = useMemo(() => {
+        if (!index) return [];
+        const known = new Set(index.games.map(g => getGameVisual(g).displayName));
+        const names = new Set(benchmarks.flatMap(b => b.readings.map(r => r.game)));
+        const additions = [...names].filter(name => !known.has(name)).map((name, i) => ({
+            name, queryName: 'measured-' + name, rank: index.games.length + i + 1,
+            preset: '仅实测', imageKind: null,
+        }));
+        return [...index.games, ...additions].sort((a, b) =>
+            Number(b.name === '三角洲行动') - Number(a.name === '三角洲行动'));
+    }, [index]);
+    const measuredOnly = selectedGameQueryName.startsWith('measured-');
     useEffect(() => {
         if (!selectedGameQueryName) return;
+        if (measuredOnly) {
+            setGameData(null);
+            setGameDataError(null);
+            setGameDataLoading(false);
+            return;
+        }
         let ignore = false;
         setGameDataLoading(true);
         setGameDataError(null);
@@ -503,7 +539,7 @@ export const GameFPSViewer: React.FC = () => {
         return () => {
             ignore = true;
         };
-    }, [selectedGameQueryName]);
+    }, [selectedGameQueryName, measuredOnly]);
 
     useEffect(() => {
         if (!index || !selectedCpuQueryName || !selectedGpuQueryName) return;
@@ -535,13 +571,14 @@ export const GameFPSViewer: React.FC = () => {
     const filteredGames = useMemo(() => {
         if (!index) return [];
         const keyword = gameSearch.trim().toLowerCase();
-        return index.games.filter((game) => !keyword || getGameVisual(game).searchText.includes(keyword));
-    }, [gameSearch, index]);
+        return games.filter(game => {
+            const visual = getGameVisual(game);
+            return !keyword || visual.searchText.includes(keyword) || aliases[visual.displayName]?.includes(keyword)
+                || (visual.displayName === '三角洲行动' && 'delta force deltaforce'.includes(keyword));
+        });
+    }, [gameSearch, index, games]);
 
-    const selectedGame = useMemo(() => (
-        index?.games.find((game) => game.queryName === selectedGameQueryName) || null
-    ), [index, selectedGameQueryName]);
-
+    const selectedGame = games.find(game => game.queryName === selectedGameQueryName);
     const isCurrentGameData = gameData?.game.queryName === selectedGameQueryName;
     const activeGameData = isCurrentGameData ? gameData : null;
     const currentGameDataLoading = gameDataLoading || (!!selectedGameQueryName && !!gameData && !isCurrentGameData);
@@ -549,10 +586,37 @@ export const GameFPSViewer: React.FC = () => {
     const selectedArtworkIsFallback = selectedGame?.imageKind === 'fallback_cover';
     const selectedCpu = index?.cpus.find((cpu) => cpu.queryName === selectedCpuQueryName) || null;
     const selectedGpu = index?.gpus.find((gpu) => gpu.queryName === selectedGpuQueryName) || null;
+    // Restrict the dropdown, but never replace a customer's selected model on a miss.
+    const options = useMemo(() => {
+        if (!index || selectedVisual?.displayName !== '三角洲行动') return index;
+        const tests = benchmarks.filter(b => b.resolution === selectedResolution &&
+            b.readings.some(r => r.game === '三角洲行动' && !r.generation && !r.review));
+        function choices(type: 'cpu' | 'gpu', items: GameFpsHardware[], selected?: string) {
+            const names = items.filter(item => item.segment === 'Desktop').map(item => item.name);
+            const resolve = type === 'cpu' ? findCpuModel : findGpuModel;
+            const supported = new Set([...new Set(tests.map(b => b[type]))].map(n => resolve(n, names) || n));
+            return items.filter(item => item.queryName === selected || supported.has(item.name));
+        }
+        return { cpus: choices('cpu', index.cpus, selectedCpuQueryName), gpus: choices('gpu', index.gpus, selectedGpuQueryName) };
+    }, [index, selectedVisual?.displayName, selectedResolution, selectedCpuQueryName, selectedGpuQueryName]);
     const cpuEntry = activeGameData ? findEntry(activeGameData.cpu[selectedResolution], selectedCpuQueryName) : null;
     const gpuEntry = activeGameData ? findEntry(activeGameData.gpu[selectedResolution], selectedGpuQueryName) : null;
-    const finalAvgFps = cpuEntry && gpuEntry ? Math.min(cpuEntry[1], gpuEntry[1]) : null;
-    const finalLowFps = cpuEntry && gpuEntry ? combinedLow(cpuEntry, gpuEntry) : null;
+    const test = useMemo(() => exactBenchmark(selectedCpu?.name || '', selectedGpu?.name || '', selectedResolution),
+        [selectedCpu, selectedGpu, selectedResolution]);
+    const readings = test?.readings.filter(r => !r.review && r.game === selectedVisual?.displayName) || [];
+    const direct = readings.filter(r => !r.generation);
+    const limited = test?.cpu.startsWith('265') || test?.gpu === 'RTX 5060 Ti';
+    const measured = direct.length === 1 ? direct[0] : undefined;
+    const showComponents = !measured && !measuredOnly;
+    const finalAvgFps = measured ? measured.fps : cpuEntry && gpuEntry ? Math.min(cpuEntry[1], gpuEntry[1]) : null;
+    const finalLowFps = measured ? measured.low ?? null : cpuEntry && gpuEntry ? combinedLow(cpuEntry, gpuEntry) : null;
+    const fpsLabel = measured ? (limited ? '样本平均帧' : '实测平均帧') : measuredOnly ? '暂无对应实测' : '预估帧率';
+    const preset = measured?.settings.split(' / ')[0] || selectedGame?.preset;
+    function cardResult(name: string, query: string) {
+        const rows = test?.readings.filter(r => r.game === name && !r.review && !r.generation);
+        if (rows?.length === 1) return { avgFps: rows[0].fps, lowFps: rows[0].low, bottleneckType: 'measured', preset: rows[0].settings.split(' / ')[0] };
+        return libraryEstimates[query];
+    }
     const cpuAvgFps = cpuEntry?.[1] ?? null;
     const gpuAvgFps = gpuEntry?.[1] ?? null;
     const finalTone = fpsTone(finalAvgFps || 0);
@@ -561,8 +625,8 @@ export const GameFPSViewer: React.FC = () => {
     const balancedThreshold = Math.max(5, (finalAvgFps || 0) * 0.05);
     const isBalanced = cpuAvgFps !== null && gpuAvgFps !== null && diff <= balancedThreshold;
     const bottleneckType = !cpuEntry || !gpuEntry ? 'missing' : isBalanced ? 'balanced' : cpuEntry[1] < gpuEntry[1] ? 'cpu' : 'gpu';
-    const bottleneckLabel = bottleneckType === 'cpu' ? 'CPU 瓶颈' : bottleneckType === 'gpu' ? '显卡瓶颈' : bottleneckType === 'balanced' ? '整体均衡' : '数据不足';
-    const bottleneckHint = bottleneckType === 'cpu'
+    const bottleneckLabel = measured ? (limited ? '原表样本' : '整机实测') : bottleneckType === 'cpu' ? 'CPU 瓶颈' : bottleneckType === 'gpu' ? '显卡瓶颈' : bottleneckType === 'balanced' ? '整体均衡' : '数据不足';
+    const bottleneckHint = measured ? measured.settings : measuredOnly ? '仅显示相同 CPU、显卡和分辨率的实测结果。' : bottleneckType === 'cpu'
         ? '当前 CPU 参考帧率较低，实际表现还受内存和游戏场景影响。'
         : bottleneckType === 'gpu'
             ? '当前显卡参考帧率较低，可尝试降低画质或分辨率。'
@@ -574,28 +638,31 @@ export const GameFPSViewer: React.FC = () => {
     const cpuPulseKey = `${activeConfigKey}-cpu-${cpuAvgFps ?? 'missing'}`;
     const gpuPulseKey = `${activeConfigKey}-gpu-${gpuAvgFps ?? 'missing'}`;
 
-    const measuredMatch = findMeasuredGame(gameSearch);
-    const mode = referenceSearch !== null ? 2 : measuredGame !== null ? 1 : 0;
+    const mode = referenceSearch !== null ? 1 : 0;
     const changeMode = (next: number, game = '') => {
-        setMeasuredGame(next === 1 ? game : null);
-        setReferenceSearch(next === 2 ? game : null);
+        setReferenceSearch(next === 1 ? game : null);
         if (game) requestAnimationFrame(() => modeRef.current?.scrollIntoView({ block: 'start' }));
     };
     const hasReference = selectedGame && referenceGames(selectedGame.name).some(g => g.name === selectedGame.name);
     const sourceNote = (
         <div className="rounded-lg bg-slate-100 p-2 text-xs text-slate-600 dark:bg-white/5 dark:text-slate-300">
-            <div className="flex items-center justify-between gap-2">
+            {measured && <div><strong>{measured.settings}</strong> · {test?.source} · {test?.notes}</div>}
+            {measuredOnly && !measured && !readings.length && '这套配置在当前分辨率暂无实测。'}
+            {readings.filter(r => r !== measured).map((r,i) => <div key={i}>
+                {r.settings}{r.generation ? ' · ' + r.generation + '× 帧生成' : ''} · {r.fps} FPS{r.low != null && ' · 1% 低帧 ' + r.low}
+            </div>)}
+            {showComponents && <div className="flex items-center justify-between gap-2">
                 <strong>画质 · {selectedGame?.preset || '未注明'}</strong>
                 <span>组件参考 · {index?.version}</span>
-            </div>
-            {!finalAvgFps && !currentGameDataLoading && <div className="mt-1">该搭配部分数据待核验，暂不预估。</div>}
-            {hasReference && <button type="button" onClick={() => changeMode(2, selectedGame.name)}
+            </div>}
+            {showComponents && !finalAvgFps && !currentGameDataLoading && <div className="mt-1">该搭配部分数据待核验，暂不预估。</div>}
+            {hasReference && <button type="button" onClick={() => changeMode(1, selectedGame.name)}
                 className="mt-2 text-left font-bold text-indigo-600 dark:text-indigo-300">查看 9950X3D 搭配 8 个显卡条目的 1080P 对比 →</button>}
         </div>
     );
     const modeSwitch = (
         <div ref={modeRef} className="flex flex-wrap items-center gap-2 bg-[#F5F7FB] px-3 pt-3 text-xs font-bold sm:px-6 lg:px-8 dark:bg-[#090A0F]">
-            {['配置预估', '整机实测', '1080P 显卡对比'].map((label, i) => {
+            {['游戏帧率', '1080P 显卡对比'].map((label, i) => {
                 const active = mode === i;
                 return (
                     <button key={label} type="button" aria-pressed={active} onClick={() => changeMode(i)}
@@ -604,26 +671,15 @@ export const GameFPSViewer: React.FC = () => {
                     </button>
                 );
             })}
-            {mode === 0 && <span className="text-slate-500">三角洲、永劫无间可查整机实测 · 共 {referenceGames('').length} 款游戏可查 1080P 显卡对比</span>}
+            {mode === 0 && <span className="text-slate-500">同配置优先显示实测 · 共 {referenceGames('').length} 款游戏可查 1080P 显卡对比</span>}
         </div>
     );
     if (referenceSearch !== null) return <>{modeSwitch}<HowManyFps1080 initialSearch={referenceSearch} initialGpu={selectedGpu?.name} /></>;
-    if (measuredGame !== null) {
-        const initial = ['1080p', '1440p', '4K'].map(res =>
-            matchBenchmark(selectedCpu?.name || '', selectedGpu?.name || '', res as GameFpsResolution)
-        ).find(sample => sample && (!measuredGame || sample.readings.some(r => r.game === measuredGame)));
-        return <>{modeSwitch}<MeasuredFps initial={initial} gameName={measuredGame} fromEstimate={!!selectedCpu && !!selectedGpu} /></>;
-    }
     const references = gameSearch.trim() ? referenceGames(gameSearch) : [];
     const referenceLink = references.length > 0 && (
         <button type="button" className="w-full rounded-lg bg-indigo-50 p-3 text-left text-sm font-bold text-indigo-700"
-            onClick={() => changeMode(2, gameSearch)}>查看《{references[0].zh}》{references.length > 1 ? '等 ' + references.length + ' 款游戏' : ''} 1080P 显卡对比 →</button>
+            onClick={() => changeMode(1, gameSearch)}>查看《{references[0].zh}》{references.length > 1 ? '等 ' + references.length + ' 款游戏' : ''} 1080P 显卡对比 →</button>
     );
-    const measuredLink = measuredMatch && (
-        <button type="button" className="w-full rounded-lg bg-indigo-50 p-3 text-left text-sm font-bold text-indigo-700"
-            onClick={() => changeMode(1, measuredMatch)}>查看《{measuredMatch}》整机实测 →</button>
-    );
-
     if (indexError) {
         return (
             <>
@@ -679,7 +735,7 @@ export const GameFPSViewer: React.FC = () => {
                             <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0">
                                     <h1 className="truncate text-xl font-black leading-tight text-slate-950 dark:text-white">{selectedVisual?.displayName || '游戏帧率'}</h1>
-                                    <p className="mt-0.5 truncate text-xs font-semibold text-slate-500 dark:text-slate-400">{selectedVisual?.originalName || ''}</p>
+                                    <p className="mt-0.5 truncate text-xs font-semibold text-slate-500 dark:text-slate-400">{measuredOnly ? resolutionLabels[selectedResolution] : selectedVisual?.originalName}</p>
                                 </div>
                                 <button
                                     type="button"
@@ -694,16 +750,16 @@ export const GameFPSViewer: React.FC = () => {
                                 <div>
                                     <div className="flex items-center gap-1.5 text-[10px] font-black text-slate-500 dark:text-slate-400">
                                         <Target size={13} className="text-emerald-500" />
-                                        预估帧率
+                                        {fpsLabel}
                                     </div>
                                     <div className="mt-0.5 flex items-end gap-1.5">
-                                        <AnimatedNumber value={finalAvgFps} className="text-[2rem] font-black leading-none text-slate-950 dark:text-white" />
+                                        <AnimatedNumber exact={!!measured} value={finalAvgFps} className="text-[2rem] font-black leading-none text-slate-950 dark:text-white" />
                                         <span className="pb-1 text-xs font-black text-slate-400">FPS</span>
                                     </div>
                                 </div>
                                 <div className="text-right">
                                     <span className="rounded-md bg-indigo-50 px-2 py-1 text-[11px] font-black text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-200">{resolutionLabels[selectedResolution]}</span>
-                                    <div className="mt-1.5 text-[10px] font-black text-slate-400">{selectedGame?.preset}</div>
+                                    <div className="mt-1.5 text-[10px] font-black text-slate-400">{preset}</div>
                                 </div>
                             </div>
                         </div>
@@ -712,19 +768,19 @@ export const GameFPSViewer: React.FC = () => {
                     <div className="mt-3 grid grid-cols-4 gap-1.5">
                         <div className="rounded-lg bg-slate-50 p-2 dark:bg-white/5">
                             <div className="text-[9px] font-black uppercase text-slate-400">1% Low</div>
-                            <AnimatedNumber value={finalLowFps} className="mt-0.5 block text-lg font-black text-emerald-600 dark:text-emerald-300" />
+                            <AnimatedNumber exact={!!measured} value={finalLowFps} className="mt-0.5 block text-lg font-black text-emerald-600 dark:text-emerald-300" />
                         </div>
                         <div className="rounded-lg bg-slate-50 p-2 dark:bg-white/5">
                             <div className="text-[9px] font-black uppercase text-slate-400">评级</div>
                             <div className="mt-0.5 truncate text-xs font-black text-slate-900 dark:text-white">{finalTone.label}</div>
                         </div>
                         <div className="rounded-lg bg-slate-50 p-2 dark:bg-white/5">
-                            <div className="text-[9px] font-black uppercase text-slate-400">瓶颈</div>
+                            <div className="text-[9px] font-black uppercase text-slate-400">{showComponents ? '瓶颈' : '来源'}</div>
                             <div className="mt-0.5 truncate text-xs font-black text-slate-900 dark:text-white">{bottleneckLabel}</div>
                         </div>
                         <div className="rounded-lg bg-slate-50 p-2 dark:bg-white/5">
                             <div className="text-[9px] font-black uppercase text-slate-400">样本</div>
-                            <div className="mt-0.5 text-xs font-black text-slate-900 dark:text-white">{index.counts.games} 款</div>
+                            <div className="mt-0.5 text-xs font-black text-slate-900 dark:text-white">{games.length} 款</div>
                         </div>
                     </div>
 
@@ -751,8 +807,8 @@ export const GameFPSViewer: React.FC = () => {
 
                     <div className="space-y-2">
                         <div className="space-y-1.5">
-                            <MobileHardwareSelect label="CPU" icon={Cpu} options={index.cpus} value={selectedCpuQueryName} onChange={setSelectedCpuQueryName} placeholder="搜索 CPU，例如 9800X3D / i5-14600K" />
-                            <MobileHardwareSelect label="显卡" icon={MonitorPlay} options={index.gpus} value={selectedGpuQueryName} onChange={setSelectedGpuQueryName} placeholder="搜索显卡，例如 RTX 5070 / RX 9070" />
+                            <MobileHardwareSelect label="CPU" icon={Cpu} options={options?.cpus || index.cpus} value={selectedCpuQueryName} onChange={setSelectedCpuQueryName} placeholder="搜索 CPU，例如 9800X3D / i5-14600K" />
+                            <MobileHardwareSelect label="显卡" icon={MonitorPlay} options={options?.gpus || index.gpus} value={selectedGpuQueryName} onChange={setSelectedGpuQueryName} placeholder="搜索显卡，例如 RTX 5070 / RX 9070" />
                         </div>
                         <div>
                             <div className="mb-1 text-[10px] font-black uppercase tracking-widest text-slate-700 dark:text-slate-200">分辨率</div>
@@ -760,7 +816,7 @@ export const GameFPSViewer: React.FC = () => {
                         </div>
                         {sourceNote}
 
-                        <div className="grid grid-cols-2 gap-2">
+                        {showComponents && <div className="grid grid-cols-2 gap-2">
                             <div className={`relative overflow-hidden rounded-lg border p-2 ${bottleneckType === 'cpu' ? 'border-orange-300 bg-orange-50 dark:border-orange-500/40 dark:bg-orange-500/10' : 'border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/5'}`}>
                                 <MetricPulse pulseKey={`${cpuPulseKey}-mobile`} className="rounded-lg bg-indigo-300/12" />
                                 <div className="flex items-center justify-between gap-2">
@@ -794,7 +850,7 @@ export const GameFPSViewer: React.FC = () => {
                                     <div className="h-full rounded-full bg-emerald-500 transition-[width] duration-700 ease-out" style={{ width: `${Math.min(100, ((gpuAvgFps || 0) / maxCapability) * 100)}%` }} />
                                 </div>
                             </div>
-                        </div>
+                        </div>}
                     </div>
                 </section>
 
@@ -817,15 +873,15 @@ export const GameFPSViewer: React.FC = () => {
                         />
                     </div>
 
-                    {measuredLink}
                     {referenceLink}
                     <div className="space-y-2">
                         {filteredGames.map((game) => {
                             const visual = getGameVisual(game);
-                            const estimate = libraryEstimates[game.queryName];
+                            const estimate = cardResult(visual.displayName, game.queryName);
+                            const measuredCard = estimate && 'preset' in estimate ? estimate : null;
                             const isActive = game.queryName === selectedGameQueryName;
                             const cardTone = fpsTone(estimate?.avgFps || 0);
-                            const estimateLabel = estimate?.bottleneckType === 'cpu' ? 'CPU' : estimate?.bottleneckType === 'gpu' ? '显卡' : estimate?.bottleneckType === 'balanced' ? '均衡' : '暂无数据';
+                            const estimateLabel = measuredCard ? (limited ? '样本' : '实测') : estimate?.bottleneckType === 'cpu' ? 'CPU' : estimate?.bottleneckType === 'gpu' ? '显卡' : estimate?.bottleneckType === 'balanced' ? '均衡' : '暂无数据';
                             const cardArtworkIsFallback = game.imageKind === 'fallback_cover';
 
                             return (
@@ -862,9 +918,9 @@ export const GameFPSViewer: React.FC = () => {
                                     </div>
                                     <div className="min-w-0 flex-1">
                                         <h3 className="truncate text-sm font-black text-slate-950 dark:text-white">{visual.displayName}</h3>
-                                        <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-400">{visual.originalName}</p>
+                                        <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-400">{game.queryName.startsWith('measured-') ? resolutionLabels[selectedResolution] : visual.originalName}</p>
                                         <div className="mt-1 flex items-center gap-1">
-                                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-black text-slate-500 dark:bg-white/10 dark:text-slate-300">{game.preset}</span>
+                                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-black text-slate-500 dark:bg-white/10 dark:text-slate-300">{measuredCard?.preset || game.preset}</span>
                                             <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-black text-slate-500 dark:bg-white/10 dark:text-slate-300">{estimateLabel}</span>
                                             <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-black text-slate-500 dark:bg-white/10 dark:text-slate-300">Low {formatNumber(estimate?.lowFps)}</span>
                                             {isActive && <span className="rounded bg-indigo-600 px-1.5 py-0.5 text-[10px] font-black text-white">当前</span>}
@@ -872,7 +928,7 @@ export const GameFPSViewer: React.FC = () => {
                                     </div>
                                     <div className="shrink-0 text-right">
                                         <div className={`font-mono text-lg font-black ${cardTone.text}`}>
-                                            <AnimatedNumber value={estimate?.avgFps} />
+                                            <AnimatedNumber exact={!!measuredCard} value={estimate?.avgFps} />
                                         </div>
                                         <div className="text-[10px] font-black text-slate-400">FPS</div>
                                     </div>
@@ -899,7 +955,7 @@ export const GameFPSViewer: React.FC = () => {
                             </div>
                             <h1 className="text-xl sm:text-3xl font-black tracking-tight">游戏帧率实验室</h1>
                             <p className="mt-1 sm:mt-2 text-xs sm:text-[15px] text-slate-500 dark:text-slate-400 max-w-3xl leading-snug sm:leading-relaxed">
-                                {index.counts.processedRows.toLocaleString('zh-CN')} 条组件参考数据，取 CPU 和显卡参考值中较低的一项。缺少可靠数据时不预估。
+                                优先显示当前搭配的实测帧率。预估取 CPU 和显卡参考值中较低的一项。
                             </p>
                         </div>
                     </div>
@@ -907,7 +963,7 @@ export const GameFPSViewer: React.FC = () => {
                     <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
                         <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 h-9 sm:h-11 rounded-xl bg-white dark:bg-[#14161F] border border-slate-200 dark:border-white/10 text-[11px] sm:text-xs font-bold text-slate-500 dark:text-slate-400">
                             <GaugeCircle size={15} className="text-emerald-500" />
-                            {index.counts.games} 款可选配置的游戏
+                            {games.length} 款可选配置的游戏
                         </div>
                         <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 h-9 sm:h-11 rounded-xl bg-white dark:bg-[#14161F] border border-slate-200 dark:border-white/10 text-[11px] sm:text-xs font-bold text-slate-500 dark:text-slate-400">
                             <Cpu size={15} className="text-indigo-500" />
@@ -957,7 +1013,7 @@ export const GameFPSViewer: React.FC = () => {
                                 {selectedGame && (
                                     <>
                                         <span className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl bg-white/12 border border-white/15 backdrop-blur-md text-xs font-black">#{selectedGame.rank}</span>
-                                        <span className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl bg-white/12 border border-white/15 backdrop-blur-md text-xs font-bold">{selectedGame?.preset}</span>
+                                        <span className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl bg-white/12 border border-white/15 backdrop-blur-md text-xs font-bold">{preset}</span>
                                     </>
                                 )}
                                 <span className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-xs font-black backdrop-blur-md ${
@@ -976,7 +1032,7 @@ export const GameFPSViewer: React.FC = () => {
                                     <h2 className="text-[2.35rem] sm:text-6xl lg:text-7xl font-black tracking-tight leading-[0.95]">
                                         {selectedVisual?.displayName || '游戏帧率'}
                                     </h2>
-                                    <p className="mt-2 sm:mt-4 text-sm sm:text-lg text-white/62 font-semibold">{selectedVisual?.originalName || ''}</p>
+                                    <p className="mt-2 sm:mt-4 text-sm sm:text-lg text-white/62 font-semibold">{measuredOnly ? resolutionLabels[selectedResolution] : selectedVisual?.originalName}</p>
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_180px] gap-3 sm:gap-4 max-w-3xl">
@@ -985,12 +1041,12 @@ export const GameFPSViewer: React.FC = () => {
                                         <div className="flex items-center justify-between gap-3">
                                             <div className="flex items-center gap-2 text-xs sm:text-sm font-black text-white/86">
                                                 <Target size={16} className="text-emerald-300" />
-                                                预估游戏帧率
+                                                {fpsLabel}
                                             </div>
                                             <span className="px-2.5 py-1 rounded-lg bg-white/12 text-white text-xs font-black">{resolutionLabels[selectedResolution]}</span>
                                         </div>
                                         <div className="mt-2 sm:mt-3 flex items-end gap-2 sm:gap-3">
-                                            <AnimatedNumber value={finalAvgFps} className="text-5xl sm:text-7xl font-black tracking-tight text-white" />
+                                            <AnimatedNumber exact={!!measured} value={finalAvgFps} className="text-5xl sm:text-7xl font-black tracking-tight text-white" />
                                             <div className="pb-2 sm:pb-3 text-lg sm:text-xl font-black text-white/55">FPS</div>
                                         </div>
                                         <p className="mt-2 sm:mt-3 pr-9 sm:pr-0 text-xs sm:text-sm leading-snug sm:leading-relaxed text-white/58">{bottleneckHint}</p>
@@ -1000,7 +1056,7 @@ export const GameFPSViewer: React.FC = () => {
                                         <div className="relative overflow-hidden rounded-2xl bg-emerald-400/16 border border-emerald-200/20 backdrop-blur-xl p-3 sm:p-4">
                                             <MetricPulse pulseKey={`${fpsPulseKey}-low`} className="rounded-2xl bg-emerald-200/16" />
                                             <div className="text-xs font-black uppercase text-emerald-100/70">1% Low 帧率</div>
-                                            <AnimatedNumber value={finalLowFps} className="mt-1.5 sm:mt-2 block text-3xl sm:text-4xl font-black text-emerald-100" />
+                                            <AnimatedNumber exact={!!measured} value={finalLowFps} className="mt-1.5 sm:mt-2 block text-3xl sm:text-4xl font-black text-emerald-100" />
                                             <div className="mt-0.5 sm:mt-1 text-[11px] font-bold text-emerald-100/55">稳定性参考</div>
                                         </div>
                                         <div className="rounded-2xl bg-white/10 border border-white/15 backdrop-blur-xl p-3 sm:p-4">
@@ -1043,12 +1099,12 @@ export const GameFPSViewer: React.FC = () => {
                                         </motion.div>
                                     </div>
 
-                                    <HardwareSelect label="选择 CPU" icon={Cpu} options={index.cpus} value={selectedCpuQueryName} onChange={setSelectedCpuQueryName} placeholder="搜索 CPU，例如 9800X3D / i5-14600K" />
-                                    <HardwareSelect label="选择显卡" icon={MonitorPlay} options={index.gpus} value={selectedGpuQueryName} onChange={setSelectedGpuQueryName} placeholder="搜索显卡，例如 RTX 5070 / RX 9070" />
+                                    <HardwareSelect label="选择 CPU" icon={Cpu} options={options?.cpus || index.cpus} value={selectedCpuQueryName} onChange={setSelectedCpuQueryName} placeholder="搜索 CPU，例如 9800X3D / i5-14600K" />
+                                    <HardwareSelect label="选择显卡" icon={MonitorPlay} options={options?.gpus || index.gpus} value={selectedGpuQueryName} onChange={setSelectedGpuQueryName} placeholder="搜索显卡，例如 RTX 5070 / RX 9070" />
                                     <ResolutionTabs value={selectedResolution} onChange={setSelectedResolution} />
                                     {sourceNote}
 
-                                    <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                                    {showComponents && <div className="grid grid-cols-2 gap-2 sm:gap-3">
                                         <div className={`relative overflow-hidden rounded-2xl border p-2.5 sm:p-3 ${bottleneckType === 'cpu' ? 'border-orange-300 dark:border-orange-500/40 bg-orange-50 dark:bg-orange-500/10' : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5'}`}>
                                             <MetricPulse pulseKey={cpuPulseKey} className="rounded-2xl bg-indigo-300/12" />
                                             <div className="flex items-center gap-2 text-xs font-black text-slate-900 dark:text-white">
@@ -1078,7 +1134,7 @@ export const GameFPSViewer: React.FC = () => {
                                                 <div className="h-full rounded-full bg-emerald-500 transition-[width] duration-700 ease-out" style={{ width: `${Math.min(100, ((gpuAvgFps || 0) / maxCapability) * 100)}%` }} />
                                             </div>
                                         </div>
-                                    </div>
+                                    </div>}
                                 </>
                             )}
                         </div>
@@ -1090,7 +1146,7 @@ export const GameFPSViewer: React.FC = () => {
                         <div>
                             <h2 className="text-lg sm:text-2xl font-black tracking-tight text-slate-950 dark:text-white">游戏库</h2>
                             <p className="mt-0.5 sm:mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                                {libraryEstimatesLoading ? '正在刷新当前配置帧率' : `${filteredGames.length} 款游戏 · 当前配置估算`}
+                                {libraryEstimatesLoading ? '正在刷新当前配置帧率' : `${filteredGames.length} 款游戏 · 当前配置`}
                             </p>
                         </div>
                         <div className="relative w-full lg:w-[420px]">
@@ -1104,15 +1160,15 @@ export const GameFPSViewer: React.FC = () => {
                         </div>
                     </div>
 
-                    {measuredLink}
                     {referenceLink}
                     <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-3 sm:gap-4">
                         {filteredGames.map((game) => {
                             const visual = getGameVisual(game);
-                            const estimate = libraryEstimates[game.queryName];
+                            const estimate = cardResult(visual.displayName, game.queryName);
+                            const measuredCard = estimate && 'preset' in estimate ? estimate : null;
                             const isActive = game.queryName === selectedGameQueryName;
                             const cardTone = fpsTone(estimate?.avgFps || 0);
-                            const estimateLabel = estimate?.bottleneckType === 'cpu' ? 'CPU' : estimate?.bottleneckType === 'gpu' ? '显卡' : estimate?.bottleneckType === 'balanced' ? '均衡' : '暂无数据';
+                            const estimateLabel = measuredCard ? (limited ? '样本' : '实测') : estimate?.bottleneckType === 'cpu' ? 'CPU' : estimate?.bottleneckType === 'gpu' ? '显卡' : estimate?.bottleneckType === 'balanced' ? '均衡' : '暂无数据';
                             const cardArtworkIsFallback = game.imageKind === 'fallback_cover';
 
                             return (
@@ -1148,22 +1204,22 @@ export const GameFPSViewer: React.FC = () => {
                                     <div className="absolute z-[3] left-3 sm:left-4 right-3 sm:right-4 top-3 sm:top-4 flex items-start justify-between gap-3">
                                         <span className="px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl bg-black/45 text-white text-[11px] sm:text-xs font-black backdrop-blur-md">#{game.rank}</span>
                                         <span className={`px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-black backdrop-blur-md ${cardTone.bg} ${cardTone.text}`}>
-                                            <AnimatedNumber value={estimate?.avgFps} /> FPS
+                                            <AnimatedNumber exact={!!measuredCard} value={estimate?.avgFps} /> FPS
                                         </span>
                                     </div>
                                     <div className="absolute z-[3] left-3 sm:left-4 right-3 sm:right-4 bottom-3 sm:bottom-4 text-white">
                                         <div className="flex items-end justify-between gap-3">
                                             <div className="min-w-0">
                                                 <h3 className="text-xl sm:text-2xl font-black tracking-tight truncate">{visual.displayName}</h3>
-                                                <p className="mt-0.5 sm:mt-1 text-xs sm:text-sm text-white/62 truncate">{visual.originalName}</p>
+                                                <p className="mt-0.5 sm:mt-1 text-xs sm:text-sm text-white/62 truncate">{game.queryName.startsWith('measured-') ? resolutionLabels[selectedResolution] : visual.originalName}</p>
                                             </div>
                                             <div className="shrink-0 text-right">
-                                                <div className="text-[10px] font-black uppercase text-white/45">瓶颈</div>
+                                                <div className="text-[10px] font-black uppercase text-white/45">{measuredCard || game.queryName.startsWith('measured-') ? '来源' : '瓶颈'}</div>
                                                 <div className="mt-0.5 sm:mt-1 text-xs sm:text-sm font-black">{estimateLabel}</div>
                                             </div>
                                         </div>
                                         <div className="mt-2 sm:mt-3 flex items-center justify-between gap-2">
-                                            <span className="px-2 sm:px-2.5 py-1 rounded-lg bg-white/12 border border-white/10 backdrop-blur-md text-[11px] sm:text-xs font-bold">{game.preset}</span>
+                                            <span className="px-2 sm:px-2.5 py-1 rounded-lg bg-white/12 border border-white/10 backdrop-blur-md text-[11px] sm:text-xs font-bold">{measuredCard?.preset || game.preset}</span>
                                             {isActive && <span className="px-2 sm:px-2.5 py-1 rounded-lg bg-indigo-500 text-white text-[11px] sm:text-xs font-black">已选中</span>}
                                         </div>
                                     </div>

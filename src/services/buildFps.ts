@@ -98,6 +98,19 @@ export function matchBenchmark(cpu: string, gpu: string, resolution: Resolution)
         || matches.find(b => !memory(b.gpu));
 }
 
+// Do not attach an unspecified 5060 Ti result to the 8 GB or 16 GB model.
+export function exactBenchmark(cpu: string, gpu: string, resolution: Resolution) {
+    if (cpu === '265（没调）') {
+        // Only the original, explicitly selected label can access this incomplete SKU.
+        const card = findGpuModel(gpu, gpuList);
+        return benchmarks.find(b => b.cpu === cpu && b.resolution === resolution &&
+            (b.gpu === gpu || (card && findGpuModel(b.gpu, gpuList) === card)));
+    }
+    const test = matchBenchmark(cpu, gpu, resolution);
+    if (test?.gpu === 'RTX 5060 Ti' && gpu !== test.gpu) return;
+    return test;
+}
+
 export interface BuildRow {
     name: string;
     fps: number;
@@ -119,7 +132,7 @@ function valid(avg: number, low?: number) {
 export function getSidebarFps(cpu: string, gpu: string, height: number): BuildRow[] {
     const resolution = height === 1080 ? '1080p' : height === 1440 ? '1440p' : height === 2160 ? '4K' : null;
     if (!resolution) return [];
-    const sample = matchBenchmark(cpu, gpu, resolution);
+    const sample = exactBenchmark(cpu, gpu, resolution);
     const rows: BuildRow[] = [];
     for (const reading of sample?.readings || []) {
         // Generated frames, flagged cells and scene-specific repeats stay in the detailed comparison.
@@ -127,7 +140,7 @@ export function getSidebarFps(cpu: string, gpu: string, height: number): BuildRo
         if (sample.readings.filter(r => !r.generation && r.game === reading.game).length !== 1) continue;
         rows.push({
             name: reading.game, fps: reading.fps, lowFps: reading.low, source: 'sample',
-            label: sample.gpu === 'RTX 5060 Ti' ? '同系列参考' : '实测',
+            label: sample.cpu.startsWith('265') || sample.gpu === 'RTX 5060 Ti' ? '同系列参考' : '实测',
             detail: [reading.settings, sample.source, sample.notes].join(' · '),
         });
     }
@@ -144,6 +157,7 @@ export function getEstimateRows(cpu: string, gpu: string, height: number): Build
     const cardKey = findGpuModel(gpu, gpuList);
     if ((cpu && !cpuKey) || (gpu && !cardKey) || (!cpuKey && !cardKey)) return rows;
     for (const name of preferred) {
+        if (name === '三角洲行动') continue;
         // Keep the three resolutions on the same snapshot. Only use a standalone
         // 1080p table for titles without a component model (e.g. Black Myth).
         const ref = !gamesFpsData[name] && referenceFps(name, cpuKey || '', cardKey || '', resolution);

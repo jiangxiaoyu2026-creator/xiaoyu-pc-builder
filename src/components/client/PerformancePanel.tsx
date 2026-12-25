@@ -152,6 +152,7 @@ function PerformanceView({ data, cpu, gpu, request, height, onClose, open }: Pro
         const rank = (g: Game) => priority.includes(g.zh) ? priority.indexOf(g.zh) : 100;
         return [...data.games].sort((a, b) => rank(a) - rank(b));
     }, [data]);
+    const delta = title === '三角洲行动';
     const game = games.find(g => g.zh === title) || games[0];
     const cover = game.cover || (title === '黑神话：悟空' ? '/images/games/covers/黑神话：悟空.jpg'
         : game.measuredOnly ? '' : '/live/games/' + title + '.webp');
@@ -161,7 +162,7 @@ function PerformanceView({ data, cpu, gpu, request, height, onClose, open }: Pro
         return {
             cpu: [a, a === 'Ryzen 7 9700X' ? 'Ryzen 5 9600X' : 'Ryzen 7 9700X'],
             gpu: [b, b === 'GeForce RTX 5070' ? 'GeForce RTX 5060' : 'GeForce RTX 5070'],
-            mix: [a, b],
+            mix: [cpu ? a : '', gpu ? b : ''],
         };
     }, [data, cpu, gpu]);
     const [pairs, setPairs] = useState(initial);
@@ -195,7 +196,7 @@ function PerformanceView({ data, cpu, gpu, request, height, onClose, open }: Pro
     const metric = low ? 'low' : 'avg';
     const compare = (g: Game) => names.map(model => (mode === 'cpu'
         ? data.estimate(model, partner, g.zh, res) : data.estimate(partner, model, g.zh, res))?.[metric]);
-    const reading = (g: Game) => data.lookup(names[0], names[1], g.zh, res);
+    const reading = (g: Game) => names[0] && names[1] ? data.lookup(names[0], names[1], g.zh, res) : null;
     const row = mix ? sample ? { ...sample, source: 'measured' as const } : reading(game) : null;
     const measured = row?.source === 'measured' && 'settings' in row ? row : null;
     const [a, b] = mix ? [row?.avg, row?.low] : compare(game);
@@ -226,7 +227,8 @@ function PerformanceView({ data, cpu, gpu, request, height, onClose, open }: Pro
     const pick = (index: number) => {
         const type = index === 2 ? other : mix ? (index ? 'gpu' : 'cpu') : mode;
         const current = type === 'cpu' ? cpu && initial.mix[0] : gpu && initial.mix[1];
-        const checked = new Set(samples.map(s => type === 'cpu'
+        const compatible = delta && mix ? data.samples(title, index === 1 ? names[0] : '', index === 0 ? names[1] : '', res) : [];
+        const checked = new Set((compatible.length ? compatible : samples).map(s => type === 'cpu'
             ? data.findCpuModel(s.cpu, data.cpuList) || s.cpu : data.findGpuModel(s.gpu, data.gpuList) || s.gpu));
         const pool = game.measuredOnly && checked.size ? checked : new Set([...models[type], ...checked]);
         const options = [...pool].map(value => {
@@ -253,7 +255,7 @@ function PerformanceView({ data, cpu, gpu, request, height, onClose, open }: Pro
     const held = mix && !row && data.pendingReview(title,names[1],res);
     const preset = !measured && 'preset' in game ? game.preset : '';
     const source = measured ? (measured.limited ? '同系列实测参考' : '整机实测') :
-        mix ? (row ? '搭配预估' : held ? '预估异常，待核实' : '暂无匹配数据') : partner ? '搭配预估' : '单件预估';
+        mix ? (row ? '搭配预估' : delta ? '暂无对应实测' : held ? '预估异常，待核实' : '暂无匹配数据') : partner ? '搭配预估' : '单件预估';
     const related = games.filter(g => g.zh !== title && (mix ? reading(g) : compare(g).every(Boolean))).slice(0, 8);
     const restore = () => { changeGame(mix ? request.game || priority[0] : priority[0]); setPairs(initial); setRes(height); setFixed(partners); setLow(false); };
     return <>
@@ -267,7 +269,7 @@ function PerformanceView({ data, cpu, gpu, request, height, onClose, open }: Pro
         </header>
         <div className="perf-scroll" ref={scroll}>
             <div className="perf-context">
-                <span>{example ? '含示例型号' : sameBuild ? (mix ? '当前配置' : 'A 为当前配置') : '试选型号'} · 不影响配置单</span>
+                <span>{mix && !names.every(Boolean) ? '请选择完整搭配' : example ? '含示例型号' : sameBuild ? (mix ? '当前配置' : 'A 为当前配置') : '试选型号'} · 不影响配置单</span>
                 <button onClick={restore}>恢复初始选择</button>
             </div>
             <div className="perf-pair">
@@ -279,7 +281,7 @@ function PerformanceView({ data, cpu, gpu, request, height, onClose, open }: Pro
                             <GpuArt key={n + offer(n)?.image} name={n} photo={offer(n)?.image}/>}
                     </div>
                     <div className="perf-product">
-                        <strong>{shortName(n)}<ChevronDown size={16}/></strong>
+                        <strong>{shortName(n) || (i ? '选择显卡' : '选择 CPU')}<ChevronDown size={16}/></strong>
                         {!mix && <span>{prices[i] ? '¥' + format(prices[i]) + (mode === 'gpu' ? ' 起' : '') : '暂无报价'}</span>}
                     </div>
                 </button>)}
@@ -322,7 +324,7 @@ function PerformanceView({ data, cpu, gpu, request, height, onClose, open }: Pro
             {mix && game.reference && <p>此游戏的预估仅支持 R9 9950X3D 搭配指定显卡，分辨率为 1080P。{'preset' in game && '画质 ' + String(game.preset)}</p>}
             {mix && game.measuredOnly && !samples.length && <p>该分辨率暂无实测，请切换到
                 {heights.filter(h => data.samples(title, '', '', h).some(r => !r.review && !r.generation)).map(resolution).join(' 或 ')} 查看。</p>}
-            {mix && (samples.length > 0 || references.length > 0) && <details className="perf-rigs" key={title + res} open={!row}>
+            {mix && !delta && (samples.length > 0 || references.length > 0) && <details className="perf-rigs" key={title + res} open={!row}>
                 <summary>查看有数据的搭配 · {samples.length ? resolution(res) + ' 实测 ' + samples.length + ' 组' : '1080P 参考'}</summary>
                 {samples.map((s,i) => <button key={i} onClick={() => {
                     setSample(s);

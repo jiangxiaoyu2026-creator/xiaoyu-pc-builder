@@ -752,7 +752,6 @@ function VisualBuilder({
     );
 
     const fpsMode = cpu && gpu ? 'mix' : cpu ? 'cpu' : gpu ? 'gpu' : 'mix';
-    const featured = fpsData.find(row => row.name === '三角洲行动') || fpsData[0];
     const fastest = Math.max(1, ...fpsData.map(row => row.fps));
     const renderGameFpsSection = () => (
         <section className="xy-games">
@@ -763,15 +762,14 @@ function VisualBuilder({
                         {res === 1080 ? '1080P' : res === 1440 ? '2K' : '4K'}
                     </button>)}</div>
             </div>
-            <button className="xy-feature" onClick={() => setPerformance({ mode: fpsMode, game: featured?.name })}>
-                <img alt="" src={featured?.name === '三角洲行动' ? '/images/games/covers/三角洲行动.jpg' :
-                    featured && availableIconNames.has(featured.name) ? '/images/games/icons/' + featured.name + '.png' : '/live/game0.webp'} />
-                <span>{featured ? featured.label : cpu || gpu ? '当前搭配暂无数据' : '选好 CPU 或显卡后可查看'}</span>
-                <strong>{featured?.name || '想玩的游戏能跑多少帧？'}</strong>
-                <div>{featured ? <><b>{featured.fps}</b> FPS</> : '试选硬件和游戏'}<ArrowRight size={18}/></div>
-            </button>
+            {!fpsData.length && <button className="xy-feature" onClick={() => setPerformance({ mode: fpsMode })}>
+                <img alt="" src="/live/game0.webp" />
+                <span>{cpu || gpu ? '当前搭配暂无数据' : '选好 CPU 或显卡后可查看'}</span>
+                <strong>想玩的游戏能跑多少帧？</strong>
+                <div>试选硬件和游戏<ArrowRight size={18}/></div>
+            </button>}
             <div className="xy-game-list">
-                {fpsData.filter(item => item !== featured).slice(0,5).map(item => (
+                {fpsData.slice(0,7).map(item => (
                     <button key={item.name} title={item.detail} className="group/item" onClick={() => setPerformance({mode: fpsMode, game: item.name})}>
                         {availableIconNames.has(item.name) ? <img src={`/images/games/icons/${item.name}.png`} alt="" /> : <Gamepad2 size={22}/>}
                         <div><div className="truncate">{item.name}</div><small>{item.label}</small></div>
