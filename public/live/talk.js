@@ -198,7 +198,7 @@ const Talk=(()=>{
   }
   if(k!=='mix'){st.measured=false;st.sample=null}
   if(!gameInfo[st.game]||gameInfo[st.game].measuredOnly&&!st.measured||
-    isReference()&&(!st.referencePair||k==='cpu'||k==='market'))st.game=st.standardGame??0;
+    isReference()&&(!st.referencePair||k==='cpu'||k==='market'))st.game=normalGames.some(g=>g.value===st.standardGame)?st.standardGame:0;
   picker=null;endDialog();qEl.blur();mode='talk';st.kind=k;st.ledger=false;st.point=-1;st.locked=false;draw();
   if(k==='cpu')CpuReport.sync(st.cpu,cpuChanged);
   if(isMarket())requestMarket();
@@ -447,11 +447,11 @@ const Talk=(()=>{
   const p=picker,q=p.el?.value.trim()||'',needle=gameKey(q),words=q.split(/\s+/).map(gameKey).filter(Boolean);
   const matches=group=>!needle?group:group.filter(g=>g.terms.some(s=>s.includes(needle))||
    words.every(word=>g.terms.some(s=>s.includes(word)))).sort((a,b)=>Number(b.terms.includes(needle))-Number(a.terms.includes(needle)));
-  const regular=matches(regularGames()),extra=st.kind==='cpu'||st.railPick?[]:matches(referenceGames);
+  // Searching for a measured-only game from A/B opens the same rig, without a second search.
+  const regular=matches(needle&&st.kind!=='mix'?mixGames.filter(g=>!g.reference):regularGames()),extra=st.kind==='cpu'||st.railPick?[]:matches(referenceGames);
   if(search)p.group=!needle?gameGroup():regular.length?0:extra.length?1:0;
   p.list=[regular,extra][p.group];
   p.counts=[regular.length,extra.length];
-  p.measuredCount=st.kind==='mix'?0:matches(mixGames).length;
   if(!p.el)p.cursor=Math.max(0,p.list.findIndex(x=>x.value===st.game));
   renderDrop()
  }
@@ -538,8 +538,7 @@ const Talk=(()=>{
   const pager=pages>1?'<div class="dropPager"><button data-act="talk:page:'+(page-1)+'" '+(page?'':'disabled')+'>上一页</button><span>'+(page+1)+' / '+pages+'</span><button data-act="talk:page:'+(page+1)+'" '+(page+1<pages?'':'disabled')+'>下一页</button></div>':'';
   const body=p.games?pop.querySelector('.gameResults'):pop;
   const none=p.samples?'没有符合条件的实测':p.games?'当前分类没有匹配的游戏':inDelta()?'当前条件下没有该型号实测':'没有匹配的型号';
-  const switchToMix=p.games&&!p.samples&&st.kind!=='mix'&&p.measuredCount&&p.group===0;
-  const empty=switchToMix?'仅有整机数据<button data-act="talk:open:mix">查看游戏表现</button>':none+'<button data-act="talk:clear">清空筛选</button>';
+  const empty=none+'<button data-act="talk:clear">清空筛选</button>';
   body.innerHTML=filters+'<div role="listbox" id="liveList" aria-label="'+counter+'">'+(rows||'<div class="noChoices">'+empty+'</div>')+'</div>'+
    '<div class="dropInfo"><span>'+counter+'</span>'+pager+'<button data-act="talk:closePick">收起</button></div>';
   broadcastView()
@@ -561,7 +560,10 @@ const Talk=(()=>{
    st.res=heights.indexOf(value.height);
    st.touched.mix0=st.touched.mix1=true
   }
-  else if(p.games)selectGame(value,p.group);
+  else if(p.games){
+   if(st.kind!=='mix'&&p.group===0&&gameInfo[value].measuredOnly)return start('mix',data.games[value],st.res);
+   selectGame(value,p.group)
+  }
   else if(p.market){st.ledger=false;st.picks[p.type]=st.lastProduct[p.type]=value}
   else{
    const pair=names(),i=p.i;
