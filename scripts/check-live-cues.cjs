@@ -53,6 +53,11 @@ function state(kind,text){
 try{
  await settled()
  verify()
+ let popup
+ h.w.open=url=>{popup=new URL(url);return {}}
+ h.click('cast')
+ assert.equal(popup.searchParams.get('cast'),'1')
+ assert(popup.searchParams.has('view'))
  h.el('.callTimer').click()
  const start=now
  for(const [seconds,pace,digits] of [[0,1,'00:00'],[179,1,'02:59'],[180,2,'03:00'],[269,2,'04:29'],[270,3,'04:30'],[300,4,'05:00'],[419,4,'06:59'],[420,5,'07:00']]){
@@ -63,6 +68,11 @@ try{
    assert.equal(h.el('.callTimer b').textContent,digits)
    if(pace>=2)assert(h.el('#callCue').textContent)
  }
+ const legacy={s:'<div>旧版预算</div>'}
+ v.w.pipe.onmessage({data:legacy})
+ v.w.dispatchEvent(new v.w.StorageEvent('storage',{key:channel,newValue:JSON.stringify(legacy)}))
+ verify()
+ assert.equal(v.el('#board').dataset.clock,'07:00')
  const saved=JSON.parse(h.w.localStorage.getItem(channel))
  assert(!JSON.stringify(saved).match(/records|尽快换麦|已超时/))
  v.close();v=openWindow(true,{[channel]:JSON.stringify(saved)})

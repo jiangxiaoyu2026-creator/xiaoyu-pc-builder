@@ -11,6 +11,8 @@ const defaultRailGames=['三角洲行动','无畏契约','反恐精英 2','绝�
 let state={}
 const base=t=>({id:Math.random().toString(36).slice(2),items:{},own:[],extras:[],prices:{},qty:{},manual:{},game:3,activeGameName:t.game==null?(state.railGames?.[0]||defaultRailGames[0]):undefined,res:1,title:'新配单',nickname:'',uses:[],budget:0,cut:0,coupon:0,shipping:0,gift:'',noteText:'',notePrice:0,final:false,doneAt:'',pic:'case',...cp(t)});
 const init=()=>({orders:db.presets.map(p=>base({...p,activeGameName:defaultRailGames.includes(db.games[p.game])?db.games[p.game]:defaultRailGames[0]})),idx:0}),storeKey='diyxx-live-26-v2',broadcast='diyxx-cast-v2',cast=new URLSearchParams(location.search).has('cast');
+// Open a fresh viewer when the host bundle changes, even if the browser cached ?cast=1.
+const viewerVersion=new URL(document.currentScript?.src||location.href).searchParams.get('v')||'cues'
 state=init()
 let composingQuery=false,historyStack=[],mode='',q='',cur='gpu',sel=0,scope='',lastEdit='',photo='',compare=null,timer,dupKey='',cachedResults=[],modal='',margin=0,proposal=null,bc;
 try{let saved=JSON.parse(localStorage.getItem(storeKey));if(saved?.orders?.[saved.idx])state=saved;bc=new BroadcastChannel(broadcast)}catch{}
@@ -673,7 +675,8 @@ function movePointer(from){
 }
 function received(v){
  if(typeof v?.zoom==='string'){showZoom(v.zoom,v.src);return}
- if(!v?.s)return
+ // A pre-upgrade desk can still push its old markup on a catalog refresh.
+ if(!v?.s||!v.cues)return
  margin=v.margin||0
  const from=pointerPosition()
  board.innerHTML=v.s
@@ -1052,7 +1055,7 @@ case 'revise':add({...cp(t),id:Math.random().toString(36).slice(2),title:t.title
 case 'export':savePic();break;
 case 'undo':if(!historyStack.length)return toast('当前还没有修改');state=JSON.parse(historyStack.pop());t=state.orders[state.idx];save();dismiss();toast('已撤销上一步');break;
 case 'compare':case 'cmp':endDialog();if(state.orders.length<2)return toast('请先复制一份再对比');compare=doit==='cmp'?Number(k):state.idx===0?1:0;mode='compare';draw();break;
-case 'cast':{broadcastView();let url=new URL(location.href);url.searchParams.set('cast','1');let w=window.open(url.href,'diyxx_livestream_26','popup=true,width=1040,height=896,resizable=yes');if(!w){dialog('独立直播窗口',`<p class="note">请允许此站点弹出窗口，或在同一浏览器打开下方链接并采集其网页内容。</p><a target="_blank" href="${esc(url.href)}">打开观众画面</a>`)}else toast('在直播伴侣中选择「小鱼装机 · 观众画面」');break}
+case 'cast':{broadcastView();let url=new URL(location.href);url.searchParams.set('cast','1');url.searchParams.set('view',viewerVersion);let w=window.open(url.href,'diyxx_livestream_26','popup=true,width=1040,height=896,resizable=yes');if(!w){dialog('独立直播窗口',`<p class="note">请允许此站点弹出窗口，或在同一浏览器打开下方链接并采集其网页内容。</p><a target="_blank" href="${esc(url.href)}">打开观众画面</a>`)}else toast('在直播伴侣中选择「小鱼装机 · 观众画面」');break}
 case 'paste':bulk();break;case 'fillExample':$('#bulk').value='CPU 9800X3D 盒\n微星 B850 GAMING PLUS WIFI6E\n自带 显卡 5060';match();break;
 case 'match':match();break;case 'applyList':applyList();break;
 }}
@@ -1061,7 +1064,9 @@ function unlockReady(){if(!t.final)return;add({...cp(t),id:Math.random().toStrin
 document.addEventListener('error', handlePhotoError, true)
 if(cast){
 document.body.classList.add('cast');document.title='小鱼装机 · 观众画面';board.inert=true
-try{let m=JSON.parse(localStorage.getItem(broadcast));if(m?.s)received(m);else received({s:stage(),cues:LiveCues.snapshot(t)})}catch{received({s:stage(),cues:LiveCues.snapshot(t)})}
+let initial
+try{initial=JSON.parse(localStorage.getItem(broadcast))}catch{}
+received(initial?.s&&initial.cues?initial:{s:stage(),cues:LiveCues.snapshot(t)})
 if(bc){bc.onmessage=e=>received(e.data);bc.postMessage('hello')}window.addEventListener('storage',e=>{if(e.key===broadcast&&e.newValue)received(JSON.parse(e.newValue))})
 }else{
 if(bc)bc.onmessage=e=>{if(e.data==='hello')broadcastView()};
