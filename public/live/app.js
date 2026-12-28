@@ -444,23 +444,24 @@ if(what==='performance'){
 if(what==='check'){title='兼容性初筛';s=`<div class="paneContent" style="justify-content:flex-start;padding-top:0">${checks(a).map(checkRow).join('')||'选配后显示结果'}<div class="tiny" style="margin-top:9px">仅核对已知规格，装机前需复核 BIOS、接线与实际安装空间。</div></div>`}
 return title?`<div class="pane"><div class="paneTitle${what==='budget'?' spendTitle':''}">${title}${B('back','','close','','返回参考帧率')}</div>${s}</div>`:''}
 function checkRow(r){return `<div class="checkLi ${r.level}">${I(r.level==='ok'?'ok':'warn',17)}<span>${esc(r.name)}<small>${esc(r.detail)}</small></span></div>`}
-function bottom(a,st,pv,previous){let v=pay(a),bal=+(a.budget-v).toFixed(2),msg=a.budget?(bal<0?'超预算 ':'预算还剩 ')+money(Math.abs(bal)):'已选 '+Object.keys(parts(a)).length+' 件',small=a.own.length?'已扣除自带配件':('共 '+Object.keys(parts(a)).length+' 项配件'),hasPrice=a.coupon||a.cut||a.shipping;
+function bottom(a,st,pv,previous){let v=pay(a),budget=LiveCues.budget(a.budget,v,st.count),msg='已选 '+Object.keys(parts(a)).length+' 件',small=a.own.length?'已扣除自带配件':('共 '+Object.keys(parts(a)).length+' 项配件'),hasPrice=a.coupon||a.cut||a.shipping;
 if(hasPrice)small=`${a.shipping?'　运费 +'+money(a.shipping):''}${a.cut?'　优惠 −'+money(a.cut):''}${a.coupon?'　用券 −'+money(a.coupon):''}`;
 if(st.count)small='还有 '+st.count+' 项待选或待核价';if(st.e.length)small='存在兼容冲突 · 请复核';
 
 if(pv&&previous!=null){
 let {label:source,values:[was,now],different}=fpsPair(t,a),key=cachedResults[sel]?.c;
 let trialDiff=signed(+(v-previous).toFixed(2))
-let why=st.e.length?'冲突 · '+st.e[0].name:msg
+const why=st.e.length?'冲突 · '+st.e[0].name:''
+const status=budget?LiveCues.mark(budget,true):'<b class="'+(why?'over':'')+'">'+esc(why||msg)+'</b>'
 return `<footer class="bill draftBill">
   <div class="oldQuote"><span>当前${statuses(t).count?'小计':'合计'}</span><b>${money(previous)}</b></div>
   <div class="tryQuote"><span>试换后${Desk.amount(t)?'预估':'合计'} <em>${trialDiff}</em></span><b>${money(v)}</b></div>
-  <div class="trialNote"><b class="${st.e.length||bal<0&&a.budget?'over':''}">${esc(why)}</b>
-  <span>${['cpu','gpu'].includes(key)&&was&&now&&!different?`${res[a.res]} ${source}　${was} → ${now} FPS`:'试选中 · 原单未变'}</span></div>
+  <div class="trialNote">${status}
+  <span>${budget&&why?esc(why):['cpu','gpu'].includes(key)&&was&&now&&!different?`${res[a.res]} ${source}　${was} → ${now} FPS`:'试选中 · 原单未变'}</span></div>
   </footer>`
 }
 return `<footer class="bill"><svg viewBox="0 0 1040 125" preserveAspectRatio="none" fill="none" aria-hidden="true"><defs><linearGradient id="shine" x2=".9" y2=".6"><stop stop-color="#cfddff" stop-opacity=".51"/><stop offset="1" stop-color="#beb2ff" stop-opacity=".01"/></linearGradient><pattern id="grid" width="7" height="6" patternTransform="rotate(42)" patternUnits="userSpaceOnUse"><path d="M0 0V6" stroke="white" opacity=".21" stroke-width="1.6"/></pattern></defs><path fill="url(#grid)" d="m285 125 122-125h55L340 125Z"/><path fill="url(#shine)" d="M390 -18h71l51 67 66-74h71L495 143h-72l57-63Z"/><path fill="url(#shine)" d="m554 66 75 86h-65l-76-83 148-142h63Z"/><path stroke="#ebeaff" opacity=".3" d="M360 125 483 -6m135 139-65-74 72-72m-101 145 75-78"/></svg>
-${Desk.footer(a,st,v,msg,small,bal,hasPrice)}</footer>`}
+${Desk.footer(a,st,v,msg,small,budget,hasPrice)}</footer>`}
 
 const brands={酷冷至尊:'coolermaster 酷冷 klzz',微星:'msi wx',华硕:'asus hs',技嘉:'gigabyte jj',七彩虹:'colorful qch',影驰:'galaxy yc',金百达:'kingbank jbd',乔思伯:'jonsbo qsb',联力:'lianli ll',利民:'thermalright lm',长城:'greatwall',英特尔:'intel',AMD:'锐龙 ryzen',Intel:'英特尔 酷睿',金士顿:'kingston jsd',三星:'samsung'};
 function searchEntry(x){
@@ -549,6 +550,13 @@ function previewPanel(matches){
  return `<section class="rail pickRail" aria-label="配件预览"><div class="pickHead"><div><b>配件预览</b><span>未计入总价</span></div></div><div class="previewTiles">${tiles}</div></section>`
 }
 const pageSize=5
+function candidateHint(x){
+   const old=item(x.c),same=old?.id===x.id
+   const after=pay(trial(x)),delta=+(after-pay(t)).toFixed(2),own=remainsOwn(x)
+   const hint=!own&&LiveCues.budget(t.budget,after)
+   const diff=own?'自带 · 不计价':same&&delta===0?'原单型号':old?'整单 '+signed(delta):qty(x.c)>1?'× '+qty(x.c):''
+   return '<small class="'+(hint?'priceHint '+hint.kind:delta<0&&!own?'save':'')+'">'+(hint?hint.short:diff)+'</small>'
+}
 function candidates(rr,chosen,usage){
  clearTimeout(accessoryTimer)
  if(!rr.length&&compact(q).length>=2){
@@ -560,14 +568,12 @@ function candidates(rr,chosen,usage){
  const mixed=rr.some(x=>x.c!==k)
  const title=rr.length?(mixed?'配件':cats[k])+'候选':'搜索配件'
  const cards=rr.slice(first,first+pageSize).map((x,i)=>{
-   const ix=first+i,old=item(x.c),same=old?.id===x.id
-   const delta=+(pay(trial(x))-pay(t)).toFixed(2),own=remainsOwn(x)
-   const diff=own?'自带 · 不计价':same&&delta===0?'原单型号':old?'整单 '+signed(delta):qty(x.c)>1?'× '+qty(x.c):''
+   const ix=first+i
    const name=(mixed?cats[x.c]+' · ':'')+full(x)
    const frequent=usage.get(x.id)>=2
    return `<button class="optionCard ${ix===chosen?'picked':''}" data-act="choose:${ix}" data-opt="${ix}" aria-pressed="${ix===chosen}" title="${esc(name)}">
      <span class="optionTitle fit" data-size="21" data-low="12"><span>${frequent?'<em class="often">常用</em>':''}${esc(name)}</span></span>
-     <span class="optionPrice"><b>${money(x.p)}</b><small class="${delta<0&&!own?'save':''}">${diff}</small></span>
+     <span class="optionPrice"><b>${money(x.p)}</b>${candidateHint(x)}</span>
      ${optionThumb(x)}
    </button>`
  }).join('')
@@ -597,7 +603,14 @@ function publicBoard(){
  let markup=board.innerHTML.replace(/<figure class="photoZoom">[\s\S]*?<\/figure>/g,'')
  if($('#board .useEditor'))markup=markup.replace(/<header class="sHead callHead">[\s\S]*?<\/header>/,()=>header(t))
  return markup.replace(/<input\b[^>]*class="liveMetaInput"[^>]*>/g,'').replace(/<input\b[^>]*id="liveDeal"[^>]*>/g,"").replace(/<button\b[^>]*class="quickRemove"[^>]*>[\s\S]*?<\/button>/g,'')}
-function broadcastView(){if(cast)return;const msg={s:publicBoard()};try{bc?.postMessage(msg);localStorage.setItem(broadcast,JSON.stringify(msg))}catch{}}
+function broadcastView(){
+ if(cast)return
+ const cues=LiveCues.snapshot(t)
+ LiveCues.paint(cues)
+ const msg={s:publicBoard(),cues}
+ try{bc?.postMessage(msg)}catch{}
+ try{localStorage.setItem(broadcast,JSON.stringify(msg))}catch{}
+}
 // A temporary enlargement never enters the quote or the saved broadcast snapshot.
 function showZoom(id,source){
  board.querySelector('.photoZoom')?.remove()
@@ -658,51 +671,18 @@ function movePointer(from){
  if(!target||from==null||target.offsetTop===from||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return
  target.querySelector('.rowPointer')?.animate?.([{transform:'translateY('+(from-target.offsetTop)+'px)'},{transform:'translateY(0)'}],{duration:230,easing:'ease-out'})
 }
-function received(v){if(typeof v?.zoom==='string'){showZoom(v.zoom,v.src);return}if(!v?.s)return;margin=v.margin||0;const from=pointerPosition();board.innerHTML=v.s;movePointer(from);board.querySelectorAll('.liveInvite,.th .loadHere').forEach(el=>el.remove());scaled();fitText();Talk.fitModels()}
-function refreshBoard(){if(Desk.browsing())return;const from=pointerPosition();board.innerHTML=mode==='talk'?Talk.screen():mode==="compare"&&state.orders[compare]?compared():stage();movePointer(from);fitText();if(mode==='talk')Talk.fitModels();broadcastView()}
-// Keep the host's call clock independent of order history, redraws and the audience feed.
-function createCallTimer(){
- const key='diyxx-live-call-timer'
- const button=document.createElement('button')
- button.type='button'
- button.className='callTimer'
- button.innerHTML='<b role="timer" aria-label="连麦时长"></b><span></span>'
- const digits=button.firstElementChild, action=button.lastElementChild
- let start=0, elapsed=0, tick
- try{
-   const saved=JSON.parse(sessionStorage.getItem(key))
-   const now=Date.now()
-   if(saved?.start>0&&Number.isFinite(saved.start)&&saved.start<=now&&now-saved.start<12*3600000)start=saved.start
-   if(saved?.elapsed>=0&&Number.isFinite(saved.elapsed))elapsed=saved.elapsed
- }catch{}
- function update(){
-   clearTimeout(tick)
-   const ms=start?Math.max(0,Date.now()-start):elapsed
-   const seconds=Math.floor(ms/1000)
-   const pad=n=>String(n).padStart(2,'0')
-   digits.textContent=pad(Math.floor(seconds/60))+':'+pad(seconds%60)
-   if(start)tick=setTimeout(update,1000-ms%1000)
- }
- function render(){
-   button.classList.toggle('running',!!start)
-   action.textContent=start?'结束计时':'开始计时'
-   button.title=start?'结束本次连麦计时':'从零开始连麦计时'
-   button.setAttribute('aria-label',action.textContent)
-   update()
- }
- button.addEventListener('mousedown',e=>e.preventDefault())
- button.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')e.stopPropagation()})
- button.addEventListener('click',()=>{
-   const now=Date.now()
-   elapsed=start?Math.max(0,now-start):0
-   start=start?0:now
-   try{sessionStorage.setItem(key,JSON.stringify({start,elapsed}))}catch{}
-   render()
- })
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&start)update()})
- render()
- return button
+function received(v){
+ if(typeof v?.zoom==='string'){showZoom(v.zoom,v.src);return}
+ if(!v?.s)return
+ margin=v.margin||0
+ const from=pointerPosition()
+ board.innerHTML=v.s
+ LiveCues.paint(v.cues)
+ movePointer(from)
+ board.querySelectorAll('.liveInvite,.th .loadHere').forEach(el=>el.remove())
+ scaled();fitText();Talk.fitModels()
 }
+function refreshBoard(){if(Desk.browsing())return;const from=pointerPosition();board.innerHTML=mode==='talk'?Talk.screen():mode==="compare"&&state.orders[compare]?compared():stage();movePointer(from);fitText();if(mode==='talk')Talk.fitModels();broadcastView()}
 // Search and quotes share the same active inventory. Retain old IDs for saved builds.
 const productsKey='diyxx-live-products-v1'
 let loadingProducts=false,lastProducts=0
@@ -795,7 +775,7 @@ function startProducts(){
 }
 
 function headUI(){
- $('#top').innerHTML=`<div class="wordmark" title="商品与报价来自本站在售目录"><img class="logo" src="logo.svg" alt="DIYXX"><i></i><span class="name">直播配单台</span><button id="syncProducts" type="button" class="sub" title="点击刷新商品和单价">同步中…</button></div>${B('cast','直播窗口','split','btn ink')}`
+ $('#top').innerHTML=`<div class="wordmark" title="商品与报价来自本站在售目录"><img class="logo" src="logo.svg" alt="DIYXX"><i></i><span class="name">直播配单台</span><button id="syncProducts" type="button" class="sub" title="点击刷新商品和单价">同步中…</button></div><div class="cluster">${B('callStats','连麦统计','','btn')+B('cast','直播窗口','split','btn ink')}</div>`
 }
 function planUI(){
  const i=state.lastIdx!==state.idx&&state.orders[state.lastIdx]?state.lastIdx:state.orders.findLastIndex((a,n)=>n!==state.idx)
@@ -1004,6 +984,8 @@ function act(a){
 case 'back':dismiss();break;
 case 'close':backDialog();break;
 case 'history':archive();break;
+case 'callStats':LiveCues.stats();break;
+case 'nextSession':LiveCues.newSession();break;
 case 'plan':switchTo(+k);break;
 case 'new':Quote.create();break;
 case 'meta':Quote.action(k,a.split(':')[2]);break;
@@ -1078,7 +1060,8 @@ case 'match':match();break;case 'applyList':applyList();break;
 function unlockReady(){if(!t.final)return;add({...cp(t),id:Math.random().toString(36).slice(2),title:t.title.slice(0,13)+' 改单'});toast('已保留旧版，并另建改单')}
 document.addEventListener('error', handlePhotoError, true)
 if(cast){
-document.body.classList.add('cast');document.title='小鱼装机 · 观众画面';board.inert=true;try{let m=JSON.parse(localStorage.getItem(broadcast));if(m?.s)received(m);else received({s:stage()})}catch{received({s:stage()})}
+document.body.classList.add('cast');document.title='小鱼装机 · 观众画面';board.inert=true
+try{let m=JSON.parse(localStorage.getItem(broadcast));if(m?.s)received(m);else received({s:stage(),cues:LiveCues.snapshot(t)})}catch{received({s:stage(),cues:LiveCues.snapshot(t)})}
 if(bc){bc.onmessage=e=>received(e.data);bc.postMessage('hello')}window.addEventListener('storage',e=>{if(e.key===broadcast&&e.newValue)received(JSON.parse(e.newValue))})
 }else{
 if(bc)bc.onmessage=e=>{if(e.data==='hello')broadcastView()};
@@ -1101,7 +1084,7 @@ document.addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229)return
 if(modal){if(key==='Escape'){e.preventDefault();backDialog()}else if(key==='Enter'&&!el.matches('textarea,select,button')&&$('#sheet .footerBtns .primary')){e.preventDefault();$('#sheet .footerBtns .primary').click()}return}
 if(el.matches('.liveMetaInput'))return
 if(el.closest('.useEditor')&&key==='Escape'){e.preventDefault();Quote.collapse(true);return}
-if(el.matches('.quickRemove,#toolRack button,#orders button')&&(key==='Enter'||key===' '))return
+if(el.matches('.quickRemove,#toolRack button,#orders button,#top button')&&(key==='Enter'||key===' '))return
 if(Desk.key(e)||Talk.key(e))return
 if(el.closest('.callHead,.noteRow')&&el.tagName==='BUTTON'&&(key==='Enter'||key===' '))return
 if(el.matches('input,textarea,select')&&el!==qEl){if(key==='Enter'||key==='Escape')el.blur();return}

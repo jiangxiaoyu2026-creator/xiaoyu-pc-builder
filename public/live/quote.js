@@ -144,6 +144,11 @@ const Quote=(()=>{
        const summary=bill.querySelector('.balance,.trialNote')
        const updated=temp.querySelector('.balance,.trialNote')
        if(summary&&updated)summary.replaceWith(updated)
+       // Preserve the button being clicked when the budget input loses focus.
+       if(choice)for(const card of board.querySelectorAll('.optionCard[data-opt]')){
+         const x=cachedResults[+card.dataset.opt]
+         if(x)card.querySelector('.optionPrice small').outerHTML=candidateHint(x)
+       }
      }
    }
    if(k==='title'||k==='nickname')setTimeout(()=>{if(t===a&&!Desk.active())planUI()},160)

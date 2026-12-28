@@ -1,0 +1,133 @@
+'use strict';
+// Only the start time and public budget state cross the window boundary.
+const LiveCues=(()=>{
+ const key='diyxx-live-call-timer'
+ const stages=['','配单中','准备定方案','报总价，最后一问','准备收麦','已超时，尽快换麦']
+ const limit=12*3600000
+ const pad=n=>String(n).padStart(2,'0')
+ const duration=ms=>pad(Math.floor(ms/60000))+':'+pad(Math.floor(ms/1000)%60)
+ let start=0,elapsed=0,tick,button,records=[],first=0
+ function saveTimer(){
+   try{sessionStorage.setItem(key,JSON.stringify({start,elapsed,records,first}))}catch{}
+ }
+ function update(){
+   clearTimeout(tick)
+   const ms=start?Math.max(0,Date.now()-start):elapsed
+   const step=!start?0:ms>=420000?5:ms>=300000?4:ms>=270000?3:ms>=180000?2:1
+   const frame=$('#frame')
+   if(step)board.dataset.clock=duration(ms)
+   else delete board.dataset.clock
+   if(button)button.firstElementChild.textContent=duration(ms)
+   if(frame.dataset.pace!==String(step)){
+     frame.dataset.pace=step
+     if(button){
+       button.dataset.pace=step
+       button.classList.toggle('running',!!start)
+       button.lastElementChild.textContent=start?'结束计时':'开始计时'
+       button.title=start?'结束本次连麦计时':'从零开始连麦计时'
+       button.setAttribute('aria-label',button.lastElementChild.textContent)
+       const cue=$('#callCue')
+       cue.textContent=step>=2?stages[step]:''
+       button.dataset.cue=cue.textContent
+       cue.dataset.pace=step
+     }
+   }
+   if(start)tick=setTimeout(update,1000-ms%1000)
+ }
+ function syncClock(value){
+   const next=Number.isFinite(value)&&value>0&&value<=Date.now()&&Date.now()-value<limit?value:0
+   if(next!==start||!$('#frame').dataset.pace){start=next;update()}
+ }
+ document.addEventListener('visibilitychange',()=>{
+   if(document.hidden)return
+   if(start)update()
+   if(Date.now()>=impactUntil)delete board.dataset.impact
+ })
+ function createTimer(){
+   try{
+     const saved=JSON.parse(sessionStorage.getItem(key))
+     if(saved?.start>0&&Number.isFinite(saved.start)&&saved.start<=Date.now()&&Date.now()-saved.start<limit)start=saved.start
+     if(saved?.elapsed>=0&&Number.isFinite(saved.elapsed))elapsed=saved.elapsed
+     if(Array.isArray(saved?.records))records=saved.records.filter(n=>Number.isFinite(n)&&n>=0)
+     if(Number.isInteger(saved?.first)&&saved.first>=0&&saved.first<=records.length)first=saved.first
+   }catch{}
+   button=document.createElement('button')
+   button.type='button'
+   button.className='callTimer'
+   button.innerHTML='<b role="timer" aria-label="连麦时长"></b><span></span>'
+   button.addEventListener('mousedown',e=>e.preventDefault())
+   button.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')e.stopPropagation()})
+   button.addEventListener('click',()=>{
+     const now=Date.now()
+     elapsed=start?Math.max(0,now-start):0
+     if(start)records.push(elapsed)
+     start=start?0:now
+     saveTimer()
+     update()
+     broadcastView()
+   })
+   update()
+   return button
+ }
+ function stats(){
+   const list=records.slice(first),n=list.length
+   const summary=[['已结束',n+' 麦'],['平均用时',n?duration(Math.round(list.reduce((s,v)=>s+v,0)/n)):'—'],
+     ['5 分钟内',list.filter(v=>v<=300000).length+' 麦'],['超过 7 分钟',list.filter(v=>v>420000).length+' 麦'],
+     ['最长用时',n?duration(Math.max(...list)):'—']]
+   const rows=items=>items.map((v,i)=>'<li><span>第 '+(i+1)+' 麦</span><b>'+duration(v)+'</b></li>').join('')
+   dialog('连麦统计','<div class="callStats">'+summary.map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div>'+
+     '<p class="note">仅统计这个标签页内已结束的连麦，刷新保留。下场开播前点「新一场」分开统计。</p>'+
+     (first?'<details><summary>此前记录（'+first+' 麦）</summary><ol class="callRows">'+rows(records.slice(0,first))+'</ol></details>':'')+
+     '<ol class="callRows">'+rows(list)+'</ol>',n&&!start?B('nextSession','新一场'):'')
+ }
+ function newSession(){
+   if(!start){first=records.length;saveTimer();stats()}
+ }
+
+ // Work in cents so the progress bar and text agree at exact boundaries.
+ function budget(cap,price,pending=false){
+   if(!(cap>0))return null
+   const total=Math.round(cap*100),used=Math.round(price*100),left=total-used
+   const kind=left<0?(-left*10>=total?'high':'over'):!left?'exact':left*10<=total?'near':'safe'
+   const amount=money(Math.abs(left)/100)
+   const text=!left?(pending?'预算已用完':'刚好达标'):(left<0?'超预算 ':kind==='near'?'仅剩 ':'还剩 ')+amount
+   return {kind,text,short:left?(left<0?'超 ':'剩 ')+amount:'余 ¥0',pct:Math.min(100,100*used/total)}
+ }
+ function mark(info,preview=false){
+   const label=(preview?'试选 · ':'')+info.text
+   return '<b class="budgetMark '+info.kind+(label.length>14?' long':'')+'">'+label+'</b>'
+ }
+ let previous,impact='',when=0,clearImpact,impactUntil=0
+ function snapshot(a){
+   const price=pay(a),info=budget(a.budget,price)
+   const over=info?.kind==='over'||info?.kind==='high'
+   if(!info||previous?.id!==a.id){impact='';when=0}
+   else if(previous.over!==over){
+     impact=over?'exceeded':'back'
+     when=Date.now()
+   }
+   previous={id:a.id,over}
+   return {start,kind:info?.kind,pct:info?.pct,impact,when}
+ }
+ function paint(s){
+   if(cast)syncClock(s?.start)
+   if(s?.kind){
+     board.dataset.budget=s.kind
+     board.style.setProperty('--spent',s.pct+'%')
+   }else{
+     delete board.dataset.budget
+     board.style.removeProperty('--spent')
+   }
+   // A new board can arrive twice, or redraw while an effect is in progress.
+   // Keep the original deadline. Highlighting candidates never starts an effect.
+   clearTimeout(clearImpact)
+   const age=Date.now()-s?.when,life=s?.impact==='back'?1700:700
+   if(s?.impact&&age>=0&&age<life&&!board.querySelector('.draftBill')){
+     impactUntil=s.when+life
+     board.dataset.impact=s.impact
+     board.style.setProperty('--cue-delay',-age+'ms')
+     clearImpact=setTimeout(()=>{delete board.dataset.impact},life-age)
+   }else delete board.dataset.impact
+ }
+ return {createTimer,stats,newSession,budget,mark,snapshot,paint}
+})()

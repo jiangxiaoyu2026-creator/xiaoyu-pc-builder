@@ -84,7 +84,7 @@ const Desk=(()=>{
      t.shipping&&['运费',money(t.shipping)],t.cut&&['店铺优惠','− '+money(t.cut)],t.coupon&&['平台券','− '+money(t.coupon)]].filter(Boolean)
  }
  const size=v=>N(v).length>9?36:N(v).length>7?43:54;
- function footer(a,st,v,msg,small,bal,hasPrice){
+ function footer(a,st,v,msg,small,budget,hasPrice){
    const val=standard(a), rate=feeRate(a), m=amount(a)??(hasPrice?v:null)
    const label=hasPrice?'当前报价':m&&v>val?'直播报价':'优惠价'
    const baseName=(st.count?'已选小计':'合计')+(rate?' · 含 '+N(rate*100)+'% 服务费':'')
@@ -94,7 +94,8 @@ const Desk=(()=>{
    if(!hasPrice&&!a.budget&&!st.count&&!st.e.length)small=a.own.length?'自带配件不计价':a.final?'报价已确认':'按当前清单计价'
    if(!hasPrice&&m&&v<val&&!st.count&&!st.e.length)small='已省 '+money(round(val-v))
    if(a.requote&&!st.count&&!st.e.length)small='配件已更新 · 待报价'
-   return left+middle+'<div class="balance"><strong class="'+(a.budget&&bal<0?'over':'')+'">'+esc(msg)+'</strong><small>'+esc(small)+'</small></div>'
+   const balance=budget?LiveCues.mark(budget):'<strong>'+esc(msg)+'</strong>'
+   return left+middle+'<div class="balance">'+balance+'<small>'+esc(small)+'</small></div>'
  }
  function edit(){
    if(modal||mode==='search'||mode==='compare'||mode==='talk')dismiss()
@@ -645,7 +646,7 @@ const Desk=(()=>{
    // Keep the same button and focus when editing an order or refreshing prices.
    const actions=$('#quoteActions')
    actions.innerHTML=D('save','保存到广场','btn primary','save')
-   actions.append(createCallTimer())
+   actions.append(LiveCues.createTimer())
    syncOffer()
    document.addEventListener('click',e=>{
      if(pending&&!e.target.closest('#shelfDesk,.callTimer')){e.preventDefault();e.stopImmediatePropagation()}
