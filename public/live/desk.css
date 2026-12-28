@@ -169,7 +169,7 @@
 .plazaSearch .sub,.plazaFilter .sub{color:var(--vio);font-size:19px;white-space:nowrap}
 .plazaFilter{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .plazaFilter .sqTabs{display:flex;gap:4px;padding:5px;border-radius:13px}
-.plazaFilter .sqTab{font-size:21px;padding:8px 17px;white-space:nowrap;border-radius:9px}
+.plazaFilter .sqTab{font-size:20px;padding:8px 12px;white-space:nowrap;border-radius:9px}
 .plazaFilter .sqMinor{font-size:18px;gap:14px}
 .plazaBox #sqList{flex:1;display:grid;grid-template-rows:repeat(6,minmax(0,1fr));gap:2px;min-height:0}
 .plazaBox .sqRow{grid-template-columns:minmax(0,1fr) auto 163px;gap:12px;min-height:0;padding:4px 17px;align-items:center;border:0;border-bottom:1px solid var(--edge);border-radius:0}

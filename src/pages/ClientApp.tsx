@@ -4,6 +4,7 @@ import { Share2, User, Save, Menu, X, Monitor, Zap, LayoutGrid, ShoppingBag, Inf
 import { BuildEntry, ConfigTemplate, Category, UserItem, StreamerLiveMeta } from '../types/clientTypes';
 import { DEFAULT_BUILD_TEMPLATE, HARDWARE_DB } from '../data/clientData';
 import { storage } from '../services/storage';
+import { libraryEntry } from '../services/configLibrary';
 import LoginModal from '../components/common/LoginModal';
 import { TabButton } from '../components/client/Shared';
 import ChatWidget from '../components/common/ChatWidget';
@@ -204,7 +205,7 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
             const [user, s, configs, productsRes] = await Promise.all([
                 storage.refreshCurrentUser(),
                 storage.getPricingStrategy(),
-                storage.getConfigs({ pageSize: 1000 }),
+                storage.getConfigs({ pageSize: 100, sortBy: 'new' }),
                 storage.getProducts(1, 1000)
             ]);
 
@@ -213,54 +214,7 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
             setAllProducts(productsRes.items);
 
             const visibleConfigs = configs.items.filter((c: any) => c.status === 'published' || c.status === 'active');
-            // Map admin configs to client template
-            const mappedList: ConfigTemplate[] = visibleConfigs.map((c: any) => {
-                const authorName = c.userName || c.authorName || '匿名';
-                const authorRole = c.authorRole || 'user';
-
-                // Unified type logic consistent with ConfigSquare
-                let type: 'official' | 'streamer' | 'user' | 'help' = 'user';
-                // Prioritize role-based identification
-                if (authorRole === 'streamer') type = 'streamer';
-                // Fallback to keyword matching and other flags
-                else if (authorName.includes('主播') || (authorName.includes('分享者') === false && c.title.includes('主播'))) type = 'streamer';
-
-                if (Array.isArray(c.tags) && c.tags.some((t: any) => (typeof t === 'string' ? t : t.label) === '求助')) type = 'help';
-                
-                // 官方要求：只有后台明确设置了“官方推荐”才显示为官方配置
-                if (c.isRecommended) type = 'official';
-
-                const isVip = ['admin', 'streamer', 'sub_admin'].includes(authorRole);
-
-                return {
-                    id: c.id,
-                    userId: c.userId,
-                    title: c.title || '未命名配置',
-                    author: authorName,
-                    avatarColor: c.userId === 'admin' ? 'bg-zinc-900' : 'bg-blue-500',
-                    type: type,
-                    tags: (() => {
-                        let parsedTagsRaw: any = [];
-                        try {
-                            parsedTagsRaw = Array.isArray(c.tags) ? c.tags : (typeof c.tags === 'string' ? JSON.parse(c.tags || '[]') : []);
-                        } catch (e) { }
-                        const parsedTags = Array.isArray(parsedTagsRaw) ? parsedTagsRaw : [];
-                        return parsedTags.map((t: any) => typeof t === 'string' ? { type: 'usage' as const, label: t } : t);
-                    })(),
-                    price: c.totalPrice,
-                    items: typeof c.items === 'string' ? JSON.parse(c.items) : (c.items || {}),
-                    likes: c.likes || 0,
-                    views: c.views || 0,
-                    comments: 0,
-                    date: c.createdAt ? c.createdAt.split('T')[0] : new Date().toISOString().split('T')[0],
-                    isLiked: false,
-                    serialNumber: c.serialNumber,
-                    description: c.description,
-                    isVip: isVip,
-                    showcaseStatus: c.showcaseStatus,
-                    showcaseImages: typeof c.showcaseImages === 'string' ? JSON.parse(c.showcaseImages) : (c.showcaseImages || [])
-                };
-            });
+            const mappedList = visibleConfigs.map(libraryEntry);
             setConfigList(mappedList);
         } catch (error) {
             console.error('Failed to load client data:', error);
@@ -531,6 +485,7 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
                 setViewMode('visual');
             }
             setShowLibraryModal(false);
+            setShowUserCenter(false);
             showToast(`✅ 已载入配置：${config.title} `);
         } catch (err) {
             console.error("Failed to load config:", err);
@@ -613,64 +568,19 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
                     showcaseStatus: 'pending'
                 } : {})
             };
-            await storage.saveConfig(adminConfig);
-
-            // Reload data to reflect changes
-            const freshConfigs = await storage.getConfigs();
-            const visibleConfigs = freshConfigs.items.filter((c: any) => c.status === 'published');
-            const newConfigList = visibleConfigs.map((c: any) => {
-                const authorName = c.userName || c.authorName || '未知用户';
-                let type: 'official' | 'streamer' | 'user' | 'help' = 'user';
-
-                // Prioritize role-based identification (Improved Logic)
-                if (c.authorRole === 'streamer') type = 'streamer';
-                else if (authorName.includes('主播')) type = 'streamer';
-
-                let parsedTagsRaw: any = [];
-                try {
-                    parsedTagsRaw = Array.isArray(c.tags) ? c.tags : (typeof c.tags === 'string' ? JSON.parse(c.tags || '[]') : []);
-                } catch (e) {
-                    // Ignore parse error
-                }
-                const parsedTags = Array.isArray(parsedTagsRaw) ? parsedTagsRaw : [];
-
-                if (parsedTags.some((t: any) => (typeof t === 'string' ? t : t.label) === '求助')) type = 'help';
-                if (c.isRecommended) type = 'official';
-
-                return {
-                    id: c.id,
-                    title: c.title,
-                    author: authorName,
-                    avatarColor: 'bg-zinc-500',
-                    type: type,
-                    tags: parsedTags.map((t: any) => typeof t === 'string' ? { type: 'usage' as const, label: t } : t),
-                    price: c.totalPrice,
-                    items: c.items,
-                    likes: c.likes,
-                    views: c.views,
-                    comments: 0,
-                    date: c.createdAt,
-                    isLiked: false,
-                    serialNumber: c.serialNumber,
-                    description: c.description
-                };
-            });
-            setConfigList(newConfigList);
-            setShowShareModal(false);
-
-            if (viewMode === 'streamer') {
-                showToast(`✅ ${saveStatus === 'draft' ? '保存' : '发布'}成功！已准备好下一单`);
-            } else {
-                if (currentUser) {
-                    const showcaseMsg = data.showcaseImages && data.showcaseImages.length > 0 ? '，晒单已提交审核 📸' : '';
-                    showToast(saveStatus === 'draft' ? `✅ 已保存到个人中心！` : `✅ 已发布并保存到个人中心！${showcaseMsg}`);
-                } else {
-                    showToast(`✅ 已发布并保存！`);
-                }
-                if (saveStatus === 'published') {
-                    setViewMode('square');
-                }
+            const saved = await storage.saveConfig(adminConfig);
+            if (!saved?.id || !currentUser || saved.userId !== currentUser.id ||
+                saved.status !== saveStatus || saved.title !== data.title || saved.totalPrice !== newTemplate.price) {
+                showToast('未确认保存结果，已保留当前配单，请在「我的方案」核对');
+                return;
             }
+            setShowShareModal(false);
+            setShowSaveModal(false);
+            const number = saved.serialNumber ? ' · ' + saved.serialNumber.split('-').pop() : '';
+            const destination = saveStatus === 'draft' ? '我的方案（私密）' : '配置广场';
+            const showcase = data.showcaseImages?.length ? '，晒单已提交审核' : '';
+            showToast((saved.deduplicated ? '已有相同配单 · ' : '已保存到') + destination + number + showcase);
+            if (saveStatus === 'published' && viewMode !== 'streamer') setViewMode('square');
             if (viewMode === 'streamer') {
                 clearStreamerBuild();
             } else {
@@ -679,7 +589,7 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
 
         } catch (error) {
             console.error("Publish failed:", error);
-            showToast("❌ 发布失败，请重试");
+            showToast("保存未确认，已保留配单，请先在「我的方案」核对");
         } finally {
             isPublishingRef.current = false;
         }
@@ -1089,15 +999,14 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
                     buildList={buildList}
                     pricing={pricing}
                     onClose={() => setShowSaveModal(false)}
-                    onSave={() => {
-                        // Quick save logic - Save as DRAFT (private)
+                    initialTitle={viewMode === 'streamer' && liveMeta.customerName.trim() ? liveMeta.customerName.trim() : undefined}
+                    onSave={(title) => {
                         handlePublishToSquare({
-                            title: `我的装机单 ${new Date().toLocaleDateString()} `,
+                            title,
                             tags: ['我的收藏'],
                             desc: '从保存预览快速保存',
                             status: 'draft'
                         });
-                        setShowSaveModal(false);
                     }}
                     onCopy={(text) => {
                         const textArea = document.createElement("textarea");
@@ -1128,6 +1037,7 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
             {showUserCenter && currentUser && (
                 <Suspense fallback={null}>
                 <UserCenterModal
+                    key={currentUser.id}
                     user={currentUser}
                     onClose={() => setShowUserCenter(false)}
                     onLogout={handleLogout}
@@ -1139,6 +1049,8 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
             )}
             {showLibraryModal && (
                 <ConfigLibraryModal
+                    key={currentUser?.id}
+                    ownerId={currentUser?.id}
                     configList={configList}
                     products={allProducts}
                     onClose={() => setShowLibraryModal(false)}

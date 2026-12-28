@@ -68,6 +68,15 @@ window.Plaza6 = (() => {
     const p = overridePrice ?? (custom ? amount(x.price) : null) ?? spec?.p ?? 0;
     return {c,id:product ? key : '',uuid:full,b:text(spec?.b),n:text(spec?.n)||label,p,qty,own,custom,missing,archived:!!other?.archived,unsupported,override};
   }
+  // Config.createdAt is stored as UTC, including timestamps without a zone.
+  function localStamp(value){
+    const raw=text(value,40);
+    if(!/^\d{4}-\d\d-\d\d[T ]/.test(raw))return {date:raw.slice(0,10),time:''};
+    const ms=Date.parse(/[Zz]|[+-]\d\d:?\d\d$/.test(raw)?raw:raw+'Z');
+    if(!Number.isFinite(ms))return {date:raw.slice(0,10),time:''};
+    const stamp=new Date(ms+8*3600000).toISOString();
+    return {date:stamp.slice(0,10),time:stamp.slice(11,16)};
+  }
   function saved(value){
     const row = plain(value?.data || value);
     if (!row.id || row.status !== 'published') return null;
@@ -98,7 +107,7 @@ window.Plaza6 = (() => {
     const id = text(row.id,64);
     const title = cleanTitle(row) || [shortModel('cpu',cpu),shortModel('gpu',gpu)].filter(Boolean).join(' + ') || ('装机单 '+(serial||id).slice(-6));
     const tags = Array.isArray(row.tags) ? row.tags.map(x=>text(x,18)).filter(x=>x&&!sensitive.test(x)).slice(0,8) : [];
-    const out = {id,serial,title,date:text(row.createdAt,10),price:amount(row.totalPrice)??0,budget:amount(meta.budget)??0,cpu,gpu,tags,parts,issues,overrides,
+    const out = {id,serial,title,...localStamp(row.createdAt),price:amount(row.totalPrice)??0,budget:amount(meta.budget)??0,cpu,gpu,tags,parts,issues,overrides,
       recommended:!!row.isRecommended,showcase:row.showcaseStatus==='approved',streamer:['admin','streamer'].includes(row.authorRole)};
     if(meta.gameName && window.ReviewedFPS?.games.some(g=>g.zh===meta.gameName)) out.activeGameName=meta.gameName;
     for (const [k,size] of [['game',window.CATALOG.games.length],['res',3]]){
@@ -137,7 +146,7 @@ window.Plaza6 = (() => {
     return list.filter(row=>{
       let str=texts.get(row);
       if (str===undefined){
-        str=[row.title,row.serial,row.id,row.date,row.price,...row.tags,...row.parts.map(x=>[x.c,labels[x.c],x.b+x.n,x.n,x.own?'自带':''].map(fold).join(' '))].map(x=>String(x).split(' ').map(fold).join('')).join(' ');
+        str=[row.title,row.serial,row.id,row.date,row.time,row.price,...row.tags,...row.parts.map(x=>[x.c,labels[x.c],x.b+x.n,x.n,x.own?'自带':''].map(fold).join(' '))].map(x=>String(x).split(' ').map(fold).join('')).join(' ');
         texts.set(row,str);
       }
       return tokens.every(token=>str.includes(token));
@@ -152,14 +161,14 @@ window.Plaza6 = (() => {
     });
     return saved({id,serialNumber,title,createdAt,totalPrice,tags,isRecommended:!!(flags&1),showcaseStatus:flags&2?'approved':'',authorRole:flags&4?'streamer':'',items,status:'published'});
   });
-  async function refresh({signal}={}){
+  async function refresh({signal,onProgress,serial=''}={}){
     const abort = new AbortController();
     const cancel = ()=>abort.abort();
     if(signal?.aborted) cancel();
     signal?.addEventListener('abort',cancel,{once:true});
     const timer=setTimeout(cancel,20000);
     async function page(index) {
-      const r=await fetch(api+'configs?page='+index+'&page_size=100&status=published',{cache:'no-store',credentials:'omit',signal:abort.signal});
+      const r=await fetch(api+'configs?page='+index+'&page_size=100&status=published&sort_by=new'+(serial?'&search='+encodeURIComponent(serial):''),{cache:'no-store',credentials:'omit',signal:abort.signal});
       if(!r.ok) throw Error('配置广场读取失败 ('+r.status+')');
       const data=await r.json();
       if(!Array.isArray(data.items)||!Number.isSafeInteger(data.total)||data.total<0) throw Error('广场返回格式异常');
@@ -168,17 +177,26 @@ window.Plaza6 = (() => {
     try {
       const {total,items}=await page(1);
       const count=Math.ceil(total/100);
+      const rows=new Map(items.map(x=>[x.id,x]));
+      let incomplete=rows.size!==items.length;
+      if(count>1)onProgress?.([...rows.values()]);
       for(let i=2;i<=count;i+=3){
-        const pages=await Promise.all(Array.from({length:Math.min(3,count-i+1)},(_,j)=>page(i+j)));
-        for(const p of pages) items.push(...p.items);
+        if(abort.signal.aborted)throw Error('广场读取超时');
+        const pages=await Promise.allSettled(Array.from({length:Math.min(3,count-i+1)},(_,j)=>page(i+j)));
+        for(const p of pages){
+          if(p.status==='rejected'){incomplete=true;continue}
+          if(p.value.total!==total)incomplete=true;
+          for(const row of p.value.items)rows.set(row.id,row);
+        }
+        onProgress?.([...rows.values()]);
       }
-      if(new Set(items.map(x=>x.id)).size!==total || items.length!==total) throw Error('广场有变动，请重新刷新');
-      return items;
+      if(incomplete||rows.size!==total)throw Error('广场未完整同步');
+      return [...rows.values()];
     } finally {
       clearTimeout(timer);
       signal?.removeEventListener('abort',cancel);
       cancel();
     }
   }
-  return {asOf:'2026-12-14',snapshot,search,refresh,toOrder,saved,uuid,registerProduct,archivedPart,sensitiveNote};
+  return {asOf:'2026-12-14',snapshot,search,refresh,localStamp,toOrder,saved,uuid,registerProduct,archivedPart,sensitiveNote};
 })();

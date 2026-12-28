@@ -2,6 +2,7 @@
 const Desk=(()=>{
  let area='', session=null, pending=false, lastReceipt=null, publicTitle='', activeOrder='', titleDraft=null;
  let list=[], query='', filter='', cursor=0, matches=[], detailPage=0, chosen=null, fresh=false, loading=false, stale=false;
+ let sync,serialLookup
  const shelf=()=>$('#shelfDesk');
  const browsing=()=>area==='load'||area==='view'
  const pageRows=6, detailRows=10
@@ -152,6 +153,7 @@ const Desk=(()=>{
  function reset(){
    const wasOpen=browsing()
    if(wasOpen){
+     serialLookup?.abort()
      board.querySelector('.plazaLayer')?.remove()
      for(const child of board.children)child.inert=false
      qEl.disabled=false;backdropMarkup=''
@@ -175,13 +177,14 @@ const Desk=(()=>{
    if(innerWidth<=980)$('#frame').scrollIntoView({block:'start'})
  }
  function source(){
-   return '<span>'+(loading?'正在更新…':fresh?(stale?'上次同步':'广场最新'):'12/14 快照')+' · '+matches.length+' 套</span>'+D('refresh','刷新','sub')
+   const label=loading?'同步中':list===Plaza6.snapshot?'12/14 旧快照':stale?'同步不全':fresh?'广场最新':'待同步'
+   return '<span>'+label+' · '+matches.length+' 套</span>'+D('refresh','刷新','sub')
  }
  function load(start=true){
    if(start){query='';filter='';cursor=0;chosen=null}
    mount('load',head('配置广场')+
-    '<div class="plazaSearch">'+I('q',26)+'<input id="squareQuery" placeholder="搜配置单号、标题或硬件型号" aria-label="搜索广场配置" maxlength="64" autocomplete="off" spellcheck="false">'+D('clearQuery','清空','sub clearSquare')+'</div>'+
-    '<div class="plazaFilter"><div class="sqTabs">'+[['','全部'],['recommended','推荐'],['streamer','官方及主播'],['showcase','晒单']].map(([key,s])=>D('f:'+key,s,'sqTab '+(key===filter?'selected':''))).join('')+'</div>'+
+    '<div class="plazaSearch">'+I('q',26)+'<input id="squareQuery" placeholder="搜标题、型号、金额或单号后 8 位" aria-label="搜索广场配置" maxlength="64" autocomplete="off" spellcheck="false">'+D('clearQuery','清空','sub clearSquare')+'</div>'+
+    '<div class="plazaFilter"><div class="sqTabs">'+[['','最新'],['today','今天'],['saved','本机已存'],['recommended','推荐'],['streamer','官方及主播'],['showcase','晒单']].map(([key,s])=>D('f:'+key,s,'sqTab '+(key===filter?'selected':''))).join('')+'</div>'+
     '<div class="between sqMinor" id="sqCount"></div></div><div id="sqList"></div><div class="plazaBar"><span>↑ ↓ 选择　回车看明细</span><div class="sqPager"></div></div>')
    const inp=$('#squareQuery');inp.value=query
    function find(){
@@ -190,36 +193,106 @@ const Desk=(()=>{
      if(/1[3-9][0-9]{9}|@|微信|电话|联系方式|收件地址|https?:/i.test(v.normalize('NFKC').replace(/[ -]/g,''))){
        inp.value=query;toast('搜索会上屏，请只输入配置单号、标题或型号');return
      }
-     query=v;cursor=0;chosen=null;renderList()
+     query=v;cursor=0;chosen=null;renderList();findSerial()
    }
    inp.addEventListener('input',e=>{if(!e.isComposing)find()})
    inp.addEventListener('compositionend',find)
    renderList(!start);focusSquare()
    if(start)refresh()
  }
+ // An older identical build may be folded out of the public list.
+ // Request only complete serials, never free text typed on stream.
+ async function findSerial(){
+   serialLookup?.abort()
+   const serial=query.trim().replace(/^#/,'').toUpperCase()
+   if(!/^(?:CFG-\d{8}-)?[0-9A-F]{8}$/.test(serial)||list.some(x=>x.serial===serial||x.serial.endsWith('-'+serial)))return
+   const controller=serialLookup=new AbortController()
+   try{
+     const rows=await Plaza6.refresh({serial,signal:controller.signal})
+     if(!controller.signal.aborted&&area==='load'){
+       const found=rows.filter(x=>x.serial===serial||x.serial.endsWith('-'+serial))
+       const extra=found.filter(x=>!list.some(item=>item.id===x.id))
+       if(extra.length)showRows([...list,...extra],false)
+     }
+   }catch{if(!controller.signal.aborted&&area==='load')toast('单号查询未完成，请刷新重试')}
+ }
+ function savedIds(){
+   return new Set([lastReceipt?.id,state.latestPublishedId,...(state.publishedIds||[]),...state.orders.map(a=>a.published?.id)].filter(Boolean))
+ }
+ // Public results are grouped by identical builds. Resolve omitted receipt IDs
+ // against the public detail endpoint; never substitute local, editable orders.
+ async function recoverSaved(rows,signal){
+   const missing=savedIds()
+   for(const row of rows)missing.delete(row.id)
+   const ids=[...missing]
+   let failed=false
+   for(let i=0;i<ids.length;i+=3){
+     if(signal.aborted)return
+     const batch=await Promise.allSettled(ids.slice(i,i+3).map(id=>readPublic(id,signal)))
+     for(const result of batch){
+       if(result.status==='rejected'){failed=true;continue}
+       const row=Plaza6.saved(result.value)
+       if(row)rows.push(row)
+     }
+   }
+   return failed
+ }
+ function showRows(rows,partial){
+   const seen=new Set(rows.map(x=>x.id))
+   list=partial?[...rows,...list.filter(x=>!seen.has(x.id))]:rows
+   if(area!=='load')return
+   const prev=matches[cursor]
+   if(prev&&(cursor||chosen))chosen=prev
+   renderList(!!chosen)
+ }
  async function refresh(){
    if(loading)return
+   const controller=sync=new AbortController()
    loading=true
-   if(area==='load'){$('#sqCount').innerHTML=source();broadcastView()}
+   if(!fresh&&list===Plaza6.snapshot)list=[]
+   if(area==='load')renderList()
    try{
-     list=await Plaza6.refresh();fresh=true;stale=false
+     const rows=await Plaza6.refresh({signal:controller.signal,onProgress:items=>{
+       if(controller.signal.aborted)return
+       fresh=true;showRows(items,true)
+     }})
+     if(controller.signal.aborted)return
+     fresh=true
+     if(rows.length<=100)showRows(rows,true)
+     const failed=await recoverSaved(rows,controller.signal)
+     if(controller.signal.aborted)return
+     stale=failed
+     showRows(rows,false)
+     if(failed&&area==='load')toast('部分已存配单暂时无法核对，请刷新重试')
+     if(area==='load')findSerial()
    }catch{
+     if(controller.signal.aborted)return
      stale=true
-     if(area==='load')toast('广场暂时未连接，'+(fresh?'保留上次同步的数据':'使用本地快照'))
+     const latest=lastReceipt?.id||state.latestPublishedId
+     if(latest&&!list.some(x=>x.id===latest)){
+       const row=Plaza6.saved(await readPublic(latest,controller.signal).catch(()=>null))
+       if(controller.signal.aborted)return
+       if(row)showRows([row],true)
+     }
+     if(!fresh&&!list.length)list=Plaza6.snapshot
+     if(area==='load')toast(list===Plaza6.snapshot?'未连上广场，旧快照不含近期配单':'同步不完整，已保留读到的配单，请刷新重试')
    }finally{
-     loading=false
-     if(area==='load'){
-       const prev=matches[cursor]
-       if(prev&&(cursor||query||filter||chosen))chosen=prev
-       renderList(!!chosen)
+     if(sync===controller){
+       loading=false
+       if(area==='load')renderList(!!chosen)
      }
    }
  }
  function renderList(restore=false){
-   const usage=recentUsage().builds
-   matches=Plaza6.search(list,query).filter(x=>!filter||x[filter])
    const latest=lastReceipt?.id||state.latestPublishedId
-   matches.sort((a,b)=>Number(b.id===latest)-Number(a.id===latest)||(usage.get(b.serial||b.id)||0)-(usage.get(a.serial||a.id)||0))
+   const saved=savedIds()
+   const today=Plaza6.localStamp(new Date().toISOString()).date
+   matches=Plaza6.search(list,query).filter(x=>{
+     if(filter==='saved')return saved.has(x.id)
+     if(filter==='today')return x.date===today
+     return !filter||x[filter]
+   })
+   matches.sort((a,b)=>Number(b.id===latest)-Number(a.id===latest)||(b.date+b.time).localeCompare(a.date+a.time))
    if(restore&&chosen)cursor=Math.max(0,matches.findIndex(x=>x.id===chosen.id))
    cursor=Math.min(cursor,Math.max(0,matches.length-1))
    $('#sqCount').innerHTML=source()
@@ -236,11 +309,12 @@ const Desk=(()=>{
      const i=start+n, type=x.showcase?'晒单':x.recommended?'推荐':x.streamer?'官方 / 主播':''
      const title=x.title||'装机配置'
      const desc=[x.cpu,x.gpu].filter(Boolean).join(' + ')
-     const sub=[type,desc&&compact(title)!==compact(desc)?desc:'',x.date].filter(Boolean).join(' · ')
+     const latest=x.id===(lastReceipt?.id||state.latestPublishedId)
+     const sub=[latest?'最近保存':'',x.date+(x.time?' '+x.time:''),x.serial&&'#'+x.serial.split('-').pop(),type,desc&&compact(title)!==compact(desc)?desc:''].filter(Boolean).join(' · ')
      return '<button type="button" class="sqRow '+(cursor===i?'picked':'')+'" data-act="desk:view:'+i+'" aria-pressed="'+(cursor===i)+'">'+
        '<div><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></div>'+
        (x.issues.length?'<em>需核对</em>':'<em></em>')+'<strong>'+(x.price?money(x.price):'待核价')+'</strong></button>'
-   }).join('')||'<div class="sqEmpty">没找到这套配置，请换个型号或单号试试</div>'
+   }).join('')||'<div class="sqEmpty">'+(loading?'正在同步最新配单…':stale?'同步未完成，请刷新后再查':filter==='saved'?'本机暂无匹配的公开单，换设备请在「最新」里搜标题或单号':'没有匹配的配单，请检查筛选条件或单号')+'</div>'
    panel().querySelector('.sqPager').innerHTML=pager(page,Math.ceil(matches.length/pageRows))
    broadcastView()
  }
@@ -376,22 +450,32 @@ const Desk=(()=>{
        '<p class="sqWarn">已收到单号，暂未核实广场记录。</p>'+D('verify','按单号重新核对','btn fill'))+'</div>'+
      '<div class="between">'+D('logout','退出 DIYXX')+D('back','继续写单','btn primary')+'</div>'
  }
- async function verifyReceipt(receipt){
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000)
+ async function readPublic(id,signal){
+   const controller=new AbortController(),cancel=()=>controller.abort(),timer=setTimeout(cancel,6000)
+   signal?.addEventListener('abort',cancel,{once:true})
    try{
-     const r=await fetch('https://diyxx.com/api/configs/'+encodeURIComponent(receipt.id),{
+     const r=await fetch('https://diyxx.com/api/configs/'+encodeURIComponent(id),{
        credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal
      })
-     if(!r.ok)return
+     if(r.status===404)return null
+     if(!r.ok)throw Error('暂时无法核对单号')
      const data=await r.json()
-     if(data.id!==receipt.id||data.status!=='published'||data.title!==receipt.title||
-        data.totalPrice!==receipt.price||data.userId!==session?.id)return
+     return data?.id===id&&data.status==='published'?data:null
+   }finally{
+     clearTimeout(timer)
+     signal?.removeEventListener('abort',cancel)
+   }
+ }
+ async function verifyReceipt(receipt){
+   try{
+     const data=await readPublic(receipt.id)
+     if(!data||data.title!==receipt.title||data.totalPrice!==receipt.price||data.userId!==session?.id)return
      const row=Plaza6.saved(data)
      if(!row)return
+     if(list===Plaza6.snapshot)list=[]
      list=[row,...list.filter(x=>x.id!==row.id)]
      receipt.verified=true
    }catch{ /* Keep the successful POST receipt. Retry only the read. */ }
-   finally{clearTimeout(timer)}
  }
  async function post(path,data,auth){
    const headers={'Content-Type':'application/json'}
@@ -443,6 +527,9 @@ const Desk=(()=>{
        t.title=receipt.title
        delete t.autoTitle
        t.published=receipt
+       // A read started before this save must not overwrite the receipt.
+       sync?.abort();sync=null;loading=false
+       state.publishedIds=[...new Set([receipt.id,state.latestPublishedId,...(state.publishedIds||[])].filter(Boolean))]
        state.latestPublishedId=receipt.id
        titleDraft=null
        save()
@@ -469,7 +556,7 @@ const Desk=(()=>{
      case 'syncOffer': syncOffer(true);break
      case 'load': load();break
      case 'refresh': refresh();break
-     case 'clearQuery': query='';cursor=0;chosen=null;load(false);break
+     case 'clearQuery': serialLookup?.abort();query='';cursor=0;chosen=null;load(false);break
      case 'page': pageBy(+arg);break
      case 'f': filter=arg;cursor=0;chosen=null;load(false);break
      case 'view': cursor=+arg;details(matches[cursor]);break
@@ -547,7 +634,6 @@ const Desk=(()=>{
    const actions=$('#quoteActions')
    actions.innerHTML=D('save','保存到广场','btn primary','save')
    actions.append(createCallTimer())
-   list=Plaza6.snapshot
    syncOffer()
    document.addEventListener('click',e=>{
      if(pending&&!e.target.closest('#shelfDesk,.callTimer')){e.preventDefault();e.stopImmediatePropagation()}

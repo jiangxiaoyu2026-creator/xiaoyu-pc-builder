@@ -383,7 +383,7 @@ export function ConfigDetailModal({ config, onClose, onLoad, showToast, onToggle
                                     })()}
                                 </div>
                                 <div className="flex items-center gap-2 text-xs text-slate-400 mt-0.5">
-                                    {config.serialNumber && <span className="font-mono">NO.{config.serialNumber.split('-')[1] || config.serialNumber}</span>}
+                                    {config.serialNumber && <span className="font-mono">NO.{config.serialNumber}</span>}
                                     <span>•</span>
                                     <span>{new Date(config.date).toLocaleDateString()}</span>
                                 </div>

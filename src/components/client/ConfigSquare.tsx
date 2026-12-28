@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { Check, Cpu, Heart, Monitor, Search, SlidersHorizontal, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { ConfigTemplate, HardwareItem } from '../../types/clientTypes';
@@ -35,7 +35,7 @@ function ConfigSquare({ settings, onLoadConfig, showToast, onToggleLike, current
 
     const [selectedTag, setSelectedTag] = useState<string>('all');
     const [searchQuery, setSearchQuery] = useState('');
-    const [sortBy, setSortBy] = useState<'recommend' | 'hot' | 'new'>('recommend');
+    const [sortBy, setSortBy] = useState<'recommend' | 'hot' | 'new'>('new');
     const [priceRange, setPriceRange] = useState<PriceRangeId>('all');
     const [customMinPrice, setCustomMinPrice] = useState('');
     const [customMaxPrice, setCustomMaxPrice] = useState('');
@@ -58,7 +58,10 @@ function ConfigSquare({ settings, onLoadConfig, showToast, onToggleLike, current
 
     const activeFiltersCount = (selectedTag !== 'all' ? 1 : 0) + (priceRange !== 'all' ? 1 : 0);
 
+    const requestId = useRef(0);
+    const [search, setSearch] = useState('');
     const loadData = async () => {
+        const id = ++requestId.current;
         setLoading(true);
         try {
             // Need products for spec mapping (though backend join would be better)
@@ -68,7 +71,7 @@ function ConfigSquare({ settings, onLoadConfig, showToast, onToggleLike, current
                     page,
                     pageSize,
                     tag: selectedTag,
-                    search: searchQuery,
+                    search,
                     sortBy,
                     minPrice: priceFilter.minPrice,
                     maxPrice: priceFilter.maxPrice
@@ -77,6 +80,7 @@ function ConfigSquare({ settings, onLoadConfig, showToast, onToggleLike, current
                 currentUser ? storage.getUserLikes(currentUser.id) : Promise.resolve([])
             ]);
 
+            if (requestId.current !== id) return;
             setTotal(cRes.total);
             setAllProducts(pRes.items);
 
@@ -127,7 +131,8 @@ function ConfigSquare({ settings, onLoadConfig, showToast, onToggleLike, current
                 } else {
                     try {
                         const directRes = await storage.getConfig(urlConfigId);
-                        if (directRes) {
+                        if (requestId.current !== id) return;
+                        if (directRes?.status === 'published') {
                             const authorName = directRes.userName || directRes.authorName || 'Unknown User';
                             let directType: 'official' | 'streamer' | 'user' | 'help' = 'user';
                             if (directRes.authorRole === 'streamer') directType = 'streamer';
@@ -170,20 +175,20 @@ function ConfigSquare({ settings, onLoadConfig, showToast, onToggleLike, current
         } catch (error) {
             console.error('Failed to load configs:', error);
         } finally {
-            setLoading(false);
+            if (requestId.current === id) setLoading(false);
         }
     };
 
     useEffect(() => {
         loadData();
-    }, [page, sortBy, selectedTag, priceFilter.minPrice, priceFilter.maxPrice]);
+    }, [page, sortBy, selectedTag, priceFilter.minPrice, priceFilter.maxPrice, search]);
 
     // Debounced search
     useEffect(() => {
         const timer = setTimeout(() => {
-            if (page === 1) loadData();
-            else setPage(1);
-        }, 500);
+            setSearch(searchQuery.trim().replace(/^#(?=[0-9a-f]{8}$)/i, ''));
+            setPage(1);
+        }, 300);
         return () => clearTimeout(timer);
     }, [searchQuery]);
 
@@ -310,7 +315,7 @@ function ConfigSquare({ settings, onLoadConfig, showToast, onToggleLike, current
                             type="text"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="搜索配置单、CPU、显卡..."
+                            placeholder="搜标题、CPU、显卡或单号后 8 位"
                             className="block w-full pl-9 md:pl-10 pr-4 py-2.5 md:py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all text-sm font-medium shadow-sm"
                         />
                     </div>
@@ -577,7 +582,7 @@ function ConfigSquare({ settings, onLoadConfig, showToast, onToggleLike, current
                                     <div className="flex items-center gap-1.5 shrink-0">
                                         {isUserVip(cfg) && <span className="px-1.5 py-1 rounded bg-indigo-600 text-white text-[9px] font-bold">VIP</span>}
                                         <span className="font-mono text-[9px] px-1.5 py-1 rounded border border-slate-200 dark:border-slate-700 text-slate-400">
-                                            #{cfg.serialNumber ? cfg.serialNumber.split('-')[1] : cfg.id.slice(-4)}
+                                            #{cfg.serialNumber ? cfg.serialNumber.split('-').pop() : cfg.id.slice(-4)}
                                         </span>
                                     </div>
                                 </div>

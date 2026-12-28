@@ -1089,8 +1089,9 @@ class StorageService {
     }
 
     async saveConfig(config: ConfigItem) {
-        await ApiService.post('/configs', config);
+        const saved = await ApiService.post('/configs', config);
         window.dispatchEvent(new Event('xiaoyu-storage-update'));
+        return saved;
     }
 
     async updateConfig(config: ConfigItem) {

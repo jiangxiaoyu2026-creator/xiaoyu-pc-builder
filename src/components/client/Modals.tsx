@@ -4,6 +4,7 @@ import { X, Share2, Save, Copy, Search, Cpu, Monitor, User, Upload, Image as Ima
 import { ConfigTemplate, BuildEntry, HardwareItem } from '../../types/clientTypes';
 import { TAGS_APPEARANCE, TAGS_USAGE, ALL_SCENARIO_TAGS, CATEGORY_MAP, HARDWARE_DB } from '../../data/clientData';
 import { storage } from '../../services/storage';
+import { useConfigLibrary } from '../../hooks/useConfigLibrary';
 
 export function ShareFormModal({ onClose, onPublish }: { onClose: () => void, onPublish: (data: { title: string, tags: string[], desc: string, showcaseImages?: string[] }) => void }) {
     const [title, setTitle] = useState('');
@@ -137,7 +138,8 @@ export function ShareFormModal({ onClose, onPublish }: { onClose: () => void, on
     );
 }
 
-export function SavePreviewModal({ buildList, pricing, onClose, onCopy, onSave }: { buildList: BuildEntry[], pricing: any, onClose: () => void, onCopy: (text: string) => void, onSave?: () => void }) {
+export function SavePreviewModal({ buildList, pricing, onClose, onCopy, onSave, initialTitle }: { buildList: BuildEntry[], pricing: any, onClose: () => void, onCopy: (text: string) => void, onSave?: (title: string) => void, initialTitle?: string }) {
+    const [title, setTitle] = useState(initialTitle || `我的装机单 ${new Date().toLocaleDateString()}`);
     const generateText = () => {
         const today = new Date().toLocaleDateString();
         const validItems = buildList.filter(e => e.item || e.customName);
@@ -156,16 +158,17 @@ export function SavePreviewModal({ buildList, pricing, onClose, onCopy, onSave }
     };
     return (
         <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center p-0 md:p-4 bg-slate-900/60 backdrop-blur-md">
-            <div className="bg-white dark:bg-slate-900 w-full max-w-md md:rounded-2xl rounded-t-[32px] p-6 shadow-2xl animate-slide-up md:animate-scale-up">
+            <div className="bg-white dark:bg-slate-900 w-full max-w-md max-h-[95dvh] overflow-y-auto md:rounded-2xl rounded-t-[32px] p-6 shadow-2xl animate-slide-up md:animate-scale-up">
                 <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-4 flex items-center gap-2"><Save size={20} /> 保存配置单</h3>
-                <div className="bg-slate-50 dark:bg-slate-800 p-4 rounded-xl text-xs font-mono text-slate-600 dark:text-slate-300 mb-6 whitespace-pre-wrap border border-slate-200 dark:border-slate-700 max-h-[60vh] overflow-y-auto">
+                <input aria-label="私密配单标题" className="w-full mb-3 rounded-xl border p-3 dark:bg-slate-800 dark:text-white" value={title} maxLength={48} onChange={e => setTitle(e.target.value)} />
+                <div className="bg-slate-50 dark:bg-slate-800 p-4 rounded-xl text-xs font-mono text-slate-600 dark:text-slate-300 mb-6 whitespace-pre-wrap border border-slate-200 dark:border-slate-700 max-h-[45vh] overflow-y-auto">
                     {generateText()}
                 </div>
                 <div className="flex flex-col-reverse md:flex-row gap-3">
                     <button onClick={onClose} className="w-full md:w-auto py-3 md:py-2.5 px-6 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold rounded-xl hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">取消</button>
                     {onSave && (
-                        <button onClick={onSave} className="flex-1 w-full md:w-auto py-3 md:py-2.5 bg-white dark:bg-slate-900 border-2 border-slate-100 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold rounded-xl hover:border-indigo-500 dark:hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all flex items-center justify-center gap-2">
-                            <User size={16} /> 保存到个人中心
+                        <button disabled={!title.trim()} onClick={() => onSave(title.trim())} className="flex-1 w-full md:w-auto py-3 md:py-2.5 bg-white dark:bg-slate-900 border-2 border-slate-100 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold rounded-xl hover:border-indigo-500 dark:hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all flex items-center justify-center gap-2">
+                            <User size={16} /> 私密保存
                         </button>
                     )}
                     <button onClick={() => onCopy(generateText())} className="flex-1 w-full md:w-auto py-3 md:py-2.5 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2 shadow-lg shadow-indigo-200 dark:shadow-none">
@@ -177,22 +180,25 @@ export function SavePreviewModal({ buildList, pricing, onClose, onCopy, onSave }
     );
 }
 
-export function ConfigLibraryModal({ configList, products, onClose, onSelectConfig }: { configList: ConfigTemplate[], products?: HardwareItem[], onClose: () => void, onSelectConfig: (cfg: ConfigTemplate) => void }) {
+export function ConfigLibraryModal({ configList, products, onClose, onSelectConfig, ownerId }: { ownerId?: string, configList: ConfigTemplate[], products?: HardwareItem[], onClose: () => void, onSelectConfig: (cfg: ConfigTemplate) => void }) {
     const [filterTag, setFilterTag] = useState('all');
     const [searchQuery, setSearchQuery] = useState('');
 
+    const [mine, setMine] = useState(false);
+    const { rows, loading, failed, retry } = useConfigLibrary(mine ? ownerId : undefined);
+    const parts = useMemo(() => new Map((products || HARDWARE_DB).map(p => [p.id, p])), [products]);
     const filteredConfigs = useMemo(() => {
-        const searchStr = searchQuery.toLowerCase().trim();
-        return configList.filter(cfg => {
-            if (searchStr) {
-                const searchTerms = searchStr.split(/\s+/);
-                const searchableText = `${cfg.title} ${cfg.author}`.toLowerCase();
-                if (!searchTerms.every(term => searchableText.includes(term))) return false;
-            }
-            if (filterTag !== 'all' && !cfg.tags.some(t => t.label === filterTag)) return false;
-            return true;
-        });
-    }, [filterTag, searchQuery, configList]);
+        const fold = (value: string) => value.normalize('NFKC').toLowerCase().replace(/[\s,-]/g, '');
+        const terms = searchQuery.trim().split(/\s+/).map(fold);
+        const model = (item: any) => item?.isCustom ? item.name : parts.get(item?.id || item)?.model;
+        const list = !mine && !rows.length && (loading || failed) ? configList : rows;
+        return list.map(cfg => ({ cfg, cpu: model(cfg.items.cpu), gpu: model(cfg.items.gpu) }))
+            .filter(({ cfg, cpu, gpu }) => {
+                if (filterTag !== 'all' && !cfg.tags.some(t => t.label === filterTag)) return false;
+                const text = [cfg.title, cfg.serialNumber, cfg.author, cfg.price, cpu, gpu].map(v => fold(String(v ?? ''))).join(' ');
+                return terms.every(term => text.includes(term));
+            });
+    }, [filterTag, searchQuery, rows, configList, parts, mine, loading, failed]);
 
     return (
         <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center p-0 md:p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in">
@@ -202,7 +208,11 @@ export function ConfigLibraryModal({ configList, products, onClose, onSelectConf
                 <div className="px-8 py-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-900 z-10 shrink-0">
                     <div>
                         <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">快速装机库</h2>
-                        <p className="text-slate-500 text-sm mt-1">选择一个模板快速开始您的装机之旅</p>
+                        <div className="flex gap-3 text-sm mt-2 text-slate-500">
+                            <button className={!mine ? 'font-bold text-indigo-600' : ''} onClick={() => setMine(false)}>广场最新</button>
+                            {ownerId && <button className={mine ? 'font-bold text-indigo-600' : ''} onClick={() => setMine(true)}>我的方案</button>}
+                            {failed ? <button onClick={retry}>同步不全，点此重试</button> : loading ? '同步中…' : filteredConfigs.length + ' 套'}
+                        </div>
                     </div>
                     <button onClick={onClose} className="p-2 text-slate-400 hover:bg-slate-50 hover:text-slate-700 rounded-full transition-colors">
                         <X size={24} />
@@ -217,7 +227,7 @@ export function ConfigLibraryModal({ configList, products, onClose, onSelectConf
                             type="text"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="搜索配置单、CPU、显卡..."
+                            placeholder="搜标题、型号、金额或单号"
                             className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl py-2.5 pl-10 pr-4 text-sm text-slate-800 dark:text-slate-200 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all shadow-sm"
                         />
                     </div>
@@ -239,13 +249,9 @@ export function ConfigLibraryModal({ configList, products, onClose, onSelectConf
                 {/* Grid Content */}
                 <div className="flex-1 overflow-y-auto p-6 bg-slate-50 dark:bg-slate-950 custom-scrollbar">
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                        {filteredConfigs.map(cfg => {
-                            const sourceDB = products || HARDWARE_DB;
-                            const cpuItem = typeof cfg.items?.cpu === 'object' && (cfg.items.cpu as any).isCustom ? { model: (cfg.items.cpu as any).name } : sourceDB.find(h => h.id === cfg.items?.cpu);
-                            const gpuItem = typeof cfg.items?.gpu === 'object' && (cfg.items.gpu as any).isCustom ? { model: (cfg.items.gpu as any).name } : sourceDB.find(h => h.id === cfg.items?.gpu);
-                            // Simpler names
-                            const cpuName = cpuItem ? cpuItem.model.replace(/Intel Core |AMD Ryzen /i, '').replace(/ Processor/i, '') : 'CPU';
-                            const gpuName = gpuItem ? gpuItem.model.replace(/NVIDIA GeForce |AMD Radeon /i, '').replace(/ Graphics/i, '') : '集成显卡';
+                        {filteredConfigs.map(({ cfg, cpu, gpu }) => {
+                            const cpuName = cpu?.replace(/Intel Core |AMD Ryzen /i, '') || 'CPU';
+                            const gpuName = gpu?.replace(/NVIDIA GeForce |AMD Radeon /i, '') || '未选显卡';
 
                             return (
                                 <div
@@ -260,8 +266,9 @@ export function ConfigLibraryModal({ configList, products, onClose, onSelectConf
                                                 <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded tracking-wide uppercase ${cfg.type === 'official'
                                                     ? 'bg-black dark:bg-indigo-600 text-white'
                                                     : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}`}>
-                                                    {cfg.type === 'official' ? '官方严选' : '用户分享'}
+                                                    {cfg.isDraft ? '私密草稿' : cfg.type === 'official' ? '官方严选' : '已公开'}
                                                 </span>
+                                                {cfg.serialNumber && <span className="text-xs font-mono text-slate-500">#{cfg.serialNumber.split('-').pop()}</span>}
                                                 {cfg.views > 100 && (
                                                     <span className="text-[10px] font-bold text-orange-500 bg-orange-50 px-1.5 py-0.5 rounded flex items-center gap-1">
                                                         🔥 热度 {cfg.views}
@@ -311,7 +318,7 @@ export function ConfigLibraryModal({ configList, products, onClose, onSelectConf
                                 </div>
                             );
                         })}
-                        {filteredConfigs.length === 0 && (
+                        {!loading && !failed && filteredConfigs.length === 0 && (
                             <div className="col-span-full py-20 flex flex-col items-center justify-center text-slate-400">
                                 <Search size={48} className="mb-4 text-slate-200" />
                                 <p>未找到相关配置</p>

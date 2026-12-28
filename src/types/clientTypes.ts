@@ -77,6 +77,7 @@ export interface StreamerLiveMeta {
 }
 
 export interface ConfigTemplate {
+    isDraft?: boolean;
     id: string;
     title: string;
     author: string;

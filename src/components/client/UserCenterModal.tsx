@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, User, Heart, FileText, Calendar, LogOut, Edit3, Gift, Copy, Crown, Share2, ShoppingBag, Lock, AlertCircle, CheckCircle } from 'lucide-react';
 import { storage } from '../../services/storage';
+import { useConfigLibrary } from '../../hooks/useConfigLibrary';
 import { UserItem, ConfigTemplate } from '../../types/clientTypes';
 import ConfirmModal from '../common/ConfirmModal';
 
@@ -251,7 +252,7 @@ export function UserCenterModal({
     onToggleLike: _onToggleLike // Rename to avoid unused warning if not used here, but we'll use it in Modal below
 }: UserCenterModalProps) {
     const [activeTab, setActiveTab] = useState<'profile' | 'my-configs' | 'favorites' | 'my-used'>('profile');
-    const [myConfigs, setMyConfigs] = useState<ConfigTemplate[]>([]);
+    const { rows: myConfigs, loading: loadingMine, failed: failedMine, retry: retryMine } = useConfigLibrary(user.id);
     const [favorites, setFavorites] = useState<ConfigTemplate[]>([]);
     const [myUsedItems, setMyUsedItems] = useState<import('../../types/adminTypes').UsedItem[]>([]);
     const [selectedConfig, setSelectedConfig] = useState<ConfigTemplate | null>(null);
@@ -312,7 +313,6 @@ export function UserCenterModal({
 
                 const mappedAll = publishedConfigs.map(mapConfig);
 
-                setMyConfigs(mappedAll.filter(c => c.userId === user.id || c.author === user.username));
                 setFavorites(mappedAll.filter(c => userLikes.includes(c.id)));
                 setMyUsedItems(used.items.filter(item => item.sellerId === user.id));
             } catch (error) {
@@ -599,14 +599,16 @@ export function UserCenterModal({
                         {activeTab === 'my-configs' && (
                             <div className="animate-fade-in h-full flex flex-col">
                                 <h3 className="text-2xl font-bold text-slate-900 mb-6 flex items-center gap-2">我的方案 <span className="text-slate-400 text-sm font-normal">({myConfigs.length})</span></h3>
-                                {myConfigs.length > 0 ? (
+                                {failedMine && <button onClick={retryMine} className="mb-3 text-indigo-600">同步不完整，点此重试</button>}
+                                {loadingMine && <p>正在读取我的方案…</p>}
+                                {myConfigs.length === 0 && (loadingMine || failedMine) ? null : myConfigs.length > 0 ? (
                                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-20">
                                         {/* We need to extract ConfigSquare's card logic or reuse it. 
                                             Since ConfigSquare is a full page component, let's just render a simple list reusing the visual style or import ConfigCard if we extract it.
                                             For now, I'll use a simplified card view to avoid refactoring constraints. 
                                          */}
                                         {myConfigs.map(config => (
-                                            <div key={config.id} onClick={() => setSelectedConfig(config)} className="group bg-white rounded-2xl p-4 border border-slate-100 hover:border-indigo-500/30 hover:shadow-xl transition-all cursor-pointer relative">
+                                            <div key={config.id} onClick={() => config.isDraft ? onLoadConfig(config) : setSelectedConfig(config)} className="group bg-white rounded-2xl p-4 border border-slate-100 hover:border-indigo-500/30 hover:shadow-xl transition-all cursor-pointer relative">
                                                 <div className="aspect-video bg-slate-900 rounded-xl mb-3 relative overflow-hidden group-hover:shadow-lg transition-all">
                                                     {/* Dynamic Background */}
                                                     <div className={`absolute inset-0 opacity-40 bg-gradient-to-br ${config.type === 'official' ? 'from-amber-500/80 to-red-600/80' : 'from-indigo-500/80 to-purple-600/80'} group-hover:scale-110 transition-transform duration-700`}></div>
@@ -621,6 +623,7 @@ export function UserCenterModal({
 
                                                     {/* Badges */}
                                                     <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                                                        {config.isDraft && <span className="rounded bg-indigo-600 px-2 text-xs text-white">私密草稿</span>}
                                                         {config.tags.slice(0, 2).map(t => (
                                                             <span key={t.label} className="px-2 py-0.5 bg-black/20 backdrop-blur text-[10px] text-white font-medium rounded-md border border-white/10">{t.label}</span>
                                                         ))}
@@ -633,11 +636,11 @@ export function UserCenterModal({
                                                 </div>
                                                 <h4 className="font-bold text-slate-900 truncate mb-1 group-hover:text-indigo-600 transition-colors">{config.title}</h4>
                                                 <div className="flex items-center justify-between text-xs text-slate-400 mb-3">
-                                                    <span>{new Date(config.date).toLocaleDateString()}</span>
+                                                    <span>{new Date(config.date).toLocaleDateString()} · {config.serialNumber?.split('-').pop()}</span>
                                                     <span className="flex items-center gap-1"><Heart size={12} /> {config.likes}</span>
                                                 </div>
 
-                                                {/* Edit Showcase Button */}
+                                                {config.isDraft ? <button className="text-sm text-indigo-600">载入私密草稿</button> : (
                                                 <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
                                                     <div className="flex items-center gap-1.5 max-w-[50%]">
                                                         {config.showcaseStatus === 'approved' && (
@@ -667,6 +670,7 @@ export function UserCenterModal({
                                                         {config.showcaseStatus === 'none' ? '上传晒单' : '修改晒单'}
                                                     </button>
                                                 </div>
+                                                )}
                                             </div>
                                         ))}
                                     </div>
