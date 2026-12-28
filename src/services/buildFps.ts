@@ -39,8 +39,26 @@ export function findCpuModel(input: string, names: readonly string[]) {
     return candidates.length === 1 ? candidates[0] : undefined;
 }
 
-function memory(model: string) {
+function namedCapacity(model: string) {
     return model.match(/(?:^|[^0-9])0?(\d{1,2})\s*G(?:B|D|\b|[^A-Z])/i)?.[1];
+}
+
+// Some retail names omit VRAM. Do not treat a chip number such as "5090GB"
+// as capacity, and never let a catalog field override a labelled variant.
+export function gpuModelWithMemory(model: string, specs?: {vramCapacity?: unknown; memorySize?: unknown}) {
+    if (!model || namedCapacity(model)) return model;
+    for (const value of [specs?.vramCapacity, specs?.memorySize]) {
+        const size = String(value ?? '').trim().match(/^(2|3|4|6|8|10|11|12|16|20|24|32|48)\s*(?:GB?)?$/i);
+        if (size) return model + ' ' + size[1] + 'GB';
+    }
+    return model;
+}
+
+function memory(model: string) {
+    // These two retail labels omit the 8 GB capacity. An unspecified benchmark
+    // or a separately labelled 16 GB version must not inherit this default.
+    if (/^(?:影驰\s*)?(?:RTX\s*)?5060\s*TI\s*(?:魔刃|圣刃)\s*OC$/i.test(model.trim())) return '8';
+    return namedCapacity(model);
 }
 
 // Contradictory VRAM names must not silently select a different 50-series card.
@@ -60,7 +78,7 @@ export function gpuCode(model: string) {
     const family = prefix || (/^[AB]/.test(chip) ? 'ARC' : Number(chip) >= 6000 ? 'RX'
         : /^1[06]\d{2}$/.test(chip) ? 'GTX' : 'RTX');
     let suffix = raw.replace(/\s/g, '').replace(/^TIS$/, 'TISUPER').replace(/^S$/, 'SUPER');
-    if (chip === '5090' && suffix === 'D' && /\bV2\b/.test(label)) suffix = 'DV2';
+    if (chip === '5090' && suffix === 'D' && (/\bV2\b/.test(label) || memory(label) === '24')) suffix = 'DV2';
     const sku = family + chip + suffix;
     const size = memory(label);
     if (size && sampleVram[sku] && !sampleVram[sku].includes(size)) return '';

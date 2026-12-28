@@ -144,9 +144,9 @@ const Talk=(()=>{
  }
  function initial(k,p=item(k)){
   if(!p?.n)return '';
-  const model=k==='cpu'?reviewed?.findCpuModel(p.n,reviewed.cpuList):reviewed?.findGpuModel(p.n,reviewed.gpuList);
+  const model=k==='cpu'?reviewed?.findCpuModel(p.n,reviewed.cpuList):reviewed?.findGpuModel(fpsGpu(p),reviewed.gpuList);
   // Keep an unmatched product visible instead of substituting a demonstration model.
-  return model?chipLabel(model):p.n
+  return model?chipLabel(model):k==='gpu'?fpsGpu(p):p.n
  }
  function openGame(zh,resolution=t.res){
   start('mix',zh,resolution);

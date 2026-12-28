@@ -4,6 +4,7 @@ import { referenceFps } from '../src/services/referenceFps';
 import { benchmarks, type Benchmark, type Reading } from '../src/data/measuredFps';
 import tables from '../src/data/howManyFps1080.json';
 export {cpuList, gpuList, findCpuModel, findGpuModel};
+export {gpuModelWithMemory} from '../src/services/buildFps';
 
 // Injected by prepare-game-fps after the component archive passes review.
 declare const LIVE_GAMES: { zh: string; name: string; preset: string; repeated: boolean; held: number[][]; cover: string | null }[];
@@ -112,7 +113,8 @@ export function lookup(cpu = '', gpu = '', game: string, height: number) {
     if (cpu && gpu && measuredNames.has(game)) {
         const b = measuredBuild(cpu,gpu,height);
         const rows = b?.readings.filter(r => r.game === game && !r.generation);
-        if (b && rows?.length === 1 && !rows[0].review) {
+        if (rows?.some(r => r.review)) return null;
+        if (b && rows?.length === 1) {
             return {...reading(b,rows[0]), source:'measured' as const};
         }
     }

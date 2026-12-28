@@ -197,6 +197,48 @@ def _infer_wattage(name: str) -> int:
     match = re.search(r"(\d{3,4})\s*W\b", str(name or ""), flags=re.IGNORECASE)
     return int(match.group(1)) if match else 0
 
+def _number(value: Any) -> int:
+    text = str(value or "").strip().replace(",", "")
+    match = re.fullmatch(r"(\d+)(?:\.0+)?\s*(?:W|分)?", text, re.I)
+    return int(match.group(1)) if match else 0
+
+
+def _part_score(item: dict) -> int:
+    specs = item["specs"]
+    score = _number(specs.get("master_lu_score")) or _number(specs.get("ludashiScore"))
+    if score:
+        return score
+    # Use the existing memory/storage estimates only when no product score exists.
+    if item["category"] == "ram":
+        kind = _spec_value(specs, "memoryType", "memory_type", "ram_type", "ramType", "type")
+        generation = _normalized_memory_type(kind) or _infer_memory_type("ram", item["name"])
+        return {"DDR5": 200000, "DDR4": 120000}.get(generation, 100000)
+    if item["category"] in ("storage", "disk"):
+        fields = [item["name"], specs.get("interface"), specs.get("protocol")]
+        label = re.sub(r"[\s-]", "", " ".join(str(x or "") for x in fields).upper())
+        if "GEN5" in label or "PCIE5" in label:
+            return 350000
+        if "GEN4" in label or "PCIE4" in label:
+            return 220000
+        if "SATA" in label:
+            return 40000
+        if "NVME" in label or "M.2" in label:
+            return 120000
+        return 100000
+    return 0
+
+
+def _build_score(components: dict) -> int:
+    # One score per subsystem. Never report an incomplete sum as a system score.
+    disk = components.get("disk") or components.get("storage")
+    parts = [components.get(k) for k in ("cpu", "gpu", "ram")] + [disk]
+    if not all(parts):
+        return 0
+    for item in parts:
+        item["lu_score"] = _part_score(item)
+    return sum(x["lu_score"] for x in parts) if all(x["lu_score"] for x in parts) else 0
+
+
 @router.post("/validate", response_model=ValidationResult)
 async def validate_bom(request: ValidationRequest, db: Session = Depends(get_session)):
     """
@@ -224,59 +266,23 @@ async def validate_bom(request: ValidationRequest, db: Session = Depends(get_ses
                 "category": hw.category,
                 "name": f"{hw.brand} {hw.model}",
                 "price": hw.price,
-                "specs": specs
+                "specs": specs if isinstance(specs, dict) else {}
             }
             items.append(item_data)
             
     # 计算总分与功耗
-    total_lu_score = 0
-    total_power_draw = 0
-    
     components = {item["category"]: item for item in items}
-    
+    total_lu_score = _build_score(components)
+    total_power_draw = 0
     for item in items:
         specs = item["specs"]
-        cat = item.get("category", "")
-        name_upper = item.get("name", "").upper()
-        
-        # 累加跑分
-        base_score = int(specs.get("master_lu_score", 0))
-        if base_score == 0:
-            if cat == "storage" or cat == "disk":
-                if "GEN5" in name_upper or "PCIE5" in name_upper or "PCI-E 5.0" in name_upper:
-                    base_score = 350000
-                elif "GEN4" in name_upper or "PCIE4" in name_upper or "PCI-E 4.0" in name_upper:
-                    base_score = 220000
-                elif "NVME" in name_upper or "M.2" in name_upper:
-                    base_score = 120000
-                elif "SATA" in name_upper:
-                    base_score = 40000
-                else:
-                    base_score = 100000
-            elif cat == "ram":
-                if "DDR5" in name_upper:
-                    base_score = 200000
-                elif "DDR4" in name_upper:
-                    base_score = 120000
-                else:
-                    base_score = 100000
-        
-        # 对内存和固态跑分进行微调，避免全是整数
-        if cat in ["ram", "storage", "disk"] and base_score > 0:
-            # 使用硬件ID做种子保证同一硬件跑分不变
-            import hashlib
-            hash_val = int(hashlib.md5(item["id"].encode('utf-8')).hexdigest(), 16)
-            offset = (hash_val % 980) + 11
-            base_score = (base_score // 1000) * 1000 + offset
-            
-        total_lu_score += base_score
-        
+        cat = item["category"]
         # 累加功耗 (如果部分硬件没功耗比如主板，取个默认值)
-        draw = int(_spec_value(specs, "power_draw", "powerDraw", "actualPower") or 0)
+        draw = _number(_spec_value(specs, "power_draw", "powerDraw", "actualPower") or 0)
         if draw == 0 and cat == "cpu":
-            draw = int(_spec_value(specs, "tdp", "wattage") or 0)
+            draw = _number(_spec_value(specs, "tdp", "wattage") or 0)
         if draw == 0 and cat == "gpu":
-            draw = int(_spec_value(specs, "maxWattage", "tdp") or 0)
+            draw = _number(_spec_value(specs, "maxWattage", "tdp") or 0)
         if draw == 0:
             if cat == "ram":
                 draw = 5
@@ -318,7 +324,7 @@ async def validate_bom(request: ValidationRequest, db: Session = Depends(get_ses
     # 法则三：电源功率红线预警
     recommended_power = int(total_power_draw * 1.3) # 留出 30% 峰值余量
     if psu:
-        rated_wattage = int(_spec_value(psu['specs'], 'wattage', 'wattageRated') or _infer_wattage(psu['name']))
+        rated_wattage = _number(_spec_value(psu['specs'], 'wattage', 'wattageRated') or _infer_wattage(psu['name']))
         if rated_wattage > 0 and rated_wattage < total_power_draw:
             errors.append(f"供电危急警报：总峰值功耗 {total_power_draw}W 已经超过电源【{psu['name']}】的额定 {rated_wattage}W！满载打游戏必黑屏重启。")
         elif rated_wattage > 0 and rated_wattage < recommended_power:

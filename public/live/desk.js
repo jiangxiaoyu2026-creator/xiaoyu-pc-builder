@@ -55,7 +55,8 @@ const Desk=(()=>{
  }
  // Bind a spoken price to the specific build, independently of the display settings.
  function signature(a){
-   const values=keys.map(k=>item(k,a)?[a.items[k]||full(item(k,a)),qty(k,a),unit(k,a),a.own.includes(k)]:null)
+   // Keep saved discount signatures stable on orders without the optional row.
+   const values=keys.filter(k=>k!=='accessory'||item(k,a)).map(k=>item(k,a)?[a.items[k]||full(item(k,a)),qty(k,a),unit(k,a),a.own.includes(k)]:null)
    // Keep existing quotes valid when only the wording changes.
    const extra=noteCost(a)
    if(extra)values.push(extra)
@@ -391,9 +392,20 @@ const Desk=(()=>{
         else if(id){meta.unitPrices[k]=price;meta.priceIds[k]=id}
       }else out.items[k]=n>1?{id,quantity:n}:id
    }
+   // Older clients have one accessory slot. Keep both lines separately for
+   // the live desk and give those clients a single correctly priced line.
+   if(out.items.accessory)meta.extraItem=out.items.accessory
    if(a.noteText||noteCost(a)){
-     out.items.accessory={isCustom:true,name:a.noteText||'定制加项',price:noteCost(a),quantity:1}
-     meta.quotedPrices.accessory=noteCost(a)
+     const note={isCustom:true,name:a.noteText||'定制加项',price:noteCost(a),quantity:1}
+     if(meta.extraItem){
+       meta.note=note
+       const count=qty('accessory',a)
+       const name=full(item('accessory',a))+(count>1?' ×'+count:'')+(a.own.includes('accessory')?'（自带）':'')
+       out.items.accessory={isCustom:true,name:name+' + '+note.name,price:+(cost('accessory',a)+note.price).toFixed(2),quantity:1}
+     }else{
+       out.items.accessory=note
+       meta.quotedPrices.accessory=note.price
+     }
      if(!a.noteText)meta.notePriceOnly=true
    }
    return out
@@ -402,7 +414,7 @@ const Desk=(()=>{
  function blockReason(){
    const st=statuses(t)
    if(!Object.keys(parts(t)).length)return '请先选择要保存的配件'
-   if(Plaza6.sensitiveNote(t.noteText))return '备注中可能有客户信息，请删除后再发布。'
+   if(Plaza6.sensitiveNote(t.noteText)||Plaza6.sensitiveNote(t.manual.accessory?.n))return '备注中可能有客户信息，请删除后再发布。'
    if(keys.some(k=>t.manual[k]&&/型号缺失 · 待核价/.test(t.manual[k].n)))return '请先补齐缺失的配件型号'
    if(st.p.length)return '请先核对'+st.p.map(k=>cats[k]).join('、')+'的价格'
    if(st.e.length)return '请先解决兼容冲突 · '+st.e[0].name

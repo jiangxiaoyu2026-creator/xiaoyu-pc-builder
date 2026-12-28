@@ -36,3 +36,21 @@ async function test(){
   console.log('PASS | 503 public builds, date, title, hardware, serial, privacy, partial sync')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})
+
+// A second group of fans must not overwrite the first group or a priced note.
+const fanId='12341234-abcd-4321-8765-abcdef987654'
+P.registerProduct(fanId,{id:'12341234',c:'fan',n:'测试风扇',b:'',p:30})
+const note={isCustom:true,name:'理线',price:19,quantity:1}
+const saved=P.saved({...rows[0],items:{fan:fanId,accessory:{...note,name:'测试风扇 ×3 + 理线',price:107.5}},
+  buildMeta:{liveDesk:{v:1,extraItem:{isCustom:true,name:'测试风扇',price:29.5,quantity:3},
+    priceIds:{accessory:fanId},unitPrices:{accessory:29.5},note}}})
+const order=P.toOrder(saved)
+assert.equal(order.items.fan,'12341234')
+assert.equal(order.items.accessory,'12341234')
+assert.equal(order.qty.accessory,3)
+assert.equal(order.prices.accessory,29.5)
+assert.equal(order.noteText,'理线')
+assert.equal(order.notePrice,19)
+const legacy=P.toOrder(P.saved({...rows[0],items:{accessory:note}}))
+assert.equal(legacy.noteText,'理线')
+assert.equal(legacy.manual.accessory,undefined)

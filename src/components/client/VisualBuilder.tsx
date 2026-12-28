@@ -11,7 +11,7 @@ import { AiGenerateModal } from './AiGenerateModal';
 import PC3DViewer from './PC3DViewer';
 import { motion, useMotionValue, useTransform, animate } from 'framer-motion';
 import { availableIconNames } from '../../services/gameFpsApi';
-import { getSidebarFps } from '../../services/buildFps';
+import { getSidebarFps, gpuModelWithMemory } from '../../services/buildFps';
 import { normalizeBrand } from '../../utils/hardwareCompatibility';
 import { PerformanceButtons, type PerformanceRequest } from './PerformanceButtons';
 
@@ -297,14 +297,14 @@ function VisualBuilder({
             .filter(b => b.item && !b.customName)
             .map(b => b.item!.id);
             
-        if (itemIds.length === 0) {
-            setSimResult(null);
-            return;
-        }
+        let current = true;
+        setSimResult(null);
+        if (itemIds.length === 0) return;
 
         import('../../services/api').then(({ ApiService }) => {
             ApiService.post('/simulator/validate', { item_ids: itemIds })
                 .then((data: any) => {
+                    if (!current) return;
                     setSimResult({
                         totalLuScore: data.total_lu_score,
                         totalPowerDraw: data.total_power_draw,
@@ -316,13 +316,15 @@ function VisualBuilder({
                 })
                 .catch(console.error);
          });
+        return () => { current = false; };
     }, [buildList]);
 
     const [showCase, setShowCase] = useState<boolean | null>(null);
     const viewingCase = showCase ?? buildList.some(entry => entry.category === 'case' && entry.item);
     const [performance, setPerformance] = useState<PerformanceRequest | null>(null);
     const cpu = buildList.find(b => b.category === 'cpu')?.item?.model || '';
-    const gpu = buildList.find(b => b.category === 'gpu')?.item?.model || '';
+    const gpuItem = buildList.find(b => b.category === 'gpu')?.item;
+    const gpu = gpuModelWithMemory(gpuItem?.model || '', gpuItem?.specs);
     const fpsData = useMemo(() => getSidebarFps(cpu, gpu, resolution), [cpu, gpu, resolution]);
 
     const resetModalFilters = () => {
@@ -717,7 +719,7 @@ function VisualBuilder({
                 <div className="min-w-0 rounded-lg border border-transparent px-2.5 py-1.5">
                     <div className="flex items-center gap-1 text-[9px] font-black text-slate-400">
                         <Activity size={11} className="text-indigo-500" />
-                        鲁大师跑分
+                        鲁大师整机预估
                     </div>
                     <div className="mt-1 truncate text-[13px] font-black text-indigo-600 dark:text-indigo-400">
                         {simResult && simResult.totalLuScore > 0 ? <BouncyNumber value={simResult.totalLuScore} /> : '---'}
@@ -935,7 +937,7 @@ function VisualBuilder({
                 {/* Mobile LuDaShi & Power Row */}
                 <div className="flex bg-white h-[48px] border-b border-slate-200">
                     <div className="flex-1 flex flex-col justify-center items-center border-r border-slate-200">
-                        <div className="text-[10px] font-bold text-slate-500 mb-0.5 flex items-center gap-1"><Activity size={10} className="text-indigo-500"/>鲁大师跑分</div>
+                        <div className="text-[10px] font-bold text-slate-500 mb-0.5 flex items-center gap-1"><Activity size={10} className="text-indigo-500"/>鲁大师整机预估</div>
                         <div className="text-[14px] font-black text-indigo-600 tracking-tighter">
                             {simResult && simResult.totalLuScore > 0 ? <BouncyNumber value={simResult.totalLuScore} /> : '---'}
                         </div>

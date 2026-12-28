@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, useMotionValue, useTransform, animate as fmAnimate } from 'framer-motion';
 import { Activity, Zap, Gamepad2, ChevronDown } from 'lucide-react';
 import { availableIconNames } from '../../services/gameFpsApi';
-import { getSidebarFps } from '../../services/buildFps';
+import { getSidebarFps, gpuModelWithMemory } from '../../services/buildFps';
 import { BuildEntry } from '../../types/clientTypes';
 import { ThemeContext } from './StreamerThemeContext';
 import './midnightPerformance.css';
@@ -203,21 +203,22 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
 
     const cpuItem = buildList.find(b => b.category === 'cpu')?.item;
     const gpuItem = buildList.find(b => b.category === 'gpu')?.item;
-    const fpsData = React.useMemo(() => getSidebarFps(cpuItem?.model || '', gpuItem?.model || '', sidebarResolution),
-        [cpuItem?.model, gpuItem?.model, sidebarResolution]);
+    const fpsGpu = gpuModelWithMemory(gpuItem?.model || '', gpuItem?.specs);
+    const fpsData = React.useMemo(() => getSidebarFps(cpuItem?.model || '', fpsGpu, sidebarResolution),
+        [cpuItem?.model, fpsGpu, sidebarResolution]);
 
     const radioGames = React.useMemo(() => {
         if (!isCoastLiveStyle) return [];
         const games = new Map<string, RadioGame>();
         for (const [height, res] of [[1080, '1080p'], [1440, '1440p'], [2160, '4K']] as const) {
-            for (const row of getSidebarFps(cpuItem?.model || '', gpuItem?.model || '', height)) {
+            for (const row of getSidebarFps(cpuItem?.model || '', fpsGpu, height)) {
                 const estimates = games.get(row.name)?.estimates || {};
                 estimates[res] = row;
                 games.set(row.name, { name: row.name, estimates });
             }
         }
         return Array.from(games.values());
-    }, [isCoastLiveStyle, cpuItem, gpuItem]);
+    }, [isCoastLiveStyle, cpuItem, fpsGpu]);
 
     const displayFpsData = isLiveMode ? fpsData.slice(0, 10) : fpsData.slice(0, 12);
 
@@ -355,18 +356,18 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
 
                     {/* 2. Score & Power Cards Side-by-Side */}
                     <div className="flex flex-row gap-2 shrink-0">
-                        {/* 鲁大师跑分 */}
+                        {/* 鲁大师整机预估 */}
                         <div className={`flex-1 ${liveStyleConfig.panelBg} border ${liveStyleConfig.border} ${isPixelLiveStyle ? 'rounded-none border-2 shadow-[3px_3px_0_#050505]' : 'shadow-sm rounded-lg'} p-2 relative overflow-hidden group flex flex-col justify-end items-center h-[68px] ${isMarioLiveStyle ? 'live-mario-metric-card live-mario-metric-card--score' : ''} ${isGundamLiveStyle ? 'live-gundam-metric-card live-gundam-metric-card--score' : ''} ${isMessiLiveStyle ? 'live-messi-metric-card live-messi-metric-card--score' : ''} ${isRogLiveStyle ? 'live-rog-metric-card live-rog-metric-card--score' : ''}`}>
                             <div className={`absolute right-0 top-0 w-32 h-32 ${liveStyleConfig.glowBg} opacity-10 rounded-full blur-3xl pointer-events-none translate-x-1/2 -translate-y-1/2`}></div>
                             <div className={`absolute left-2 top-1.5 flex items-center gap-1 text-[10px] font-black ${liveStyleConfig.modelText}`}>
                                 {!isGundamLiveStyle && <Activity size={12} className={liveStyleConfig.accentText}/>}
-                                鲁大师跑分
+                                鲁大师整机预估
                             </div>
                             <div className="flex items-center gap-1 mb-1 z-10">
                                 <span className={`${liveStyleConfig.accentText} text-xl font-black font-display tracking-tighter`}>
-                                    {simResult && simResult.totalLuScore > 0 ? <BouncyNumber value={Math.floor(simResult.totalLuScore/10000)} /> : '---'}
+                                    {simResult && simResult.totalLuScore > 0 ? (simResult.totalLuScore / 10000).toFixed(1) : '---'}
                                 </span>
-                                {simResult && simResult.totalLuScore > 0 && <span className={`text-xs ${liveStyleConfig.accentText} font-bold`}>W+</span>}
+                                {simResult && simResult.totalLuScore > 0 && <span className={`text-xs ${liveStyleConfig.accentText} font-bold`}>万</span>}
                             </div>
                         </div>
 
@@ -517,16 +518,16 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
                 // === Normal Mode: Kept as original ===
                 <>
                     <div className="flex gap-2.5">
-                        {/* Module 1: 鲁大师跑分 */}
+                        {/* Module 1: 鲁大师整机预估 */}
                         <div className={`flex-1 bg-white dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200 dark:border-slate-700/50 hover:border-slate-300 dark:hover:border-slate-600 shadow-sm rounded-xl p-3 relative overflow-hidden group transition-colors flex flex-col justify-between items-start`}>
                             <div className={`absolute right-0 top-0 w-32 h-32 ${theme.bgPrimary} opacity-5 dark:opacity-10 rounded-full blur-3xl pointer-events-none translate-x-1/2 -translate-y-1/2 group-hover:opacity-10 dark:group-hover:opacity-20 transition-all duration-500`}></div>
                             <div className={`absolute -right-4 -bottom-4 opacity-5 ${theme.primary} group-hover:scale-110 group-hover:opacity-10 transition-all duration-500 delay-75`}><Activity size={48} strokeWidth={1.5}/></div>
                             <div className="relative z-10 w-full flex justify-between items-center mb-1.5">
-                                <h4 className={`text-[12px] font-extrabold text-slate-500 dark:text-slate-400 flex items-center gap-1.5`}><Activity size={14} className={theme.primary}/> 性能</h4>
+                                <h4 className={`text-[12px] font-extrabold text-slate-500 dark:text-slate-400 flex items-center gap-1.5`}><Activity size={14} className={theme.primary}/> 鲁大师整机预估</h4>
                                 <div className={`w-1.5 h-1.5 rounded-full ${theme.bgPrimary} inline-block animate-pulse`}></div>
                             </div>
                             <div className={`text-xl font-black text-transparent bg-clip-text bg-gradient-to-r ${theme.gradient} font-display tracking-tighter relative z-10 w-full`}>
-                                {simResult && simResult.totalLuScore > 0 ? <BouncyNumber value={Math.floor(simResult.totalLuScore/10000)} /> : '---'}
+                                {simResult && simResult.totalLuScore > 0 ? (simResult.totalLuScore / 10000).toFixed(1) : '---'}
                                 {simResult && simResult.totalLuScore > 0 && <span className={`text-sm text-slate-400 ml-1`}>万</span>}
                             </div>
                         </div>

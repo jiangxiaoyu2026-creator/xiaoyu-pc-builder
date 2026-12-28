@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MeasuredFps, findMeasuredGame } from '../src/components/client/MeasuredFps';
 import { benchmarks } from '../src/data/measuredFps';
-import { getSidebarFps, matchBenchmark } from '../src/services/buildFps';
+import { getSidebarFps, matchBenchmark, exactBenchmark, gpuCode, gpuModelWithMemory } from '../src/services/buildFps';
 
 const heights = { '1080p': 1080, '1440p': 1440, '4K': 2160 };
 const keys = new Set<string>();
@@ -40,6 +40,19 @@ assert.equal(sheet.flatMap(b => b.readings).filter(r => r.game === '无畏契约
 assert.equal(matchBenchmark('9800X3D', 'RTX 5070', '1440p')?.readings.find(r => r.game === '无畏契约')?.fps, 504);
 assert.equal(findMeasuredGame('CS2'), '反恐精英 2');
 assert.equal(findMeasuredGame('永劫'), '永劫无间');
+for (const card of ['RTX5060TI魔刃OC', 'RTX5060TI圣刃OC', 'RTX5060TI魔刃OC 8G']) {
+    assert.equal(exactBenchmark('9600X', card, '1440p')?.gpu, 'RTX 5060 Ti 8GB');
+}
+assert.equal(exactBenchmark('9600X', 'RTX5060TI圣刃OC 16G', '1440p'), undefined);
+assert.equal(exactBenchmark('9600X', gpuModelWithMemory('RTX 5060 Ti', {memorySize:8}), '1440p')?.gpu, 'RTX 5060 Ti 8GB');
+assert.equal(exactBenchmark('9600X', gpuModelWithMemory('RTX5060TI圣刃OC', {vramCapacity:'16GB'}), '1440p'), undefined);
+assert.equal(gpuModelWithMemory('RTX 5060 Ti 16G', {memorySize:8}), 'RTX 5060 Ti 16G');
+assert.equal(gpuModelWithMemory('RTX 5090 D', {vramCapacity:'5090GB'}), 'RTX 5090 D');
+assert.equal(gpuCode('RTX 5070 Ti 12G'), '');
+assert.equal(gpuCode('RTX 5070 Ti 16G'), 'RTX5070TI');
+assert.equal(gpuCode('RTX 5070 12G'), 'RTX5070');
+assert.equal(gpuCode('RTX5090D GAMING OC24G魔鹰'), 'RTX5090DV2');
+assert.equal(gpuCode('RTX5090D O32G'), 'RTX5090D');
 assert.equal(matchBenchmark('5600X', '5060', '1080p'), undefined);
 assert.equal(matchBenchmark('R7-5700X3D散片', 'RTX 5060', '1080p'), undefined);
 assert.equal(matchBenchmark('i5-14600K', '5060', '1080p'), undefined);
