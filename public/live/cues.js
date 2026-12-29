@@ -84,18 +84,19 @@ const LiveCues=(()=>{
    if(!start){first=records.length;saveTimer();stats()}
  }
 
- // Work in cents so the progress bar and text agree at exact boundaries.
+ // Compare in cents to keep exact-budget amounts stable.
  function budget(cap,price,pending=false){
    if(!(cap>0))return null
    const total=Math.round(cap*100),used=Math.round(price*100),left=total-used
    const kind=left<0?(-left*10>=total?'high':'over'):!left?'exact':left*10<=total?'near':'safe'
    const amount=money(Math.abs(left)/100)
-   const text=!left?(pending?'预算已用完':'刚好达标'):(left<0?'超预算 ':kind==='near'?'仅剩 ':'还剩 ')+amount
-   return {kind,text,short:left?(left<0?'超 ':'剩 ')+amount:'余 ¥0',pct:Math.min(100,100*used/total)}
+   const label=!left?(pending?'预算已用完':'刚好达标'):left<0?'超预算':kind==='near'?'仅剩':'还剩'
+   return {kind,label,amount:left?amount:'',short:left?(left<0?'超 ':'剩 ')+amount:'余 ¥0'}
  }
  function mark(info,preview=false){
-   const label=(preview?'试选 · ':'')+info.text
-   return '<b class="budgetMark '+info.kind+(label.length>14?' long':'')+'">'+label+'</b>'
+   const label=(preview?'试选 · ':'')+info.label
+   const value=info.amount?' <em>'+info.amount+'</em>':''
+   return '<b class="budgetMark '+info.kind+(info.amount.length>9?' long':'')+'">'+label+value+'</b>'
  }
  let previous,impact='',when=0,clearImpact,impactUntil=0
  function snapshot(a){
@@ -107,17 +108,12 @@ const LiveCues=(()=>{
      when=Date.now()
    }
    previous={id:a.id,over}
-   return {start,kind:info?.kind,pct:info?.pct,impact,when}
+   return {start,kind:info?.kind,impact,when}
  }
  function paint(s){
    if(cast)syncClock(s?.start)
-   if(s?.kind){
-     board.dataset.budget=s.kind
-     board.style.setProperty('--spent',s.pct+'%')
-   }else{
-     delete board.dataset.budget
-     board.style.removeProperty('--spent')
-   }
+   if(s?.kind)board.dataset.budget=s.kind
+   else delete board.dataset.budget
    // A new board can arrive twice, or redraw while an effect is in progress.
    // Keep the original deadline. Highlighting candidates never starts an effect.
    clearTimeout(clearImpact)

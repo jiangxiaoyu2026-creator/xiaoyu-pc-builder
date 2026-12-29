@@ -34,43 +34,36 @@
 .callRows li{display:flex;justify-content:space-between;border-bottom:1px solid var(--edge);padding:10px 5px}
 @media(max-width:470px){#top .wordmark{gap:7px}#top .cluster{gap:4px}#top .logo{width:60px}#syncProducts{font-size:12px}}
 @media(max-width:365px){#top .logo{display:none}}
-/* The top meter always represents the committed quote. Trial values stay in the picker. */
-#board[data-budget]{--meter:#10ae7c;--cap:#087157}
-#board[data-budget="near"]{--meter:#f49520;--cap:#9c510a}
-#board[data-budget="over"],#board[data-budget="high"]{--meter:#ed3148;--cap:#ca1836}
-#board[data-budget] .mc-budget{color:var(--cap);transform:translateY(-4px)}
-#board[data-budget] .mc-budget small{color:inherit}
-#board[data-budget] .wrap-budget::after{
- content:"";position:absolute;left:0;right:0;bottom:-4px;height:7px;border-radius:5px;pointer-events:none;
- background:linear-gradient(90deg,var(--meter) var(--spent),#e8eaf3 var(--spent))
-}
+/* Keep the budget in the normal quote typography. Only the difference is accented. */
 .bill .budgetMark{
- display:inline-block;position:relative;padding:8px 14px;border-radius:12px;color:#05634a;background:#d4f9ea;
- font-size:30px;letter-spacing:-.3px;line-height:1.22;font-weight:750;white-space:nowrap;
- font-variant-numeric:tabular-nums;box-shadow:0 2px 5px #1b113023
+ display:inline-block;position:relative;white-space:nowrap;color:#f3f1ff;
+ font-size:22px;line-height:1.2;font-weight:550;transform-origin:right center
 }
-.bill .budgetMark.near{color:#824006;background:#ffebbc}
-.bill .budgetMark.over,.bill .budgetMark.high{color:white;background:#d91b39;box-shadow:inset 0 0 0 1.5px #ffffff80}
-.bill .budgetMark.high{background:#a50727}
-.bill .budgetMark.long{font-size:22px}
-.bill .balance .budgetMark{max-width:100%;min-width:0}
-.bill .trialNote .budgetMark{font-size:25px}
-.bill .trialNote .budgetMark.long{font-size:20px}
-.bill .trialNote span{font-size:17px;max-width:335px}
+.bill .budgetMark em{
+ display:inline-block;vertical-align:baseline;margin-left:3px;
+ font:700 36px/1.1 Arial,sans-serif;font-variant-numeric:tabular-nums;
+ letter-spacing:-.7px;color:#bbf6e4
+}
+.bill .budgetMark.exact{font-size:27px;color:#bbf6e4}
+.bill .budgetMark.near em{color:#fff}
+.bill .budgetMark:is(.over,.high) em{color:#ffe0aa}
+.bill .trialNote .budgetMark{font-size:20px}
+.bill .trialNote .budgetMark em{font-size:31px}
+.bill .budgetMark.long em{font-size:25px}
+.bill .trialNote>span{font-size:17px;max-width:335px}
 .optionCard .optionPrice small.priceHint{color:#087157;font-weight:650;white-space:nowrap;font-size:15px}
 .optionCard .optionPrice small.priceHint.near{color:#985107}
 .optionCard .optionPrice small.priceHint:is(.over,.high){color:#bd1530}
-#board[data-impact="exceeded"] .wrap-budget{animation:budgetNudge .3s ease-in-out var(--cue-delay) 2}
-#board[data-impact="exceeded"] .balance .budgetMark{animation:budgetPop .58s ease-out var(--cue-delay)}
+#board[data-impact="exceeded"] .balance .budgetMark em{transform-origin:right center;animation:budgetPop .58s ease-out var(--cue-delay)}
+#board[data-impact="back"] .balance .budgetMark{visibility:hidden}
 #board[data-impact="back"] .balance .budgetMark::after{
- content:"已回到预算内";position:absolute;right:0;top:0;min-width:100%;box-sizing:border-box;text-align:center;
- color:#055f48;background:#d4f9ea;border-radius:inherit;font-size:23px;display:grid;align-items:center;padding:0 14px;bottom:0
+ content:"已回到预算内";position:absolute;right:0;top:50%;transform:translateY(-50%);visibility:visible;
+ color:#bbf6e4;font-size:24px;font-weight:600
 }
-@keyframes budgetNudge{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-@keyframes budgetPop{0%,100%{transform:scale(1)}35%{transform:scale(1.09)}}
+@keyframes budgetPop{0%,100%{transform:scale(1)}35%{transform:scale(1.045)}}
 @media(min-width:981px){
  .tight #desk:has(.product) #callCue:not(:empty)+#qHint:not(:has(button)){display:none}
 }
 @media(prefers-reduced-motion:reduce){
- #frame[data-pace]::after,#board[data-impact] .wrap-budget,#board[data-impact] .balance .budgetMark{animation:none!important}
+ #frame[data-pace]::after,#board[data-impact] .balance .budgetMark em{animation:none!important}
 }

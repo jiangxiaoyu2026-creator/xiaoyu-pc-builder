@@ -94,7 +94,8 @@ try{
  console.log('PASS | 两端计时、四个提醒、后台恢复、重开窗口、结束和场次统计')
  h.price('6500');h.budget('8k')
  state('safe','还剩 ¥1,500')
- assert.equal(h.el('#board').style.getPropertyValue('--spent'),'81.25%')
+ assert.equal(h.el('.balance .budgetMark em').textContent,'¥1,500')
+ const header=h.el('.wrap-budget').outerHTML
  h.price('7200');state('near','仅剩 ¥800')
  h.price('7999.99');state('near','仅剩 ¥0.01')
  h.price('8000');state('exact','刚好达标')
@@ -103,6 +104,11 @@ try{
  advance(900);h.price('8300');state('over','超预算 ¥300')
  assert.equal(v.el('#board').dataset.impact,undefined)
  h.price('9000');state('high','超预算 ¥1,000')
+ for(const page of [h,v]){
+   assert.equal(page.el('.wrap-budget').outerHTML,header)
+   assert.equal(page.el('.balance .budgetMark em').textContent,'¥1,000')
+   assert.equal(page.el('#board').style.getPropertyValue('--spent'),'')
+ }
  h.price('7800');state('near','仅剩 ¥200')
  assert.equal(v.el('#board').dataset.impact,'back')
  h.budget('');state(undefined,undefined)
@@ -124,6 +130,7 @@ try{
    h.key(key);verify()
    assert(h.el('.picked .priceHint').textContent.startsWith('超 '))
    assert(h.el('.trialNote').textContent.includes('试选 · 超预算'))
+   assert(v.el('.trialNote .budgetMark em').textContent.startsWith('¥'))
    assert.equal(h.el('#board').dataset.impact,undefined)
    assert.equal(v.el('#board').dataset.budget,'exact')
  }
