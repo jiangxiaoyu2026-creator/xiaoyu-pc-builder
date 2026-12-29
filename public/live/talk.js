@@ -50,6 +50,8 @@ const Talk=(()=>{
  const gameGroup=()=>isReference()?1:0;
  const chipLabel=name=>name.replace(/^Ryzen (\d) /,'R$1 ').replace(/^(?:Core|GeForce|Radeon) /,'').replace(/ GB$/,'GB');
  const hardware={cpu:(reviewed?.cpuList||[]).map(chipLabel),gpu:(reviewed?.gpuList||[]).map(chipLabel)};
+ const boardRefs=Object.assign({},...(reviewed?.gpuBoards||[]).map(b=>b.references));
+ const referenceModels=Object.keys(boardRefs);
  // Filter the existing hardware fields without changing the selected pair.
  const delta='三角洲行动';
  const inDelta=()=>st?.kind==='mix'&&st.measured&&data.games[st.game]===delta;
@@ -133,7 +135,7 @@ const Talk=(()=>{
    k&&isReference()?'仅参考 9950X3D 搭配指定显卡的 1080p 预估。点显卡可换成支持的型号，返回多分辨率可恢复原搭配。':
    inDelta()?'只显示这套配置在当前分辨率的实测。点型号可换件，原配单不变。':
    k==='mix'?'点游戏名或用上下键切换。实测优先，三角洲没有对应实测时显示「—」。':
-   k?'点 VS 交换显卡，右上角或上下键切游戏。可固定同一颗 CPU。跑分来自 3DMark 榜单，帧率为游戏预估。':'选一个工具开始讲解，客户的配置和报价都会保留。';
+   k?'点左上角游戏名或按上下键切换游戏。点 VS 交换显卡，可固定同一颗 CPU。跑分来自 3DMark 榜单，帧率为游戏预估。':'选一个工具开始讲解，客户的配置和报价都会保留。';
   const cpuTools=k==='cpu'?'<div class="cpuHost">'+
    tabs('bench',[[0,'R23'],[1,'2024']],st.edition,'benchTabs')+
    '<button type="button" data-act="talk:cpuHelp">'+(st.cpuHelp?'返回对比':'数据说明')+'</button>'+
@@ -145,6 +147,10 @@ const Talk=(()=>{
  function initial(k,p=item(k)){
   if(!p?.n)return '';
   const model=k==='cpu'?reviewed?.findCpuModel(p.n,reviewed.cpuList):reviewed?.findGpuModel(fpsGpu(p),reviewed.gpuList);
+  if(!model&&k==='gpu'&&referenceModels.length){
+   const ref=reviewed.findGpuModel(fpsGpu(p),referenceModels);
+   if(ref)return ref
+  }
   // Keep an unmatched product visible instead of substituting a demonstration model.
   return model?chipLabel(model):k==='gpu'?fpsGpu(p):p.n
  }
@@ -386,7 +392,8 @@ const Talk=(()=>{
   const compatible=inDelta()?deltaRows().filter(x=>!partner||x.pair[1-p.i]===partner):null;
   const available=compatible?.length===0?deltaRows():compatible;
   const items=available?[...new Set(available.map(x=>x.pair[p.i]))]:
-   p.market?db.list.filter(x=>x.c===c&&records[c][x.id]):hardware[c];
+   p.market?db.list.filter(x=>x.c===c&&records[c][x.id]):
+   st.kind==='gpu'&&c==='gpu'?[...hardware.gpu,...referenceModels]:hardware[c];
   const query=p.fresh?'':p.el.value.trim(),needle=norm(query),tokens=query.split(/\s+/).map(norm).filter(Boolean);
   const limited=!p.market&&isReference();
   p.filters=p.market?presets[c]:limited?['全部','RTX 50','RX']:chipFilters[c];
@@ -409,6 +416,7 @@ const Talk=(()=>{
    const rank=needle?(text===needle||text.endsWith(needle)?0:text.includes(needle)?1:2):
     p.i===2?(hit>=0?hit:value===current?4:8):value===current?-3:value===(p.market?item(c)?.id:st.from[c])?-2:hit>=0?hit:8;
    let note=p.market?money(price):value===current?'当前':value===other?'交换 A / B':value===st.from[c]?'本单':'';
+   if(!p.market&&c==='gpu'&&boardRefs[value])note=boardRefs[value].variant+' 跑分参考';
    if(available){
     const matches=available.filter(x=>x.pair[p.i]===value);
     const result=partner&&compatible.length?number(matches[0].row.avg)+' FPS':matches.length+' 组搭配';
@@ -647,7 +655,9 @@ const Talk=(()=>{
  function gpuReport(pair,vs,rows,low){
   const {names:labels,lead,compared,summaryItem}=CpuReport.comparison(gpuLabels(pair));
   const ids=pair.map(name=>hardware.gpu.indexOf(name));
-  const boards=(reviewed?.gpuBoards||[]).map(({name,scores})=>({name,values:ids.map(i=>scores[i]??null)}));
+  const boards=(reviewed?.gpuBoards||[]).map(({name,scores,references})=>({
+   name,values:ids.map((i,j)=>i>=0?scores[i]??null:references?.[pair[j]]?.score??null)
+  }));
   function line(label,values,game){
    const [a,b]=values,scale=a&&b?Math.max(a,b):0,result=CpuReport.match(a,b);
    const gap=game==null?lead(result):compared(result,r=>'多 '+number(r.d)+' 帧');
@@ -704,7 +714,9 @@ const Talk=(()=>{
   const versus=mix?'<span>＋</span>':'<button type="button" class="cpuSwap" data-act="talk:'+k+'Swap" title="交换 A 和 B" aria-label="交换 A 和 B">VS</button>';
   const cpu=k==='cpu';
   const preset=!measured&&!st.measured&&gameInfo[g].preset;
-  const gameControls='<small>'+label+(preset?' · '+esc(preset.split(' (')[0]):'')+' · '+['1080p','1440p','2160p'][reference?0:st.res]+'</small>';
+  const refCard=gpu&&[a,b].find(model=>boardRefs[model]);
+  const gameControls=refCard?'<small>'+esc(refCard)+' 跑分参考 '+esc(boardRefs[refCard].variant)+' · 暂无帧率</small>':
+   '<small>'+label+(preset?' · '+esc(preset.split(' (')[0]):'')+' · '+['1080p','1440p','2160p'][reference?0:st.res]+'</small>';
   const top='<header class="tHead'+(gpu?' gpuHead':'')+'"><img src="logo.svg" alt="DIYXX"><span>'+(cpu?'CPU 综合对比':mix?'游戏表现':title(k))+'</span>'+resolution+'</header>'+
    '<main class="tPerf '+(mix?'isMix':'')+'"><section class="vHero'+(mix?'':' duoHero')+'">'+art(g)+
     '<div class="gameHead">'+mainGame+gameControls+'</div>'+
@@ -714,7 +726,10 @@ const Talk=(()=>{
     '<div class="vScores">'+num(vs[0])+delta+num(vs[1],'tMint')+'</div>')+
    '</section>'+controls;
   if(cpu){
-   const report=CpuReport.overview(st.cpu,st.edition,vs,metric);
+   const orderCpu=item('cpu');
+   const orderPrice=orderCpu&&!orderCpu.unavailable&&!t.own?.includes('cpu')?
+    {model:initial('cpu',orderCpu),price:typeof unit==='function'?unit('cpu'):orderCpu.p}:null;
+   const report=CpuReport.overview(st.cpu,st.edition,vs,metric,orderPrice);
    return top+(st.cpuHelp?CpuReport.help:report.table)+'</main>'+report.summary
   }
   if(gpu)return top+gpuReport([a,b],vs,rows,low);

@@ -131,7 +131,12 @@ const chips=[
  ["i5-12490F","Intel Core i5 12490F",6,12,3,null,null,"",[[1729,11488],[null,null]]]
 ].map(([model,fullName,cores,threads,base,boost,price,sku,results])=>({model,fullName,cores,threads,base,boost,price,sku,results}))
 const byName=new Map(chips.map(c=>[c.model,c]))
-const getChip=name=>byName.get(name)||{model:'未收录',results:[[null,null],[null,null]]}
+// A sale item may have a valid price even when it has no Cinebench entry.
+let priceItems=[]
+function getChip(name){
+ const chip=byName.get(name)||{model:name,results:[[null,null],[null,null]]}
+ return priceItems.length?{...chip,...readOffer(chip,priceItems)}:chip
+}
 const num=n=>n==null?'—':N(n)
 const pairKey=pair=>pair.slice().sort().join('/')
 let priceTime=0,pricePending=false
@@ -179,16 +184,20 @@ async function syncResults(pair,changed){
  }catch{/* Keep both columns on the same local leaderboard snapshot. */}
  finally{pending.delete(key)}
 }
+const offerKey=model=>norm(String(model||'').trim().replace(/(散片?|盒包?|盒装)$/,''))
 function readOffer(chip,items){
- const key=norm(chip.model)
+ const key=offerKey(chip.model)
  const variants=[]
  for(const p of items){
   if(p.category!=='cpu'||!Number.isFinite(p.price)||p.price<=0)continue
   const sku=String(p.model||'').trim()
-  const name=norm(sku.replace(/(散片?|盒包?|盒装)$/,''))
+  const name=offerKey(sku)
   if(!name||!(name===key||(/^r[3579]/.test(key)&&name===key.slice(2)&&p.brand==='AMD')))continue
   const detail=p.specs?.cpu
-  if(detail&&norm(detail.replace(/\s+Tray$/i,''))!==norm(chip.fullName))continue
+  if(detail){
+   const spec=norm(String(detail).replace(/\s+Tray$/i,''))
+   if(chip.fullName?spec!==norm(chip.fullName):spec.replace(/^intelcore/,'').replace(/^amdryzen/,'r')!==key)continue
+  }
   if(p.specs?.cores&&chip.cores&&+p.specs.cores!==chip.cores)continue
   if(p.specs?.threads&&chip.threads&&+p.specs.threads!==chip.threads)continue
   variants.push({price:p.price,sku:sku.includes('盒')?'盒装':sku.includes('散')?'散片':''})
@@ -202,9 +211,9 @@ async function syncOffers(changed){
  try{
   const p=await getSite('products?category=cpu&page=1&page_size=200')
   if(!p?.items?.length||p.total!==p.items.length)return
-  const offers=chips.map(chip=>readOffer(chip,p.items))
-  if(!offers.some(x=>x.price>0))return
-  chips.forEach((chip,i)=>Object.assign(chip,offers[i]))
+  const rows=p.items.filter(p=>p.category==='cpu'&&p.model&&Number.isFinite(p.price)&&p.price>0)
+  if(!rows.length)return
+  priceItems=rows
   priceTime=Date.now()
   changed()
  }catch{/* Leave the date or time of the previous successful load visible. */}
@@ -245,8 +254,12 @@ function comparison(pair){
  const summaryItem=(r,label)=>'<div>'+label+(r.side<0?neutral(r.side===-1?'持平':'暂无数据'):'<strong class="'+sideClass(r.side)+'">'+names[r.side]+' <em>高 '+r.p+'</em></strong>')+'</div>'
  return {names,neutral,tag,compared,lead,summaryItem}
 }
-function overview(pair,edition,vs,metric){
- const [a,b]=pair.map(getChip)
+function overview(pair,edition,vs,metric,orderCpu){
+ const [a,b]=pair.map(name=>{
+  const chip=getChip(name)
+  return orderCpu&&orderCpu.model===name&&Number.isFinite(orderCpu.price)&&orderCpu.price>0
+   ?{...chip,price:orderCpu.price,sku:'本单'}:chip
+ })
  const live=scores.get(pairKey(pair))
  const [ar,br]=[a,b].map(ch=>(live?.get(ch.fullName)||ch.results)[edition])
  const single=match(ar[0],br[0]),multi=match(ar[1],br[1])
@@ -288,7 +301,7 @@ function overview(pair,edition,vs,metric){
  return {table,summary}
 }
 const help=`<section class="cpuHelp">
- <p><b>价格</b>按在售单价比较，优先散片，同类取最低价。未计整单优惠。缺价或型号冲突时显示“—”。</p>
+ <p><b>价格</b>本单型号按配单单价，其他型号按在售价，优先散片，同类取最低价。未计整单优惠。缺价或型号冲突时显示“—”。</p>
  <p><b>跑分</b>来自小鱼装机同版本 Cinebench 榜。领先幅度和溢价以较低值为基准，点 VS 交换左右。混合架构按性能核基础频率展示。加速频率指最高加速频率。</p>
  <p><b>游戏</b>蓝紫代表左侧，绿色代表右侧，灰色表示持平或缺数据。上方为游戏预估帧率。勾选显卡看搭配预估，取消勾选看 CPU 单件参考。</p>
 </section>`

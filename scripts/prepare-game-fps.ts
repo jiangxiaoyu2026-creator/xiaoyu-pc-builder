@@ -25,14 +25,19 @@ function gpuBoard(name: string, id: string) {
     const lines = readFileSync(file, 'utf8').trim().split(/\r?\n/);
     assert.equal(lines[0].split(',').slice(1,3).join(','), '名称,跑分');
     const results = new Map<string, number>();
+    // Keep clearly labelled reference samples outside the game FPS index.
+    const references: Record<string, { variant: string; score: number }> = {};
     for (const line of lines.slice(1)) {
         const [, model, score] = line.split(',');
         const key = model.replace(/^(NVIDIA|AMD|Intel) /, '');
+        if (key === 'GeForce RTX 3050 8 GB GA107' && !gpuList.includes('GeForce RTX 3050 8 GB') && Number.isFinite(+score) && +score > 0) {
+            references['RTX 3050 8GB'] = { variant: 'GA107', score: +score };
+        }
         if (!gpuList.includes(key)) continue;
         assert(!results.has(key), 'Duplicate GPU in ' + file + ': ' + key);
         if (Number.isFinite(+score) && +score > 0) results.set(key, +score);
     }
-    return { name, scores: gpuList.map(model => results.get(model) ?? null) };
+    return { name, scores: gpuList.map(model => results.get(model) ?? null), references };
 }
 let processedRows = 0;
 for (const g of idx.games) {
