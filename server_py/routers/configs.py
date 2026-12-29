@@ -165,6 +165,7 @@ async def get_configs(
         # Recommended first, then by date, with sortOrder taking highest precedence
         query = query.order_by(Config.sortOrder.desc(), Config.isRecommended.desc(), Config.createdAt.desc())
 
+    query = query.order_by(Config.id)  # stable pagination for identical dates/scores
     offset = (page - 1) * page_size
     if mine:
         # Mine is a private library: preserve every row and paginate in SQL.

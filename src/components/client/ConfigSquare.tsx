@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect, useRef } from 'react';
 import { Check, Cpu, Heart, Monitor, Search, SlidersHorizontal, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { ConfigTemplate, HardwareItem } from '../../types/clientTypes';
-import { TAGS_APPEARANCE, TAGS_USAGE, HARDWARE_DB } from '../../data/clientData';
+import { TAGS_APPEARANCE, TAGS_USAGE } from '../../data/clientData';
 import { ConfigDetailModal } from './ConfigDetailModal';
 import { storage } from '../../services/storage';
 import Pagination from '../common/Pagination';
@@ -65,7 +65,6 @@ function ConfigSquare({ settings, onLoadConfig, showToast, onToggleLike, current
         setLoading(true);
         try {
             // Need products for spec mapping (though backend join would be better)
-            // For now, fetch a large enough set of products or just what's needed
             const [cRes, pRes, userLikes] = await Promise.all([
                 storage.getConfigs({
                     page,
@@ -76,7 +75,7 @@ function ConfigSquare({ settings, onLoadConfig, showToast, onToggleLike, current
                     minPrice: priceFilter.minPrice,
                     maxPrice: priceFilter.maxPrice
                 }),
-                storage.getProducts(1, 1000), // Fetch public products without admin restriction
+                storage.getCatalog(), // Fetch public products without admin restriction
                 currentUser ? storage.getUserLikes(currentUser.id) : Promise.resolve([])
             ]);
 
@@ -181,6 +180,8 @@ function ConfigSquare({ settings, onLoadConfig, showToast, onToggleLike, current
 
     useEffect(() => {
         loadData();
+        window.addEventListener('xiaoyu-storage-update', loadData);
+        return () => window.removeEventListener('xiaoyu-storage-update', loadData);
     }, [page, sortBy, selectedTag, priceFilter.minPrice, priceFilter.maxPrice, search]);
 
     // Debounced search
@@ -242,7 +243,7 @@ function ConfigSquare({ settings, onLoadConfig, showToast, onToggleLike, current
                 if (id.isCustom) return id.name;
                 id = id.id;
             }
-            const item = allProducts.find(i => i.id === id) || HARDWARE_DB.find(i => i.id === id);
+            const item = allProducts.find(i => i.id === id);
             return item ? item.model : defaultText;
         };
 
@@ -532,12 +533,12 @@ function ConfigSquare({ settings, onLoadConfig, showToast, onToggleLike, current
                                 base += (itemId.price || 0) * (itemId.quantity || 1);
                                 return;
                             } else if (itemId.id) {
-                                const localItem = allProducts.find(p => p.id === itemId.id) || HARDWARE_DB.find(p => p.id === itemId.id);
+                                const localItem = allProducts.find(p => p.id === itemId.id);
                                 if (localItem) base += ((localItem as any).price || 0) * (itemId.quantity || 1);
                                 return;
                             }
                         }
-                        const item = allProducts.find(p => p.id === itemId) || HARDWARE_DB.find(p => p.id === itemId);
+                        const item = allProducts.find(p => p.id === itemId);
                         if (item) base += (item as any).price || 0;
                     });
                     const feeRate = settings?.serviceFeeRate ?? 0.06;

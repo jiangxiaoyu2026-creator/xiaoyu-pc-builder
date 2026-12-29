@@ -256,7 +256,7 @@ export default function ProductManager() {
     const handlePriceBlur = async (id: string, e?: React.FocusEvent<HTMLInputElement>) => {
         const p = products.find(x => String(x.id) === String(id));
         if (!p) return;
-        const saved = await saveProductWithPriceGuard(p);
+        const saved = await saveProductWithPriceGuard(p, { price: p.price, profitType: p.profitType, profitValue: p.profitValue });
         if (!saved) {
             loadProducts();
             return;
@@ -271,7 +271,7 @@ export default function ProductManager() {
     const handleSortOrderBlur = async (id: string) => {
         const p = products.find(x => String(x.id) === String(id));
         if (!p) return;
-        await saveProductWithPriceGuard(p);
+        if (!await saveProductWithPriceGuard(p, { sortOrder: p.sortOrder })) loadProducts();
     };
 
     const toggleStatus = async (id: string) => {
@@ -348,67 +348,48 @@ export default function ProductManager() {
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
 
-    const handleInlineImageUpload = async (id: string, file: File) => {
-        const p = products.find(x => String(x.id) === String(id));
-        if (!p) return;
-
-        const res = await storage.uploadImage(file);
-        if (res && res.url) {
-            const updated = { ...p, image: res.url };
-            setProducts(prev => prev.map(x => String(x.id) === String(id) ? updated : x));
-            await storage.saveProduct(updated);
-        } else {
-            showToast('图片上传失败，请稍后重试', 'error');
+    // Apply only the edited fields, after the server accepts them. An upload can
+    // finish after another tab has changed the price or specifications.
+    const saveFields = async (id: string, fields: Partial<HardwareItem>) => {
+        try {
+            await storage.patchProduct(id, fields);
+            setProducts(prev => prev.map(x => String(x.id) === String(id) ? { ...x, ...fields } : x));
+            return true;
+        } catch {
+            showToast('保存失败，请刷新后核对商品', 'error');
+            return false;
         }
+    };
+
+    const handleInlineImageUpload = async (id: string, source: File | string) => {
+        const res = typeof source === 'string' ? await storage.uploadImageUrl(source) : await storage.uploadImage(source);
+        if (!res?.url) return showToast('图片上传失败，请稍后重试', 'error');
+        await saveFields(id, { image: res.url, imageSource: 'user' });
     };
 
     const handlePaste = async (e: React.ClipboardEvent, id: string) => {
-        const items = e.clipboardData.items;
-        for (let i = 0; i < items.length; i++) {
-            if (items[i].type.indexOf('image') !== -1) {
-                const file = items[i].getAsFile();
-                if (file) {
-                    await handleInlineImageUpload(id, file);
-                }
-            } else if (items[i].type === 'text/plain') {
-                // If it's a plain text, check if it's an image URL
-                items[i].getAsString(async (text) => {
-                    if (text.match(/\.(jpg|jpeg|png|gif|webp|heic|heif)(\?.*)?$/i) || text.startsWith('http')) {
-                        const res = await storage.uploadImageUrl(text);
-                        if (res && res.url) {
-                            const p = products.find(x => String(x.id) === String(id));
-                            if (p) {
-                                const updated = { ...p, image: res.url };
-                                setProducts(prev => prev.map(x => String(x.id) === String(id) ? updated : x));
-                                await storage.saveProduct(updated);
-                            }
-                        }
-                    }
-                });
-            }
-        }
+        const file = Array.from(e.clipboardData.files).find(f => f.type.startsWith('image/'));
+        if (file) return handleInlineImageUpload(id, file);
+        const text = e.clipboardData.getData('text/plain').trim();
+        if (/^https?:\/\//i.test(text)) await handleInlineImageUpload(id, text);
     };
 
     const handleInlineSpecSave = async (id: string) => {
-        const p = products.find(x => String(x.id) === String(id));
-        if (!p) return;
-
-        let parsedSpecs = p.specs;
         try {
-            parsedSpecs = JSON.parse(specEditingText);
-            const updated = { ...p, specs: parsedSpecs };
-            setProducts(prev => prev.map(x => String(x.id) === String(id) ? updated : x));
-            await storage.saveProduct(updated);
-            setSpecEditingId(null);
-        } catch (e) {
-            showToast('JSON 格式错误，请检查！', 'error');
+            const specs = JSON.parse(specEditingText);
+            if (!specs || typeof specs !== 'object' || Array.isArray(specs)) throw Error();
+            if (await saveFields(id, { specs, specsSource: 'user' })) setSpecEditingId(null);
+        } catch {
+            showToast('请填写 JSON 对象格式的规格', 'error');
         }
     };
 
-
-    const saveProductWithPriceGuard = async (product: HardwareItem) => {
+    const saveProductWithPriceGuard = async (product: HardwareItem, fields?: Partial<HardwareItem>) => {
+        const persist = (force = false) => fields
+            ? storage.patchProduct(product.id, { ...fields, force_price_update: force })
+            : storage.saveProduct(product, { forcePriceUpdate: force });
         try {
-            await storage.saveProduct(product);
+            await persist();
             return true;
         } catch (error) {
             if (!isUnsafePriceChangeError(error)) {
@@ -420,7 +401,7 @@ export default function ProductManager() {
             if (!confirmed) return false;
 
             try {
-                await storage.saveProduct(product, { forcePriceUpdate: true });
+                await persist(true);
                 showToast('已确认并保存大幅改价', 'success');
                 return true;
             } catch (retryError) {
@@ -431,13 +412,18 @@ export default function ProductManager() {
     };
 
     const handleSaveProduct = async (product: HardwareItem, keepOpen = false) => {
-        const saved = await saveProductWithPriceGuard(product);
-        if (!saved) return;
+        const fields = product.id && editingProduct?.id === product.id
+            ? Object.fromEntries(Object.entries(product).filter(([key, value]) => value !== editingProduct[key as keyof HardwareItem]))
+            : undefined;
+        if (fields && ('profitType' in fields || 'profitValue' in fields || 'costPrice' in fields)) fields.price = product.price;
+        const saved = await saveProductWithPriceGuard(product, fields);
+        if (!saved) return false;
         loadProducts(); // Re-fetch to see changes
         loadCategoryCounts(); // Update counts
         if (!keepOpen) {
             setIsEditModalOpen(false);
         }
+        return true;
     };
 
     const confirmDelete = (id: string) => {
@@ -446,19 +432,8 @@ export default function ProductManager() {
     };
 
 
-    const confirmAiImage = async (id: string) => {
-        const p = products.find(x => String(x.id) === String(id));
-        if (!p) return;
-        setProducts(prev => prev.map(x => String(x.id) === String(id) ? { ...x, imageSource: 'user' as any } : x));
-        await storage.patchProduct(id, { imageSource: 'user' as any });
-    };
-
-    const rejectAiImage = async (id: string) => {
-        const p = products.find(x => String(x.id) === String(id));
-        if (!p) return;
-        setProducts(prev => prev.map(x => String(x.id) === String(id) ? { ...x, image: null as any, imageSource: 'user' as any } : x));
-        await storage.patchProduct(id, { image: null as any, imageSource: 'user' as any });
-    };
+    const confirmAiImage = (id: string) => saveFields(id, { imageSource: 'user' });
+    const rejectAiImage = (id: string) => saveFields(id, { image: null as any, imageSource: 'user' });
 
     const handleAutofillSpecs = async () => {
         if (!confirm('此操作将为所有【缺少核心参数】的商品自动分析并匹配技术规格，并标记为“AI建议”供您核对。是否继续？')) return;
@@ -853,7 +828,7 @@ export default function ProductManager() {
     )
 }
 
-function ProductEditModal({ product, onClose, onSave }: { product: HardwareItem | null, onClose: () => void, onSave: (p: HardwareItem, keepOpen?: boolean) => void }) {
+function ProductEditModal({ product, onClose, onSave }: { product: HardwareItem | null, onClose: () => void, onSave: (p: HardwareItem, keepOpen?: boolean) => Promise<boolean> }) {
     const { showToast } = useToast();
     const [formData, setFormData] = useState<Partial<HardwareItem>>(
         product || { category: 'cpu', brand: '', model: '', price: 0, sortOrder: 99, status: 'active', specs: {}, costPrice: 0, profitType: 'fixed', profitValue: 0 }
@@ -932,9 +907,9 @@ function ProductEditModal({ product, onClose, onSave }: { product: HardwareItem 
         onSave(formData as HardwareItem, false);
     };
 
-    const handleSaveAndContinue = (e: React.MouseEvent) => {
+    const handleSaveAndContinue = async (e: React.MouseEvent) => {
         e.preventDefault();
-        onSave(formData as HardwareItem, true);
+        if (!await onSave(formData as HardwareItem, true)) return;
         // Reset form for next entry (keep category for convenience)
         setFormData({
             category: formData.category,
@@ -973,7 +948,7 @@ function ProductEditModal({ product, onClose, onSave }: { product: HardwareItem 
                                         <img src={formData.image} alt="Preview" className="w-full h-full object-cover" />
                                         <button
                                             type="button"
-                                            onClick={() => setFormData({ ...formData, image: undefined })}
+                                            onClick={() => setFormData({ ...formData, image: null as any, imageSource: 'user' })}
                                             className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-white"
                                         >
                                             <Trash2 size={16} />
@@ -994,7 +969,7 @@ function ProductEditModal({ product, onClose, onSave }: { product: HardwareItem 
                                         if (file) {
                                             const res = await storage.uploadImage(file);
                                             if (res) {
-                                                setFormData({ ...formData, image: res.url });
+                                                setFormData(prev => ({ ...prev, image: res.url, imageSource: 'user' }));
                                             } else {
                                                 showToast('上传失败', 'error');
                                             }

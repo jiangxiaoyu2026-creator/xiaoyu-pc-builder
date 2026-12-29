@@ -66,7 +66,7 @@ window.Plaza6 = (() => {
     const label = (sensitive.test(name) ? '' : name.replace(/[（(]自带[）)]$/,'').trim()) || (missing ? '型号缺失 · 待核价' : '手填'+labels[c]);
     const spec = product || other;
     const p = overridePrice ?? (custom ? amount(x.price) : null) ?? spec?.p ?? 0;
-    return {c,id:product ? key : '',uuid:full,b:text(spec?.b),n:text(spec?.n)||label,p,qty,own,custom,missing,archived:!!other?.archived,unsupported,override};
+    return {c,id:product ? key : '',uuid:full,b:text(spec?.b),n:text(spec?.n)||label,p,qty,own,custom,missing,archived:!!(other?.archived||product?.unavailable),unsupported,override};
   }
   // Config.createdAt is stored as UTC, including timestamps without a zone.
   function localStamp(value){

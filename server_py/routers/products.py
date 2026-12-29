@@ -106,7 +106,7 @@ async def get_products(
     total = session.scalar(count_query)
 
     offset = (page - 1) * page_size
-    results = session.exec(query.order_by(Hardware.sortOrder).offset(offset).limit(page_size)).all()
+    results = session.exec(query.order_by(Hardware.sortOrder, Hardware.id).offset(offset).limit(page_size)).all()
     
     products = [_dump_public_product(hw) for hw in results]
         

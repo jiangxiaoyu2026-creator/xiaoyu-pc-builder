@@ -387,7 +387,7 @@ const Desk=(()=>{
       const price=unit(k,a)
       meta.quotedPrices[k]=own?0:price
       if(id&&ids[k])out[ids[k]]=id
-      if(own||!id||price!==p.p){
+      if(own||!id||price!==p.p||(!a.final&&a.prices[k]!=null)){
         out.items[k]={isCustom:true,name:full(p)+(own?'（自带）':''),price:own?0:price,quantity:n}
         if(own){meta.own.push(k);if(id)meta.ownIds[k]=id}
         else if(id){meta.unitPrices[k]=price;meta.priceIds[k]=id}
@@ -415,6 +415,8 @@ const Desk=(()=>{
  function blockReason(){
    const st=statuses(t)
    if(!Object.keys(parts(t)).length)return '请先选择要保存的配件'
+   const unavailable=keys.filter(k=>t.items[k]&&!t.own.includes(k)&&(!item(k)||item(k).unavailable))
+   if(unavailable.length)return unavailable.map(k=>cats[k]).join('、')+'未在当前商品库中，请同步或重新选配'
    if(Plaza6.sensitiveNote(t.noteText)||Plaza6.sensitiveNote(t.manual.accessory?.n))return '备注中可能有客户信息，请删除后再发布。'
    if(keys.some(k=>t.manual[k]&&/型号缺失 · 待核价/.test(t.manual[k].n)))return '请先补齐缺失的配件型号'
    if(st.p.length)return '请先核对'+st.p.map(k=>cats[k]).join('、')+'的价格'
@@ -460,7 +462,7 @@ const Desk=(()=>{
      '<strong>'+(!receipt.verified?'已收到保存回执':receipt.dupe?'广场已有这张配单':'已保存到配置广场')+'</strong><span>'+esc(receipt.title)+
      '</span><b>'+money(receipt.price)+'</b><small>'+esc(receipt.serial)+'</small>'+
      (receipt.verified?D('savedDetail','查看刚保存的配单','btn fill'):
-       '<p class="sqWarn">已收到单号，暂未核实广场记录。</p>'+D('verify','按单号重新核对','btn fill'))+'</div>'+
+       '<p class="sqWarn">'+(receipt.mismatch?'广场明细与提交内容不一致，请核对单号，勿重复发布。':'已收到单号，暂未核实广场记录。')+'</p>'+D('verify','按单号重新核对','btn fill'))+'</div>'+
      '<div class="between">'+D('logout','退出 DIYXX')+D('back','继续写单','btn primary')+'</div>'
  }
  async function readPublic(id,signal){
@@ -479,10 +481,20 @@ const Desk=(()=>{
      signal?.removeEventListener('abort',cancel)
    }
  }
+ // Compare the stored content, independent of JSON key order and server-added fields.
+ function sameBuild(data,draft){
+   const equal=(a,b)=>a===b||!!(a&&b&&typeof a==='object'&&typeof b==='object'&&
+     Array.isArray(a)===Array.isArray(b)&&Object.keys(a).length===Object.keys(b).length&&
+     Object.keys(a).every(k=>Object.hasOwn(b,k)&&equal(a[k],b[k])))
+   const sent=cp(draft)
+   return equal(data.items,sent.items)&&equal(data.buildMeta?.liveDesk,sent.buildMeta.liveDesk)
+ }
  async function verifyReceipt(receipt){
    try{
      const data=await readPublic(receipt.id)
      if(!data||data.title!==receipt.title||data.totalPrice!==receipt.price||data.userId!==session?.id)return
+     receipt.mismatch=!sameBuild(data,receipt.draft)
+     if(receipt.mismatch)return
      const row=Plaza6.saved(data)
      if(!row)return
      if(list===Plaza6.snapshot)list=[]
@@ -546,7 +558,8 @@ const Desk=(()=>{
        state.latestPublishedId=receipt.id
        titleDraft=null
        save()
-       lastReceipt={...receipt,dupe:!!data.deduplicated,verified:false}
+       try{localStorage.setItem('diyxx-configs-changed',String(Date.now()))}catch{}
+       lastReceipt={...receipt,draft,dupe:!!data.deduplicated,verified:false}
        notice('已收到单号，正在核对广场记录…')
        await verifyReceipt(lastReceipt)
        success(lastReceipt)
@@ -648,6 +661,9 @@ const Desk=(()=>{
    actions.innerHTML=D('save','保存到广场','btn primary','save')
    actions.append(LiveCues.createTimer())
    syncOffer()
+   window.addEventListener('storage',e=>{
+     if(e.key==='diyxx-configs-changed'&&area==='load'&&!loading)refresh()
+   })
    document.addEventListener('click',e=>{
      if(pending&&!e.target.closest('#shelfDesk,.callTimer')){e.preventDefault();e.stopImmediatePropagation()}
    },true)

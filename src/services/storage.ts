@@ -64,6 +64,12 @@ const getProductListCacheKey = (page: number, pageSize: number, category: string
 
 const clearProductListCache = () => productListCache.clear();
 
+// Only signal invalidation across tabs. Never share private drafts or login data.
+function notifyCatalogChange(kind: 'products' | 'configs') {
+    window.dispatchEvent(new Event('xiaoyu-storage-update'));
+    try { localStorage.setItem('diyxx-' + kind + '-changed', String(Date.now())); } catch { /* optional */ }
+}
+
 const canUseLocalDemoFallback = () => {
     if (typeof window === 'undefined') return false;
     return ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname);
@@ -149,6 +155,11 @@ class StorageService {
         // Migration will be called externally or via a specific trigger
         if (typeof window !== 'undefined') {
             window.addEventListener('xiaoyu-storage-update', clearProductListCache);
+            window.addEventListener('storage', event => {
+                if (event.key === 'diyxx-products-changed' || event.key === 'diyxx-configs-changed') {
+                    window.dispatchEvent(new Event('xiaoyu-storage-update'));
+                }
+            });
         }
     }
 
@@ -273,6 +284,25 @@ class StorageService {
         return request;
     }
 
+    // Configuration lookups must cover the entire catalog, not just the first page.
+    async getCatalog(admin = false, category = 'all'): Promise<ProductListResult> {
+        const size = 2000;
+        const read = (page: number) => admin ? this.getAdminProducts(page, size, category) : this.getProducts(page, size, category);
+        const first = await read(1);
+        if (first.items.length === first.total && new Set(first.items.map(p => p.id)).size === first.total) return first;
+        const items = [...first.items];
+        for (let page = 2; items.length < first.total; page++) {
+            const next = await read(page);
+            if (!next.items.length || next.total !== first.total) break;
+            items.push(...next.items);
+        }
+        if (items.length !== first.total || new Set(items.map(p => p.id)).size !== first.total) {
+            clearProductListCache();
+            throw new Error('商品目录变动，请重新同步');
+        }
+        return { items, total: first.total };
+    }
+
     async getProductsByIds(ids: string[]): Promise<HardwareItem[]> {
         if (!ids || ids.length === 0) return [];
         try {
@@ -355,8 +385,7 @@ class StorageService {
         for (const p of products) {
             await ApiService.post('/products', p);
         }
-        clearProductListCache();
-        window.dispatchEvent(new Event('xiaoyu-storage-update'));
+        notifyCatalogChange('products');
     }
 
     async saveProduct(product: HardwareItem, options?: { forcePriceUpdate?: boolean }) {
@@ -364,24 +393,21 @@ class StorageService {
             ...product,
             ...(options?.forcePriceUpdate ? { force_price_update: true } : {})
         });
-        clearProductListCache();
-        window.dispatchEvent(new Event('xiaoyu-storage-update'));
+        notifyCatalogChange('products');
     }
 
     /**
      * 增量更新产品：只发送修改的字段，避免覆盖其他管理员的修改
      * 用于 toggleRecommended/toggleDiscount/toggleStatus 等非价格操作
      */
-    async patchProduct(id: string, fields: Partial<HardwareItem>) {
+    async patchProduct(id: string, fields: Partial<HardwareItem> & { force_price_update?: boolean }) {
         await ApiService.put(`/products/${id}`, fields);
-        clearProductListCache();
-        window.dispatchEvent(new Event('xiaoyu-storage-update'));
+        notifyCatalogChange('products');
     }
 
     async deleteProduct(id: string) {
         await ApiService.delete(`/products/${id}`);
-        clearProductListCache();
-        window.dispatchEvent(new Event('xiaoyu-storage-update'));
+        notifyCatalogChange('products');
     }
 
     // --- Configs ---
@@ -449,7 +475,7 @@ class StorageService {
             await ApiService.post('/configs', c);
         }
         this.logNewConfig();
-        window.dispatchEvent(new Event('xiaoyu-storage-update'));
+        notifyCatalogChange('configs');
     }
 
     // --- Settings ---
@@ -494,7 +520,7 @@ class StorageService {
     async submitShowcase(configId: string, images: string[], message?: string): Promise<ConfigItem | null> {
         try {
             const res = await ApiService.put(`/configs/${configId}/showcase`, { images, message });
-            window.dispatchEvent(new Event('xiaoyu-storage-update'));
+            notifyCatalogChange('configs');
             return res as ConfigItem;
         } catch (e) {
             console.error('Failed to submit showcase', e);
@@ -505,7 +531,7 @@ class StorageService {
     async auditShowcase(configId: string, status: 'approved' | 'rejected'): Promise<ConfigItem | null> {
         try {
             const res = await ApiService.put(`/configs/admin/${configId}/showcase/audit`, { status });
-            window.dispatchEvent(new Event('xiaoyu-storage-update'));
+            notifyCatalogChange('configs');
             return res as ConfigItem;
         } catch (e) {
             console.error('Failed to audit showcase', e);
@@ -1090,14 +1116,14 @@ class StorageService {
 
     async saveConfig(config: ConfigItem) {
         const saved = await ApiService.post('/configs', config);
-        window.dispatchEvent(new Event('xiaoyu-storage-update'));
+        notifyCatalogChange('configs');
         return saved;
     }
 
     async updateConfig(config: ConfigItem) {
         if (!config.id) return;
         await ApiService.put(`/configs/${config.id}`, config);
-        window.dispatchEvent(new Event('xiaoyu-storage-update'));
+        notifyCatalogChange('configs');
     }
 
     // --- Settings ---

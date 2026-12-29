@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RefreshCw, RotateCcw, Search, Sparkles, X } from 'lucide-react';
-import { BuildEntry, Category, HardwareItem } from '../../types/clientTypes';
+import { BuildEntry, HardwareItem } from '../../types/clientTypes';
 import { CATEGORY_MAP } from '../../data/clientData';
 import { storage } from '../../services/storage';
 import { getBuildItem, getHardwareCompatibility, hasOverlap, normalizeBrand } from '../../utils/hardwareCompatibility';
@@ -22,16 +22,6 @@ interface PickerPosition {
     maxHeight: number;
     top: number;
     width: number;
-}
-
-const productRequests = new Map<Category, Promise<HardwareItem[]>>();
-
-function loadProducts(category: Category) {
-    const cached = productRequests.get(category);
-    if (cached) return cached;
-    const request = storage.getProducts(1, 2000, category).then((result) => result.items);
-    productRequests.set(category, request);
-    return request;
 }
 
 function getCpuBrand(item: HardwareItem) {
@@ -264,21 +254,25 @@ export function StreamerHardwarePicker({ anchorElement, buildList, entry, onClos
     }, [anchorElement]);
 
     useEffect(() => {
-        let active = true;
-        setIsLoading(true);
-        setLoadFailed(false);
-        loadProducts(entry.category)
-            .then((items) => {
-                if (active) setProducts(items);
-            })
-            .catch(() => {
-                if (active) setLoadFailed(true);
-            })
-            .finally(() => {
-                if (active) setIsLoading(false);
-            });
+        let version = 0;
+        const reload = async () => {
+            const current = ++version;
+            setIsLoading(true);
+            setLoadFailed(false);
+            try {
+                const { items } = await storage.getCatalog(false, entry.category);
+                if (current === version) setProducts(items);
+            } catch {
+                if (current === version) setLoadFailed(true);
+            } finally {
+                if (current === version) setIsLoading(false);
+            }
+        };
+        reload();
+        window.addEventListener('xiaoyu-storage-update', reload);
         return () => {
-            active = false;
+            version++;
+            window.removeEventListener('xiaoyu-storage-update', reload);
         };
     }, [entry.category]);
 

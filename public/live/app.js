@@ -169,11 +169,27 @@ function trustedPhoto(value){
  if(value==='https://imgheybox.max-c.com/web/bbs/2026/05/25/e97790f7783f741619371f44e2ad891c/thumb.png')return value
  if(referenceSources.has(value))return value
  if(value.startsWith(photoOrigin+'/uploads/'))value=value.slice(photoOrigin.length)
- if(/^\/uploads\/[\w-]+\.(?:avif|webp|png|jpe?g)$/i.test(value))return photoOrigin+value
+ if(/^\/uploads\/[\w-]+\.(?:avif|webp|png|gif|jpe?g)$/i.test(value))return photoOrigin+value
  if(/^https:\/\/(?:dlcdnwebimgs\.asus\.com(?:\.cn)?|storage-asset\.msi\.com)\/[\w./%()-]+$/i.test(value))return value
  return ''
 }
-const photoRefs=new Map()
+// Both the catalog and a later batch lookup must reject known mismatched images.
+function catalogPhoto(id,value){
+ const src=trustedPhoto(value)
+ if(src===window.liveSupersededPhotos?.[id])return ''
+ if(id.startsWith('5cd03183-')&&/5167731a-f3ea-4238-9c7d-f950d0ef838c/i.test(src))return ''
+ return src
+}
+function setCatalogPhoto(x,id,src){
+ const ref=window.livePhotoReferences?.[id]
+ photoRefs.delete(x)
+ x.img=src
+ if(src && ref && (src===ref.src||src===ref.alternate))photoRefs.set(x,ref)
+ else if(src.startsWith(photoOrigin+'/uploads/ref-')){
+   photoRefs.set(x,{label:'外观参考',note:'图片仅供外观参考，版本和数量以配单为准。'})
+ }
+}
+const photoRefs=new WeakMap()
 for(const x of db.list){
  const uuid=Plaza6.uuid(x.id),ref=window.livePhotoReferences?.[uuid]
  if(!x.img)x.img=trustedPhoto(window.liveProductPhotos?.[uuid])
@@ -227,7 +243,7 @@ function optionThumb(x,failed=false){
 
 // Resolve missing or broken photos only for displayed items. A delayed response
 // must never replace another model, change the quote, or reset a search field.
-const photoQueue=new Set(), nextLookup=new Map(), failedSource=new Map()
+const photoQueue=new Set(), nextLookup=new Map(), failedSource=new WeakMap()
 let photoTimer
 // Some regional CDN requests stall without firing an error. Race an identical
 // asset only while the current product is still visible and waiting.
@@ -251,7 +267,7 @@ function watchVendorPhoto(x,src){
  },1200)
 }
 function queuePhoto(x){
- if(cast || !Plaza6.uuid(x.id) || Date.now()<(nextLookup.get(x.id)||0))return
+ if(cast || x.unavailable || !Plaza6.uuid(x.id) || Date.now()<(nextLookup.get(x.id)||0))return
  photoQueue.add(x)
  clearTimeout(photoTimer)
  photoTimer=setTimeout(loadPhotos,180)
@@ -321,17 +337,11 @@ async function loadPhotos(){
    const products=new Map(rows.map(p=>[p.id,p]))
    for(const x of pending){
      const record=products.get(Plaza6.uuid(x.id))
-     if(record?.category!==x.c || (x.img && !photoRefs.has(x)))continue
-     const src=trustedPhoto(record.image)
-     // The old Cronox entry points to a Hyperion chassis. Never restore that photo.
-     if(x.id==='5cd03183' && /5167731a-f3ea-4238-9c7d-f950d0ef838c/i.test(src))continue
+     if(byID[x.id]!==x || record?.category!==x.c || (x.img && !photoRefs.has(x)))continue
+     const src=catalogPhoto(record.id,record.image)
      if(!src || src===photoURL(x) || src===failedSource.get(x)?.src)continue
-     if(src===window.liveSupersededPhotos?.[record.id])continue
-     if(src.startsWith(photoOrigin+'/uploads/ref-')){
-       photoRefs.set(x,{label:'外观参考',note:'图片仅供外观参考，版本和数量以配单为准。'})
-     }else photoRefs.delete(x)
      failedSource.delete(x)
-     x.img=src
+     setCatalogPhoto(x,record.id,src)
      repaintPhoto(x)
    }
  }catch{ /* Offline: retain model, specs and local previews. */ }
@@ -519,8 +529,8 @@ function previewMatches(value){
  const fold=s=>compact(s).replace(/星曜/g,'星耀').replace(/rtx(?=5080)/g,'')
  const terms=value.split(/\s+/).map(fold).filter(Boolean)
  if(!terms.length||terms.join('').length<2)return []
- return [window.livePhotoOnly,...(accessories||[])].filter(x=>{
-   if(!x||!trustedPhoto(x.image))return false
+ return [...(lastProducts?[]:[window.livePhotoOnly]),...(accessories||[])].filter(x=>{
+   if(!x||!catalogPhoto(x.id,x.image))return false
    const target=fold(x.brand+x.model)
    return terms.every(s=>target.includes(s))
  }).slice(0,3)
@@ -535,7 +545,7 @@ async function loadAccessories(){
    })
    if(!res.ok)return
    const data=await res.json()
-   if(!Array.isArray(data.items))return
+   if(lastProducts||!Array.isArray(data.items))return
    accessories=data.items.filter(x=>x?.category==='accessory'&&x.status==='active'&&typeof x.model==='string'&&trustedPhoto(x.image))
    if(mode==='search'&&!cachedResults.length&&!Desk.browsing()&&previewMatches(q).length){
      refreshBoard()
@@ -688,7 +698,17 @@ function received(v){
 function refreshBoard(){if(Desk.browsing())return;const from=pointerPosition();board.innerHTML=mode==='talk'?Talk.screen():mode==="compare"&&state.orders[compare]?compared():stage();movePointer(from);fitText();if(mode==='talk')Talk.fitModels();broadcastView()}
 // Search and quotes share the same active inventory. Retain old IDs for saved builds.
 const productsKey='diyxx-live-products-v1'
-let loadingProducts=false,lastProducts=0
+let loadingProducts=false,lastProducts=0,retryProducts
+function scheduleProducts(delay){
+ clearTimeout(retryProducts)
+ retryProducts=setTimeout(syncProducts,delay)
+}
+function deferProducts(){
+ if(!Desk.active()&&!modal&&!$('#board input:focus, #board textarea:focus')&&!composingQuery)return false
+ $('#syncProducts').textContent='待同步'
+ scheduleProducts(2000)
+ return true
+}
 function pinUnits(order){
  for(const k of keys)if(item(k,order))order.prices[k]??=unit(k,order)
 }
@@ -700,28 +720,33 @@ function applyProducts(rows){
       (Plaza6.uuid(id)&&Plaza6.uuid(id)!==full)||!keys.includes(c)||!Number.isFinite(p)||p<=0||
       typeof b!=='string'||typeof n!=='string'||!n||previous&&previous.c!==c)throw Error('商品数据异常')
    seen.add(id)
-   const x={score:0,watts:Number(s?.power_draw)||0,fps:null,...previous,id,c,b,n,p,
-     img:previous?.img&&!photoRefs.has(previous)?previous.img:trustedPhoto(img)||previous?.img||'',s:{...previous?.s,...s}}
+   // A successful catalog read replaces fields, including intentionally cleared ones.
+   const x={score:0,fps:null,...previous,id,c,b,n,p,unavailable:false,s:s||{},img:catalogPhoto(full,img),
+     watts:Number(s?.power_draw??previous?.watts)||0}
    next.push(x)
  }
  if(!next.length)throw Error('商品目录为空')
  const entries=next.map(searchEntry)
  next.forEach((x,i)=>{
    const old=byID[x.id]
-   if(old&&photoRefs.has(old)&&old.img===x.img)photoRefs.set(x,photoRefs.get(old))
    if(old)photoRefs.delete(old)
+   setCatalogPhoto(x,rows[i][0],x.img)
    byID[x.id]=x
    Plaza6.registerProduct(rows[i][0],x)
  })
+ for(const old of db.list)if(!seen.has(old.id)){
+   old.unavailable=true
+   photoRefs.delete(old)
+   old.img=''
+ }
  db.list=next
  index=entries
 }
 async function syncProducts(){
- if(loadingProducts||cast)return
- if(Desk.active()||modal){
-   if(!lastProducts)setTimeout(syncProducts,5000)
-   return
- }
+ if(cast)return
+ clearTimeout(retryProducts)
+ if(loadingProducts){scheduleProducts(1000);return}
+ if(deferProducts())return
  loadingProducts=true
  const button=$('#syncProducts'),controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000)
  button.textContent='同步中…'
@@ -745,23 +770,19 @@ async function syncProducts(){
        const liveKind=peripherals[x.category]
        return [x.id,liveKind?'accessory':x.category,(x.brand||'').trim(),x.model.trim(),Number(x.price),trustedPhoto(x.image),liveKind?{...x.specs,liveKind}:x.specs||{}]
      })
-   if(Desk.active()||modal){
-     button.textContent='待同步'
-     setTimeout(syncProducts,5000)
-     return
-   }
+   if(deferProducts())return
    const picked=cachedResults[sel]?.id
    applyProducts(active)
+   accessories=rows.filter(x=>x.category==='accessory'&&x.status==='active'&&x.price>0)
    if(lastScore)lastScore.retryAt=0
    lastProducts=Date.now()
    try{localStorage.setItem(productsKey,JSON.stringify(active))}catch{}
    button.textContent='已同步 '+new Date().toTimeString().slice(0,5)
    for(const order of state.orders)if(!order.final)Desk.validateDeal(order)
    if(mode==='search'&&picked)sel=Math.max(0,find(q,scope).findIndex(x=>x.id===picked))
-   if(mode!=='talk'&&!$('#board input:focus')&&!$('#board textarea:focus'))draw()
-   else payUI()
+   draw()
  }catch{
-   button.textContent='价格未同步 · 重试'
+   button.textContent='商品未同步 · 重试'
  }finally{clearTimeout(timer);loadingProducts=false}
 }
 function startProducts(){
@@ -771,14 +792,17 @@ function startProducts(){
    if(rows)applyProducts(rows)
  }catch{}
  $('#syncProducts').addEventListener('click',syncProducts)
- const refresh=()=>{if(!document.hidden&&Date.now()-lastProducts>120000)syncProducts()}
+ const refresh=()=>{if(!document.hidden&&!loadingProducts&&Date.now()-lastProducts>120000)syncProducts()}
+ window.addEventListener('storage',e=>{if(e.key==='diyxx-products-changed')scheduleProducts(300)})
+ window.addEventListener('online',syncProducts)
+ document.addEventListener('visibilitychange',refresh)
  window.addEventListener('focus',refresh)
  window.setInterval?.(refresh,180000)
  syncProducts()
 }
 
 function headUI(){
- $('#top').innerHTML=`<div class="wordmark" title="商品与报价来自本站在售目录"><img class="logo" src="logo.svg" alt="DIYXX"><i></i><span class="name">直播配单台</span><button id="syncProducts" type="button" class="sub" title="点击刷新商品和单价">同步中…</button></div><div class="cluster">${B('callStats','连麦统计','','btn')+B('cast','直播窗口','split','btn ink')}</div>`
+ $('#top').innerHTML=`<div class="wordmark" title="商品与报价来自本站在售目录"><img class="logo" src="logo.svg" alt="DIYXX"><i></i><span class="name">直播配单台</span><button id="syncProducts" type="button" class="sub" title="点击同步商品图片、规格和价格">同步中…</button></div><div class="cluster">${B('callStats','连麦统计','','btn')+B('cast','直播窗口','split','btn ink')}</div>`
 }
 function planUI(){
  const i=state.lastIdx!==state.idx&&state.orders[state.lastIdx]?state.lastIdx:state.orders.findLastIndex((a,n)=>n!==state.idx)

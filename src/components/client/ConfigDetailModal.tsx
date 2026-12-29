@@ -2,7 +2,7 @@ import React from 'react';
 import { X, Heart, Share2, CheckCircle2 } from 'lucide-react';
 import { ConfigTemplate, HardwareItem } from '../../types/clientTypes';
 import { UserItem } from '../../types/adminTypes';
-import { HARDWARE_DB, CATEGORY_MAP } from '../../data/clientData';
+import { CATEGORY_MAP } from '../../data/clientData';
 import { getIconByCategory } from './Shared';
 import { storage } from '../../services/storage';
 import ConfirmModal from '../common/ConfirmModal';
@@ -23,27 +23,36 @@ export function ConfigDetailModal({ config, onClose, onLoad, showToast, onToggle
     const [isDeleteModalOpen, setIsDeleteModalOpen] = React.useState(false);
     const [isDeleting, setIsDeleting] = React.useState(false);
 
-    // Initial Load
+    const [readingParts, setReadingParts] = React.useState(true);
     React.useEffect(() => {
-        const loadInitialData = async () => {
-            // Extract all hardware IDs from the config
-            const productIds: string[] = [];
-            hardwareEntries.forEach(([, val]) => {
-                if (typeof val === 'string') productIds.push(val);
-                else if (val && typeof val === 'object' && (val as any).id) productIds.push((val as any).id);
-            });
-
-            const [fetchedComments, fetchedProducts, fetchedUsers] = await Promise.all([
-                storage.getComments(config.id),
-                storage.getProductsByIds(productIds), // Fetch only the products in this config
-                storage.getUsers()
-            ]);
-            setComments(fetchedComments);
-            setAllProducts(fetchedProducts);
-            setUsers(fetchedUsers);
-        };
-        loadInitialData();
+        let current = true;
+        Promise.all([storage.getComments(config.id), storage.getUsers()]).then(([comments, users]) => {
+            if (!current) return;
+            setComments(comments);
+            setUsers(users);
+        });
+        return () => { current = false; };
     }, [config.id]);
+
+    React.useEffect(() => {
+        const ids = hardwareEntries.map(([, val]) => typeof val === 'string' ? val : (val as any)?.id).filter(Boolean);
+        let version = 0;
+        const refresh = async () => {
+            const request = ++version;
+            setReadingParts(true);
+            const products = await storage.getProductsByIds(ids);
+            if (version !== request) return;
+            setAllProducts(products);
+            setReadingParts(false);
+            setPreviewImage(null);
+        };
+        refresh();
+        window.addEventListener('xiaoyu-storage-update', refresh);
+        return () => {
+            version++;
+            window.removeEventListener('xiaoyu-storage-update', refresh);
+        };
+    }, [hardwareEntries]);
 
     // Update listeners
     React.useEffect(() => {
@@ -60,9 +69,7 @@ export function ConfigDetailModal({ config, onClose, onLoad, showToast, onToggle
             if (id.isCustom) return { brand: '自定义', model: id.name, price: id.price || 0, image: null, category: 'custom' };
             id = id.id;
         }
-        const p = allProducts.find(i => i.id === id);
-        if (p) return p;
-        return HARDWARE_DB.find(i => i.id === id);
+        return allProducts.find(i => i.id === id);
     };
 
     const [previewImage, setPreviewImage] = React.useState<string | null>(null);
@@ -257,7 +264,7 @@ export function ConfigDetailModal({ config, onClose, onLoad, showToast, onToggle
                                             {getIconByCategory(category)}
                                         </div>
                                         <div className="flex-1">
-                                            <div className="text-[10px] text-slate-400 font-bold">商品已下架</div>
+                                            <div className="text-[10px] text-slate-400 font-bold">{readingParts ? '正在读取配件…' : '未读取到配件，请刷新核对'}</div>
                                             <div className="text-xs font-mono text-slate-300">ID: {typeof itemId === 'object' ? (itemId as any).id || (itemId as any).name || JSON.stringify(itemId) : itemId}</div>
                                         </div>
                                     </div>

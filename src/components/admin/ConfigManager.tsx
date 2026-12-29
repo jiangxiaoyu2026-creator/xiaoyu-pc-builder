@@ -1,5 +1,5 @@
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { Download, Star, Eye, Search } from 'lucide-react';
 import { ConfigItem, HardwareItem, Category } from '../../types/adminTypes';
 import { CATEGORY_MAP } from '../../data/adminData';
@@ -20,25 +20,30 @@ export default function ConfigManager() {
     const [sortConfig, setSortConfig] = useState<{ key: keyof ConfigItem, direction: 'asc' | 'desc' } | null>({ key: 'createdAt', direction: 'desc' });
     const [searchTerm, setSearchTerm] = useState('');
     const [auditConfig, setAuditConfig] = useState<ConfigItem | null>(null);
+    const requestId = useRef(0);
     const loadData = async () => {
+        const id = ++requestId.current;
         setLoading(true);
         try {
             const [cResult, pResult] = await Promise.all([
                 storage.getAdminConfigs(page, pageSize, statusFilter),
-                storage.getAdminProducts(1, 1000) // Products still needed for mapping display
+                storage.getCatalog(true) // Products still needed for mapping display
             ]);
+            if (requestId.current !== id) return;
             setConfigs(cResult.items);
             setTotal(cResult.total);
             setProducts(pResult.items);
         } catch (error) {
             console.error('Failed to load configs:', error);
         } finally {
-            setLoading(false);
+            if (requestId.current === id) setLoading(false);
         }
     };
 
     useEffect(() => {
         loadData();
+        window.addEventListener('xiaoyu-storage-update', loadData);
+        return () => window.removeEventListener('xiaoyu-storage-update', loadData);
     }, [page, statusFilter]);
 
     const handleStatusChange = async (id: string, newStatus: ConfigItem['status']) => {

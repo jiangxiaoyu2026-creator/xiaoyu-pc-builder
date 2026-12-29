@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Share2, User, Save, Menu, X, Monitor, Zap, LayoutGrid, ShoppingBag, Info, Trash2, ArrowRight, ChevronDown, Check, Sparkles, BookOpen, RefreshCw, ChevronRight, Gamepad2, TrendingUp, Trophy } from 'lucide-react';
 import { BuildEntry, ConfigTemplate, Category, UserItem, StreamerLiveMeta } from '../types/clientTypes';
-import { DEFAULT_BUILD_TEMPLATE, HARDWARE_DB } from '../data/clientData';
+import { DEFAULT_BUILD_TEMPLATE } from '../data/clientData';
 import { storage } from '../services/storage';
 import { libraryEntry } from '../services/configLibrary';
 import LoginModal from '../components/common/LoginModal';
@@ -200,15 +200,18 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
 
     const [allProducts, setAllProducts] = useState<import('../types/clientTypes').HardwareItem[]>([]);
 
+    const loadVersion = useRef(0);
     const loadData = async () => {
+        const version = ++loadVersion.current;
         try {
             const [user, s, configs, productsRes] = await Promise.all([
                 storage.refreshCurrentUser(),
                 storage.getPricingStrategy(),
                 storage.getConfigs({ pageSize: 100, sortBy: 'new' }),
-                storage.getProducts(1, 1000)
+                storage.getCatalog()
             ]);
 
+            if (version !== loadVersion.current) return;
             setCurrentUser(user);
             setSettings(s);
             setAllProducts(productsRes.items);
@@ -423,6 +426,10 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
             // Fetch specific products by IDs from server
             const productsList = await storage.getProductsByIds(productIds);
 
+            if (productIds.some(id => !productsList.some(p => p.id === id))) {
+                showToast('部分配件未读取到，请刷新后重试。原配置已保留。');
+                return;
+            }
             const newList = DEFAULT_BUILD_TEMPLATE.map(entry => {
                 // @ts-ignore
                 const itemId = config.items?.[entry.category] || config.items?.[entry.id]; // Try both
@@ -439,8 +446,7 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
                         }
                     }
                     
-                    // Find in fetched products OR fallback to HARDWARE_DB
-                    const adminItem = productsList.find((h: any) => h.id === idToFind) || HARDWARE_DB.find(h => h.id === idToFind);
+                    const adminItem = productsList.find((h: any) => h.id === idToFind);
                     let clientItem = null;
                     if (adminItem) {
                         clientItem = {

@@ -41,7 +41,7 @@ function useGpuOffers(active: boolean, data: FpsLibrary) {
     useEffect(() => {
         if (!active || offers) return;
         let cancelled = false;
-        storage.getProducts(1, 2000, 'gpu').then(({items}) => {
+        storage.getCatalog(false, 'gpu').then(({items}) => {
             if (cancelled) return;
             const next = new Map<string, GpuOffer>();
             for (const item of items) {
