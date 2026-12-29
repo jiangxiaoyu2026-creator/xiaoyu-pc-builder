@@ -8,8 +8,18 @@ const html=read('index.html').replace(/<script src="([^"?]+).*?><\/script>/g,(_,
 let now=1800000000000
 const clients=[],errors=[],clock='diyxx-live-call-timer',channel='diyxx-cast-v2'
 const vc=new VirtualConsole().on('jsdomError',err=>errors.push(err.detail?.stack||err.message))
-function openWindow(view=false,saved={},session=null){
+function openWindow(view=false,saved={},session=null,audio=false){
+ const sounds=[]
+ let contexts=0
  const dom=new JSDOM(html,{url:'https://diyxx.com/live/'+(view?'?cast=1':''),runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:vc,beforeParse(w){
+   if(audio)w.AudioContext=class{
+     constructor(){contexts++;this.state='running';this.currentTime=0}
+     createBuffer(_,n,rate){const arr=new Float32Array(n);return {getChannelData:()=>arr,duration:n/rate}}
+     createGain(){return {connect(){},disconnect(){},gain:{setTargetAtTime(){}}}}
+     createBufferSource(){
+       return {connect(gain){this.gain=gain.gain},disconnect(){},stop(){this.stopped=true},start(){sounds.push(this)}}
+     }
+   }
    w.fetch=async()=>({ok:false})
    w.Date.now=()=>now
    w.HTMLElement.prototype.scrollTo=w.HTMLElement.prototype.scrollIntoView=()=>{}
@@ -30,11 +40,11 @@ function openWindow(view=false,saved={},session=null){
  const budget=v=>{click('meta:budget');fill('.liveMetaInput',v);key('Enter')}
  const price=v=>{click('price');fill('#liveDeal',v);key('Enter')}
  const close=()=>{clients.splice(clients.indexOf(w.pipe),1);w.close()}
- return {w,el,key,click,fill,budget,price,close,tick:()=>d.dispatchEvent(new w.Event('visibilitychange'))}
+ return {w,el,key,click,fill,budget,price,close,sounds,contexts:()=>contexts,tick:()=>d.dispatchEvent(new w.Event('visibilitychange'))}
 }
 async function test(){
 const settled=()=>new Promise(r=>setImmediate(r))
-let h=openWindow(),v=openWindow(true)
+let h=openWindow(false,{},null,true),v=openWindow(true,{},null,true)
 function advance(ms){now+=ms;h.tick();v.tick()}
 function verify(){
  assert.deepEqual(errors,[])
@@ -58,6 +68,8 @@ function state(kind,text){
 try{
  await settled()
  verify()
+ assert.equal(h.contexts(),0)
+ assert.equal(v.el('#soundToggle'),null)
  let popup
  h.w.open=url=>{popup=new URL(url);return {}}
  h.click('cast')
@@ -77,6 +89,12 @@ try{
    glow=h.el('.paceGlow')
    lastPace=pace
  }
+ assert.deepEqual(h.sounds.map(s=>s.buffer.duration),[.22,.405,1.36])
+ assert.equal(v.contexts(),0)
+ assert.equal(v.sounds.length,0)
+ h.price('6500');h.budget('5000')
+ assert.equal(h.sounds.length,3,'timer must win over a simultaneous budget change')
+ assert.equal(h.sounds[2].stopped,undefined)
  const legacy={s:'<div>旧版预算</div>'}
  v.w.pipe.onmessage({data:legacy})
  v.w.dispatchEvent(new v.w.StorageEvent('storage',{key:channel,newValue:JSON.stringify(legacy)}))
@@ -90,9 +108,12 @@ try{
  assert.equal(v.el('#board').dataset.clock,'07:00')
  assert.equal(v.el('.paceGlow').style.getPropertyValue('--wave-delay'),'-650ms')
  assert.equal(h.el('.paceGlow').style.getPropertyValue('--wave-delay'),'0ms')
- h.close();h=openWindow(false,{},JSON.stringify({start}))
+ h.el('.callTimer').click()
+ assert.equal(h.sounds[2].stopped,true)
+ h.close();h=openWindow(false,{},JSON.stringify({start}),true)
  await settled()
  advance(850);verify()
+ assert.equal(h.sounds.length,0,'no playback on reload')
  assert.equal(h.el('#board').dataset.clock,'07:01')
  h.el('.callTimer').click();verify()
  assert.equal(h.el('#board').dataset.clock,undefined)
@@ -104,14 +125,17 @@ try{
  h.click('nextSession');assert(h.el('.callStats').textContent.includes('已结束0 麦'))
  h.click('close')
  console.log('PASS | 两端计时、四个提醒、后台恢复、重开窗口、结束和场次统计')
- h.price('6500');h.budget('8k')
+ assert.equal(h.sounds.length,0,'no catch-up after a suspended tab')
+ h.budget('');h.price('6500');h.budget('8k')
  state('safe','还剩 ¥1,500')
  assert.equal(h.el('.balance .budgetMark em').textContent,'¥1,500')
  const header=h.el('.wrap-budget').outerHTML
  h.price('7200');state('near','仅剩 ¥800')
  h.price('7999.99');state('near','仅剩 ¥0.01')
  h.price('8000');state('exact','刚好达标')
+ assert.equal(h.sounds.length,0)
  h.price('8000.01');state('over','超预算 ¥0.01')
+ assert.equal(h.sounds.length,1)
  assert.equal(v.el('#board').dataset.impact,'exceeded')
  const beat=parseInt(h.el('#board').style.getPropertyValue('--halo-beat'),10)
  assert.equal(beat,760)
@@ -129,7 +153,9 @@ try{
    assert.equal(page.el('.balance .budgetMark em').textContent,'¥1,000')
    assert.equal(page.el('#board').style.getPropertyValue('--spent'),'')
  }
+ assert.equal(h.sounds.length,1,'no duplicate on further overspend')
  h.price('7800');state('near','仅剩 ¥200')
+ assert.equal(h.sounds.length,2)
  assert.equal(v.el('#board').dataset.impact,'back')
  advance(1000);verify()
  assert.equal(v.el('#board').dataset.impact,'back')
@@ -145,6 +171,7 @@ try{
  h.budget(String(original))
  h.el('.callTimer').click();advance(300000)
  const hostGlow=h.el('.paceGlow'),viewerGlow=v.el('.paceGlow')
+ const count=h.sounds.length
  h.click('row:fan')
  const card=h.el('.optionCard.picked')
  h.budget('99999');verify()
@@ -161,11 +188,14 @@ try{
    assert.equal(v.el('#board').dataset.budget,'exact')
  }
  h.key('Escape');state('exact','刚好达标')
+ assert.equal(h.sounds.length,count)
  h.click('row:fan');h.key('Enter');verify()
+ assert.equal(h.sounds.length,count+1)
  assert.equal(v.el('#board').dataset.impact,'exceeded')
  assert.equal(v.el('#frame').dataset.pace,'4')
  assert.equal(h.el('#query'),h.w.document.activeElement)
  h.key('Escape');h.click('remove:fan');state('exact','刚好达标')
+ assert.equal(h.sounds.length,count+1,'do not chatter on rapid corrections')
  assert.equal(v.el('#board').dataset.impact,'back')
  advance(2000)
  h.click('meta:notePrice');h.fill('.liveMetaInput','100');h.key('Enter');verify()
@@ -191,6 +221,39 @@ try{
  assert.equal(v.el('#frame').dataset.pace,'3')
  h.el('.callTimer').click();verify()
  console.log('PASS | 试选预览、取消、键盘确认、备注、优惠、并发提醒、隐私与焦点')
+ h.el('#soundOptions').click()
+ assert(!h.el('#soundPanel').hidden)
+ for(const name of ['ready','close','escape','exceeded','back']){
+   h.el('[data-hear="'+name+'"]').click()
+   const {buffer,gain}=h.sounds.at(-1),data=buffer.getChannelData(0)
+   const peak=data.reduce((x,y)=>Math.max(x,Math.abs(y)),0)
+   assert(peak>.1&&peak*.4<.95&&gain.value===.14)
+   assert.equal(Math.abs(data[0])+Math.abs(data.at(-1)),0)
+ }
+ h.fill('#soundPanel input[type=range]','27')
+ h.el('#soundPanel input[type=checkbox]').click()
+ const total=h.sounds.length
+ advance(3000);h.price('6400');h.budget('5000');advance(500);h.budget('8000')
+ assert.equal(h.sounds.length,total)
+ h.el('[data-hear=escape]').click()
+ h.el('#soundToggle').click()
+ assert(h.sounds.at(-1).stopped)
+ const pref='diyxx-live-sound-v1',settings=h.w.localStorage.getItem(pref)
+ h.close();h=openWindow(false,{[pref]:settings},null,true)
+ await settled()
+ assert.equal(h.el('#soundPanel output').textContent,'27%')
+ assert(!h.el('#soundPanel input[type=checkbox]').checked)
+ h.el('.callTimer').click();advance(180000);advance(90000);advance(30000);advance(120000)
+ assert.equal(h.sounds.length,0)
+ assert.equal(h.contexts(),0)
+ h.el('#soundToggle').click();h.el('[data-hear=escape]').click()
+ assert.equal(h.sounds[0].gain.value,.108)
+ assert(!JSON.stringify(h.w.localStorage.getItem(channel)).includes('soundPanel'))
+ h.close();h=openWindow()
+ h.el('[data-hear=escape]').click();await settled()
+ assert(h.el('#soundPanel [role=status]').textContent.includes('未播放'))
+ h.el('.callTimer').click();advance(180000);advance(90000);verify()
+ console.log('PASS | 撤离音效、双端去重、静音、试听、音量记忆、预算防连响、音频不可用降级')
 }finally{await settled();h.close();v.close()}
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

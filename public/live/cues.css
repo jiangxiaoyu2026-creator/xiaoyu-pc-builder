@@ -126,3 +126,37 @@
  #board[data-impact] .balance .budgetMark em::before{animation:none!important}
  .paceGlow::before{opacity:.52}
 }
+/* Sound controls are outside the captured board. */
+#top .cluster{position:relative}
+.soundControl{display:flex;align-items:stretch;height:38px;color:var(--vio);background:var(--lav);border-radius:9px;font-size:14px;font-weight:600}
+#soundToggle{padding:0 9px 0 12px;gap:6px;white-space:nowrap;border-radius:9px 0 0 9px}
+#soundOptions{padding:0 7px;border-left:1px solid #5445e51c;border-radius:0 9px 9px 0}
+#soundOptions[aria-expanded=true] svg{transform:rotate(180deg)}
+#soundToggle[aria-pressed=true] .mute,#soundToggle[aria-pressed=false] .wave{display:none}
+.soundControl:has([aria-pressed=false]){background:var(--soft);color:var(--mut)}
+.soundControl button:hover:not(:disabled){background:#5345e511;color:var(--vio)}
+#soundPanel{
+ position:absolute;z-index:12;top:calc(100% + 8px);right:0;width:min(298px,calc(100vw - 20px));
+ max-height:calc(100dvh - 76px);overflow:auto;padding:12px;border:1px solid var(--edge);
+ color:var(--ink);background:#fff;border-radius:15px;box-shadow:0 10px 36px #17193224
+}
+#soundPanel label,#soundPanel button{display:flex;align-items:center;gap:10px;width:100%;padding:0 9px;height:39px;justify-content:space-between}
+#soundPanel input{accent-color:var(--vio);cursor:pointer}
+#soundPanel input[type=range]{flex:1;min-width:0}
+#soundPanel output{width:39px;text-align:right;color:var(--vio);font-variant-numeric:tabular-nums}
+#soundPanel button{border-radius:8px;font-weight:550}
+#soundPanel button small{min-width:42px;color:var(--mut);text-align:left;font-variant-numeric:tabular-nums}
+#soundPanel button span{margin-left:auto;color:var(--vio);font-size:13px}
+#soundPanel .budgetAudio{margin-top:5px;border-top:1px solid var(--edge)}
+#soundPanel input[type=checkbox]{width:17px;height:17px}
+#soundPanel p{font-size:12px;color:var(--mut);line-height:1.55;margin:7px 9px 2px;font-weight:400}
+#soundPanel [role=status]{color:var(--amber)}
+#soundPanel [role=status]:empty{display:none}
+@media(max-width:680px){
+ .soundControl{height:34px}
+ #soundToggle{padding:0 8px}
+ #soundToggle span{display:none}
+ #soundOptions{padding:0 5px}
+}
+@media(max-width:460px){#top .logo{display:none}}
+@media(max-width:340px){#top{padding:0 6px;gap:3px}#top .cluster{gap:3px}#top .btn{padding:0 4px}}

@@ -19,7 +19,12 @@ const LiveCues=(()=>{
    if(step)board.dataset.clock=duration(ms)
    else delete board.dataset.clock
    if(button)button.firstElementChild.textContent=duration(ms)
-   if(frame.dataset.pace!==String(step)){
+   const previousStep=Number(frame.dataset.pace)
+   if(previousStep!==step){
+     // Never replay a missed warning on reload or when waking a suspended tab.
+     if(!cast&&previousStep>0&&step===previousStep+1&&step>=3&&ms-milestones[step-2]<2000){
+       window.LiveSound?.play(['ready','close','escape'][step-3])
+     }
      frame.dataset.pace=step
      // A fresh wave per threshold, independent of price and search redraws.
      frame.querySelector('.paceGlow')?.remove()
@@ -72,7 +77,7 @@ const LiveCues=(()=>{
    button.addEventListener('click',()=>{
      const now=Date.now()
      elapsed=start?Math.max(0,now-start):0
-     if(start)records.push(elapsed)
+     if(start){records.push(elapsed);window.LiveSound?.stop()}
      start=start?0:now
      saveTimer()
      update()
@@ -120,6 +125,7 @@ const LiveCues=(()=>{
    else if(previous.over!==over){
      impact=over?'exceeded':'back'
      when=Date.now()
+     if(!cast&&board.querySelector('.bill:not(.draftBill) .balance .budgetMark'))window.LiveSound?.play(impact)
    }
    previous={id:a.id,over}
    return {start,kind:info?.kind,impact,when}

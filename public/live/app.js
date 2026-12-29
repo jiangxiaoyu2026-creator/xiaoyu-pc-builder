@@ -1096,6 +1096,7 @@ if(bc){bc.onmessage=e=>received(e.data);bc.postMessage('hello')}window.addEventL
 if(bc)bc.onmessage=e=>{if(e.data==='hello')broadcastView()};
 Talk.init();Desk.init();Quote.init();initZoom();
 headUI()
+window.LiveSound?.init()
 startProducts()
 $('#iconQ').innerHTML=I('q');draw();
 document.addEventListener('click',e=>{if(e.target.id==='curtain')return backDialog();let b=e.target.closest('[data-act]');if(!b||b.disabled)return;let a=b.dataset.act;lastEdit='';if(t.final&&/^(row:|item:|price$|shipping$|paste$|try:|manual|goOwn|choose:|go$|own:)/.test(a)){let key=a.split(':')[1];unlockReady();if(a.startsWith('row:'))return openSearch(key)}act(a)});
