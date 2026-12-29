@@ -9,6 +9,8 @@ export {gpuModelWithMemory} from '../src/services/buildFps';
 // Injected by prepare-game-fps after the component archive passes review.
 declare const LIVE_GAMES: { zh: string; name: string; preset: string; repeated: boolean; held: number[][]; cover: string | null }[];
 declare const LIVE_EXTRA: Record<string, {preset: string; cpu: (number | null)[][]; gpu: (number | null)[][]}>;
+declare const LIVE_GPU_BOARDS: {name: string; scores: (number | null)[]}[];
+export const gpuBoards = typeof LIVE_GPU_BOARDS === 'undefined' ? [] : LIVE_GPU_BOARDS;
 const components = typeof LIVE_GAMES === 'undefined' ? [] : LIVE_GAMES;
 const extra = typeof LIVE_EXTRA === 'undefined' ? {} : LIVE_EXTRA;
 const reference = components.length ? tables.filter(t => !components.some(g => g.zh === t.zh || g.name === t.name)) : [];

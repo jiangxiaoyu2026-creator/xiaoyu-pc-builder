@@ -233,18 +233,28 @@ function heroDelta(pair,vs){
  const desc=side<0?(side===-1?'差距 0%':''):'多 '+num(d)+' 帧 · '+p
  return '<div class="vDelta resultHero '+sideClass(side)+'"><b>'+title+'</b><span>'+desc+'</span></div>'
 }
-function overview(pair,edition,vs,metric){
- const [a,b]=pair.map(getChip),names=shortPair(pair)
- const live=scores.get(pairKey(pair))
- const [ar,br]=[a,b].map(ch=>(live?.get(ch.fullName)||ch.results)[edition])
- const cost=match(a.price,b.price),game=match(...vs),single=match(ar[0],br[0]),multi=match(ar[1],br[1])
+// CPU and GPU comparisons use one baseline and the same colour for each side.
+function comparison(pair){
+ const names=shortPair(pair)
  const neutral=text=>'<span class="neutralCpu">'+text+'</span>'
  const tag=(side,text)=>'<span class="namedResult '+sideClass(side)+'"><b>'+names[side]+'</b><span>'+text+'</span></span>'
  function compared(result,format,tie='持平'){
   return result.side<0?neutral(result.side===-1?tie:'暂无数据'):tag(result.side,format(result))
  }
- const speed=k=>compared(match(a[k],b[k]),r=>'高 '+r.d.toFixed(1)+' GHz','相同')
  const lead=r=>compared(r,v=>'领先 '+v.p)
+ const summaryItem=(r,label)=>'<div>'+label+(r.side<0?neutral(r.side===-1?'持平':'暂无数据'):'<strong class="'+sideClass(r.side)+'">'+names[r.side]+' <em>高 '+r.p+'</em></strong>')+'</div>'
+ return {names,neutral,tag,compared,lead,summaryItem}
+}
+function overview(pair,edition,vs,metric){
+ const [a,b]=pair.map(getChip)
+ const live=scores.get(pairKey(pair))
+ const [ar,br]=[a,b].map(ch=>(live?.get(ch.fullName)||ch.results)[edition])
+ const single=match(ar[0],br[0]),multi=match(ar[1],br[1])
+ const {names,neutral,tag,compared,lead,summaryItem}=comparison(pair)
+ const cost=match(a.price,b.price),game=match(...vs)
+ const price=x=>x.price?'<small>'+esc(x.sku)+'</small><strong>¥'+num(x.price)+'</strong>':'—'
+ const priceGap=compared(cost,v=>'贵 '+num(v.d)+' 元<small class="pricePct">'+v.p+'</small>','同价')
+ const speed=k=>compared(match(a[k],b[k]),r=>'高 '+r.d.toFixed(1)+' GHz','相同')
  const c=match(a.cores,b.cores),t=match(a.threads,b.threads)
  function threads(){
   if(c.side===-2||t.side===-2)return neutral('暂无数据')
@@ -262,7 +272,6 @@ function overview(pair,edition,vs,metric){
   const bar=x=>v&&w?`<i style="--w:${Math.round(x*100/Math.max(v,w))}%"></i><b>${num(x)}</b>`:num(x)
   return row(name,bar(v),bar(w),lead(k===0?single:multi))
  }
- const cpuPrice=x=>x.price?`<small>${x.sku}</small><strong>¥${num(x.price)}</strong>`:'—'
  const threadCount=x=>x.cores&&x.threads?`<span>${x.cores} <small>核</small> ${x.threads} <small>线程</small></span>`:'—'
  const freq=(label,k)=>{
   const value=x=>x[k]?`<span>${x[k].toFixed(1)} <small>GHz</small></span>`:'—'
@@ -270,11 +279,10 @@ function overview(pair,edition,vs,metric){
  }
  const header='<tr class="tLabels"><th>对比项目</th><th class="tA">'+names[0]+'</th><th class="tB">'+names[1]+'</th><th>差距对比</th></tr>'
  const table='<table class="cpuReport duoReport"><colgroup><col><col><col><col></colgroup><thead>'+header+'</thead><tbody>'+
-  row('CPU 单价',cpuPrice(a),cpuPrice(b),compared(cost,v=>'贵 '+v.p,'同价'))+
+  row('CPU 单价',price(a),price(b),priceGap)+
   freq('基础频率','base')+freq('加速频率','boost')+
   row('核心线程',threadCount(a),threadCount(b),threads())+
   score('单核跑分',0)+score('多核跑分',1)+'</tbody></table>'
- const summaryItem=(r,label)=>'<div>'+label+(r.side<0?neutral(r.side===-1?'持平':'暂无数据'):'<strong class="'+sideClass(r.side)+'">'+names[r.side]+' <em>高 '+r.p+'</em></strong>')+'</div>'
  const savings=cost.side<0?neutral(cost.side===-1?'两款同价':'暂无报价'):'<strong class="'+sideClass(1-cost.side)+'">'+names[1-cost.side]+' <em>省 '+num(cost.d)+' 元</em></strong>'
  const summary='<footer class="viewerSummary duoSummary" aria-live="polite"><div>'+savings+'</div>'+summaryItem(game,metric==='平均帧'?'预估平均帧':'预估低帧')+summaryItem(multi,'多核')+'</footer>'
  return {table,summary}
@@ -293,5 +301,5 @@ function details(pair,edition){
   return {...ch,single,multi}
  })
 }
-return {sync,status,overview,heroDelta,help,pairKey,details}
+return {sync,status,overview,heroDelta,help,pairKey,details,comparison,match}
 })()

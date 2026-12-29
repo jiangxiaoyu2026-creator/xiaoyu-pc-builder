@@ -18,6 +18,22 @@ const subset: Record<string, unknown> = {};
 const liveExtra: Record<string, unknown> = {};
 const liveGames: { zh: string; name: string; preset: string; repeated: boolean; held: number[][]; cover: string | null }[] = [];
 const gpuNames = new Map(idx.gpus.filter(h => h.segment === 'Desktop').map(h => [h.queryName, gpuList.indexOf(h.name)]));
+// Use the same 3DMark boards as the site rankings. Only strip the vendor name:
+// mobile, memory and chip variants must never borrow a neighbouring model's score.
+function gpuBoard(name: string, id: string) {
+    const file = 'server_py/data/leaderboards/outputs/gpu_3dmark_' + id + '.csv';
+    const lines = readFileSync(file, 'utf8').trim().split(/\r?\n/);
+    assert.equal(lines[0].split(',').slice(1,3).join(','), '名称,跑分');
+    const results = new Map<string, number>();
+    for (const line of lines.slice(1)) {
+        const [, model, score] = line.split(',');
+        const key = model.replace(/^(NVIDIA|AMD|Intel) /, '');
+        if (!gpuList.includes(key)) continue;
+        assert(!results.has(key), 'Duplicate GPU in ' + file + ': ' + key);
+        if (Number.isFinite(+score) && +score > 0) results.set(key, +score);
+    }
+    return { name, scores: gpuList.map(model => results.get(model) ?? null) };
+}
 let processedRows = 0;
 for (const g of idx.games) {
     const file = 'games/' + g.queryName + '.json';
@@ -77,7 +93,8 @@ if (publish) {
     mkdirSync('public/live',{ recursive: true });
     const shared = { entryPoints: ['scripts/live-game-fps.ts'], bundle:true, minify:true,
         define: { LIVE_GAMES: JSON.stringify(liveGames), LIVE_EXTRA: JSON.stringify(liveExtra) } };
-    await build({ ...shared, format:'iife', target:'es2020',
+    const boards = [gpuBoard('Time Spy', 'time_spy'), gpuBoard('Time Spy Extreme', 'time_spy_e'), gpuBoard('Speed Way', 'speed_way')];
+    await build({ ...shared, define:{...shared.define, LIVE_GPU_BOARDS:JSON.stringify(boards)}, format:'iife', target:'es2020',
         outfile:'public/live/fps-reviewed.js', globalName:'ReviewedFPS' });
     // Optional path to the separately maintained WeChat project. Its runtime does
     // not need network access or dynamically evaluated code to query the data.

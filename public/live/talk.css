@@ -40,7 +40,7 @@
 /* Fixed 1040 × 896 stage, shared by the editor, preview, and audience. */
 .tHead,.tFoot{display:flex;align-items:center;flex:none;padding:0 38px;gap:24px;font-size:32px;font-weight:660}
 .tHead{height:90px}
-.tHead img{width:145px}
+.tHead>img{width:145px}
 .tHead>span{padding-left:24px;border-left:2px solid #dcdfea;line-height:38px}
 .tFoot{height:58px;justify-content:space-between;font-size:25px;border-top:1px solid #e3e5ef;background:#f5f6fc}
 .tFoot strong{color:#4737c6;white-space:nowrap}
@@ -84,6 +84,7 @@
 .gamePick span,.tName span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .gamePick :is(img,svg),.tName img,.chooseGame img{flex:none}
 .tName{min-width:0}
+.gpuHead>span{white-space:nowrap}
 .gamePick img{height:45px;width:45px;border-radius:10px;object-fit:cover}
 .tGameMark{display:inline-grid;flex:none;place-items:center;width:32px;height:32px;border-radius:8px;color:#fff;background:linear-gradient(145deg,#28756e,#12213f);font:700 13px/1 Arial,"PingFang SC",sans-serif;letter-spacing:-.5px;text-shadow:none}
 :is(.gamePick,.tName,.chooseGame) .tGameMark{width:40px;height:40px;font-size:17px}
@@ -126,7 +127,7 @@
 .tGrid{display:grid;grid-template-rows:43px repeat(7,minmax(0,1fr));flex:1;min-height:0;margin:3px 38px 8px}
 .tLine{display:grid;grid-template-columns:minmax(0,1fr) 164px 164px 154px;align-items:center;gap:25px;width:100%;text-align:left;border-bottom:1px solid #e5e7f1;letter-spacing:0}
 .tLine:last-child{border-bottom:0}
-.tLine:not(.tLabels):hover{background:#f8f9ff}
+button.tLine:hover{background:#f8f9ff}
 .tLabels{font-size:25px;color:#636a84;font-weight:600}
 .tLabels span:not(:first-child){text-align:right}
 .tLabels span:nth-child(2),.tA{color:#5142dc}
@@ -353,3 +354,27 @@
 #board .duoSummary em{font:650 22px/1.25 Arial,"PingFang SC","Microsoft YaHei",sans-serif}
 #board .duoSummary.compact div,#board .duoSummary.compact strong,#board .duoSummary.compact em{font-size:19px}
 #board .duoSummary.compact.smaller div,#board .duoSummary.compact.smaller strong,#board .duoSummary.compact.smaller em{font-size:17px}
+
+/* Make the price difference readable in the row, even when the footer is cropped. */
+#board .duoReport .pricePct{display:block;font:650 18px/1.12 Arial,sans-serif;text-align:right;letter-spacing:0}
+#board .duoReport .namedResult:has(.pricePct)>span{line-height:1.15}
+#board .gpuGrid{grid-template-rows:44px repeat(7,minmax(0,1fr))}
+#board .gpuGrid .tLine{grid-template-columns:225px 192px 192px minmax(0,1fr);gap:0}
+#board .gpuGrid .tLabels>span{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#board .gpuGrid .tLabels>span:last-child{text-align:left;padding-left:28px}
+#board .gpuGrid .tVal{min-width:0;padding-left:16px;font-size:30px;gap:9px}
+#board .gpuGrid .tVal b{min-width:90px}
+#board .gpuGrid .gpuGame .tVal b{min-width:60px}
+#board .gpuGrid .tName{font-size:26px;gap:10px}
+#board .gpuGrid .tName img{width:33px;height:33px}
+#board .gpuGrid .gpuBench .tName{font:650 24px Arial,sans-serif;letter-spacing:-.6px}
+#board .gpuGrid .gpuBench small{padding:3px 6px;background:#f0f1f8;color:#59617d;font-size:16px}
+#board .gpuGrid .gpuBench+.gpuGame{border-top:2px solid #dfe2ee}
+#board .gpuGrid .tGap{min-width:0}
+#board .gpuGrid .tGap .namedResult b{min-width:120px;padding:5px 7px;font-size:22px}
+#board .gpuGrid .tGap .namedResult>span{font-size:23px}
+#board .gpuGrid .tGap .compactGap>*{font-size:20px}
+#board .gpuGrid .tGap .namedResult.fitGap>*{font-size:17px}
+#board .duoSummary.gpuSummary{grid-template-columns:1fr 1fr 1fr}
+#board .gpuHead+.tPerf .vDelta b{font-size:26px;letter-spacing:-.65px}
+#board .gpuHead+.tPerf .vDelta span{font-size:22px}
