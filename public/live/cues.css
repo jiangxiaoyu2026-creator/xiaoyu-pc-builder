@@ -1,20 +1,55 @@
-/* The frame stays mounted during search, pricing and comparisons. */
+/* A cool lead-in, then rose light feathered into the violet quote bar. */
 [data-pace="1"]{--pace:#5545ce;--tint:#efedff}
-[data-pace="2"]{--pace:#08765a;--tint:#dbf7ed;--ring:#14c990}
-[data-pace="3"]{--pace:#974507;--tint:#fff0d8;--ring:#ff991f}
-[data-pace="4"],[data-pace="5"]{--pace:#be1e35;--tint:#ffe8eb;--ring:#ff3852}
-#frame:is([data-pace="2"],[data-pace="3"],[data-pace="4"],[data-pace="5"])::after{
- content:"";position:absolute;z-index:30;inset:0;border-radius:inherit;pointer-events:none;
- box-shadow:inset 0 0 0 clamp(3px,.5vw,6px) var(--ring);opacity:.58
+[data-pace="2"]{--pace:#006e60;--tint:#def9f2;--rim:0,191,156;--bloom:19,194,238;--beat:1.42s;--peak:.78}
+[data-pace="3"]{--pace:#5140be;--tint:#ebe9ff;--rim:97,84,255;--bloom:61,160,255;--beat:1.12s;--peak:.88}
+[data-pace="4"]{--pace:#af2055;--tint:#ffebf3;--rim:251,62,130;--bloom:138,87,255;--beat:.96s;--peak:.9;--pulses:5}
+[data-pace="5"]{--pace:#af1645;--tint:#ffe5ee;--rim:255,38,95;--bloom:170,64,240;--beat:.8s;--peak:1;--pulses:infinite}
+/* Only opacity and scale move. The four short gradients expand from their own edges. */
+.paceGlow{
+ position:absolute;inset:0;z-index:30;pointer-events:none;border-radius:inherit;overflow:hidden;
+ --depth:calc(var(--bw) * .134);
+ --corner:rgba(var(--rim),.96),rgba(var(--rim),.28) 19%,rgba(var(--bloom),.12) 42%,transparent 86%;
+ --light:rgba(var(--rim),.64),rgba(var(--rim),.34) 9%,rgba(var(--bloom),.08) 25%,
+         rgba(var(--bloom),.16) 42%,rgba(var(--bloom),.05) 59%,transparent 84%
 }
-#frame[data-pace="2"]::after{animation:callPulse 1s ease-in-out 3}
-#frame[data-pace="3"]::after{animation:callWarning .85s ease-in-out 3}
-#frame[data-pace="4"]::after{animation:callPulse .74s ease-in-out 5;opacity:.93}
-#frame[data-pace="5"]::after{animation:callOver 10s ease-in-out infinite;opacity:1;box-shadow:inset 0 0 0 clamp(4px,.75vw,9px) var(--ring)}
-.cast #frame[data-pace="5"]::after{animation:callWarning 2.8s ease-in-out infinite}
-@keyframes callPulse{0%,100%{opacity:.32}50%{opacity:1}}
-@keyframes callWarning{0%,100%{opacity:.44}50%{opacity:1}}
-@keyframes callOver{0%,8%,16%,24%,100%{opacity:1}4%,12%,20%{opacity:.38}}
+.paceGlow::before,.paceGlow i{
+ position:absolute;inset:0;opacity:0;
+ animation:callWave var(--beat) cubic-bezier(.28,.32,.38,1) var(--pulses,3)
+}
+.paceGlow::before{
+ content:"";border-radius:inherit;animation-name:callFlare;
+ mask-image:linear-gradient(#000 82%,#0003);
+ background:radial-gradient(ellipse 29% 23% at top left,var(--corner)),
+            radial-gradient(ellipse 29% 23% at top right,var(--corner)),
+            radial-gradient(ellipse 29% 23% at bottom left,var(--corner)),
+            radial-gradient(ellipse 29% 23% at bottom right,var(--corner));
+ box-shadow:inset 0 0 calc(var(--bw) * .014) rgba(var(--rim),.91),inset 0 0 calc(var(--bw) * .054) rgba(var(--bloom),.46)
+}
+.paceGlow i{background:linear-gradient(var(--dir),var(--light))}
+.paceGlow i:nth-child(-n+2){width:var(--depth);--start:scaleX(.05);--end:scaleX(1.28);
+ mask-image:linear-gradient(#000,#000b 40%,#000e 80%,#0004)}
+.paceGlow i:nth-child(n+3){height:var(--depth);--start:scaleY(.05);--end:scaleY(1.28);
+ mask-image:linear-gradient(to right,#000,#0008 52%,#000)}
+.paceGlow i:nth-child(1){--dir:to right;transform-origin:left}
+.paceGlow i:nth-child(2){--dir:to left;transform-origin:right;left:auto}
+.paceGlow i:nth-child(3){--dir:to bottom;transform-origin:top}
+.paceGlow i:nth-child(4){--dir:to top;transform-origin:bottom;top:auto;
+ background:linear-gradient(to top,rgba(213,187,255,.65),rgba(var(--bloom),.24) 20%,rgba(188,173,255,.14) 39%,transparent 70%)
+}
+@keyframes callFlare{
+ 0%,85%,100%{opacity:0}
+ 12%{opacity:var(--peak)}
+}
+@keyframes callWave{
+ 0%{opacity:0;transform:var(--start)}
+ 21%{opacity:var(--peak)}
+ 50%{opacity:calc(var(--peak) * .67)}
+ 100%{opacity:0;transform:var(--end)}
+}
+/* Two stronger waves, then a quiet interval before the next pair. */
+[data-pace="5"] .paceGlow{animation:callPair calc(4 * var(--beat)) steps(1,end) infinite}
+.paceGlow::before,.paceGlow i,[data-pace="5"] .paceGlow{animation-delay:var(--wave-delay)}
+@keyframes callPair{0%{opacity:1}50%{opacity:0}}
 #board[data-clock] :is(.callHead .liveMark,.tHead>img){transform:translateY(-18px)}
 #board[data-clock]:not(:has(.plazaLayer))::before{
  content:"连麦  " attr(data-clock);white-space:pre;position:absolute;pointer-events:none;z-index:3;
@@ -65,5 +100,6 @@
  .tight #desk:has(.product) #callCue:not(:empty)+#qHint:not(:has(button)){display:none}
 }
 @media(prefers-reduced-motion:reduce){
- #frame[data-pace]::after,#board[data-impact] .balance .budgetMark em{animation:none!important}
+ .paceGlow,.paceGlow::before,.paceGlow i,#board[data-impact] .balance .budgetMark em{animation:none!important}
+ .paceGlow::before{opacity:.52}
 }

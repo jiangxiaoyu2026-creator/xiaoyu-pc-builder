@@ -42,6 +42,11 @@ function verify(){
    assert.equal(v.el(q)?.textContent,h.el(q)?.textContent,q)
  for(const a of ['budget','clock','impact'])assert.equal(v.el('#board').dataset[a],h.el('#board').dataset[a],a)
  assert.equal(v.el('#frame').dataset.pace,h.el('#frame').dataset.pace)
+ for(const page of [h,v]){
+   const frame=page.el('#frame'),glows=frame.querySelectorAll(':scope > .paceGlow')
+   assert.equal(glows.length,Number(+frame.dataset.pace>=2))
+   if(glows.length)assert.equal(glows[0].getAttribute('aria-hidden'),'true')
+ }
  assert(!v.el('#board').textContent.match(/收麦|最后一问|准备定方案|毛利|利润|已超时|手填总成本/))
  assert(!v.el('#board input:not(.onAirInput)'))
 }
@@ -60,6 +65,7 @@ try{
  assert(popup.searchParams.has('view'))
  h.el('.callTimer').click()
  const start=now
+ let lastPace,glow
  for(const [seconds,pace,digits] of [[0,1,'00:00'],[179,1,'02:59'],[180,2,'03:00'],[269,2,'04:29'],[270,3,'04:30'],[300,4,'05:00'],[419,4,'06:59'],[420,5,'07:00']]){
    advance(start+seconds*1000-now)
    verify()
@@ -67,6 +73,9 @@ try{
    assert.equal(h.el('#board').dataset.clock,digits)
    assert.equal(h.el('.callTimer b').textContent,digits)
    if(pace>=2)assert(h.el('#callCue').textContent)
+   if(glow)assert.equal(h.el('.paceGlow')===glow,lastPace===pace)
+   glow=h.el('.paceGlow')
+   lastPace=pace
  }
  const legacy={s:'<div>旧版预算</div>'}
  v.w.pipe.onmessage({data:legacy})
@@ -75,12 +84,15 @@ try{
  assert.equal(v.el('#board').dataset.clock,'07:00')
  const saved=JSON.parse(h.w.localStorage.getItem(channel))
  assert(!JSON.stringify(saved).match(/records|尽快换麦|已超时/))
+ advance(650)
  v.close();v=openWindow(true,{[channel]:JSON.stringify(saved)})
  verify()
  assert.equal(v.el('#board').dataset.clock,'07:00')
+ assert.equal(v.el('.paceGlow').style.getPropertyValue('--wave-delay'),'-650ms')
+ assert.equal(h.el('.paceGlow').style.getPropertyValue('--wave-delay'),'0ms')
  h.close();h=openWindow(false,{},JSON.stringify({start}))
  await settled()
- advance(1500);verify()
+ advance(850);verify()
  assert.equal(h.el('#board').dataset.clock,'07:01')
  h.el('.callTimer').click();verify()
  assert.equal(h.el('#board').dataset.clock,undefined)
@@ -119,6 +131,7 @@ try{
  assert(original>0)
  h.budget(String(original))
  h.el('.callTimer').click();advance(300000)
+ const hostGlow=h.el('.paceGlow'),viewerGlow=v.el('.paceGlow')
  h.click('row:fan')
  const card=h.el('.optionCard.picked')
  h.budget('99999');verify()
@@ -151,6 +164,8 @@ try{
  h.key('Escape')
  h.click('talk:open:cpu');verify()
  assert(v.el('.tHead'))
+ assert.equal(hostGlow,h.el('.paceGlow'))
+ assert.equal(viewerGlow,v.el('.paceGlow'))
  assert.equal(v.el('#frame').dataset.pace,'4')
  h.key('Escape');h.el('.callTimer').click();verify()
  h.click('remove:disk');verify()

@@ -3,6 +3,7 @@
 const LiveCues=(()=>{
  const key='diyxx-live-call-timer'
  const stages=['','配单中','准备定方案','报总价，最后一问','准备收麦','已超时，尽快换麦']
+ const milestones=[180000,270000,300000,420000]
  const limit=12*3600000
  const pad=n=>String(n).padStart(2,'0')
  const duration=ms=>pad(Math.floor(ms/60000))+':'+pad(Math.floor(ms/1000)%60)
@@ -13,13 +14,24 @@ const LiveCues=(()=>{
  function update(){
    clearTimeout(tick)
    const ms=start?Math.max(0,Date.now()-start):elapsed
-   const step=!start?0:ms>=420000?5:ms>=300000?4:ms>=270000?3:ms>=180000?2:1
+   const step=start?1+milestones.filter(at=>ms>=at).length:0
    const frame=$('#frame')
    if(step)board.dataset.clock=duration(ms)
    else delete board.dataset.clock
    if(button)button.firstElementChild.textContent=duration(ms)
    if(frame.dataset.pace!==String(step)){
      frame.dataset.pace=step
+     // A fresh wave per threshold, independent of price and search redraws.
+     frame.querySelector('.paceGlow')?.remove()
+     if(step>=2){
+       const glow=document.createElement('div')
+       glow.className='paceGlow'
+       glow.setAttribute('aria-hidden','true')
+       // A late viewer joins the live pulse without replaying a finished cue.
+       glow.style.setProperty('--wave-delay',(milestones[step-2]-ms)+'ms')
+       glow.innerHTML='<i></i><i></i><i></i><i></i>'
+       frame.append(glow)
+     }
      if(button){
        button.dataset.pace=step
        button.classList.toggle('running',!!start)
