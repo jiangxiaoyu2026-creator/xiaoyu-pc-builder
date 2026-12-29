@@ -89,17 +89,40 @@
 .optionCard .optionPrice small.priceHint{color:#087157;font-weight:650;white-space:nowrap;font-size:15px}
 .optionCard .optionPrice small.priceHint.near{color:#985107}
 .optionCard .optionPrice small.priceHint:is(.over,.high){color:#bd1530}
-#board[data-impact="exceeded"] .balance .budgetMark em{transform-origin:right center;animation:budgetPop .58s ease-out var(--cue-delay)}
-#board[data-impact="back"] .balance .budgetMark{visibility:hidden}
+/* Keep the halo behind the digits. It never moves the price or covers the timer. */
+#board[data-impact="exceeded"] .balance .budgetMark em{
+ position:relative;isolation:isolate;--halo:255,154,44;--beats:2;
+ text-shadow:0 1px 3px #491e55
+}
+#board[data-impact="back"] .balance .budgetMark{
+ visibility:hidden;isolation:isolate;--halo:45,241,165;--beats:1
+}
 #board[data-impact="back"] .balance .budgetMark::after{
  content:"已回到预算内";position:absolute;right:0;top:50%;transform:translateY(-50%);visibility:visible;
- color:#bbf6e4;font-size:24px;font-weight:600
+ color:#bbf6e4;font-size:24px;font-weight:600;text-shadow:0 1px 3px #133e58
 }
-@keyframes budgetPop{0%,100%{transform:scale(1)}35%{transform:scale(1.045)}}
+#board[data-impact="exceeded"] .balance .budgetMark em::before,
+#board[data-impact="back"] .balance .budgetMark::before{
+ content:"";visibility:visible;pointer-events:none;position:absolute;z-index:-1;
+ inset:-3px -9px;border-radius:16px;opacity:0;
+ background:radial-gradient(ellipse,rgba(var(--halo),.08),rgba(var(--halo),.31));
+ box-shadow:0 0 0 2px rgba(var(--halo),.82),0 0 16px 4px rgba(var(--halo),.64),inset 0 0 12px rgba(var(--halo),.46);
+ animation:budgetHalo var(--halo-beat) ease-out var(--cue-delay) var(--beats)
+}
+#board[data-impact="back"] .balance .budgetMark::before{
+ inset:calc(50% - 20px) -10px auto auto;width:164px;height:40px
+}
+@keyframes budgetHalo{
+ 0%{opacity:0;transform:scale(.96,.9)}
+ 20%{opacity:1}
+ 82%,100%{opacity:0;transform:scale(1.11,1.32)}
+}
 @media(min-width:981px){
  .tight #desk:has(.product) #callCue:not(:empty)+#qHint:not(:has(button)){display:none}
 }
 @media(prefers-reduced-motion:reduce){
- .paceGlow,.paceGlow::before,.paceGlow i,#board[data-impact] .balance .budgetMark em{animation:none!important}
+ .paceGlow,.paceGlow::before,.paceGlow i,
+ #board[data-impact] .balance .budgetMark::before,
+ #board[data-impact] .balance .budgetMark em::before{animation:none!important}
  .paceGlow::before{opacity:.52}
 }

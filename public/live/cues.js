@@ -110,6 +110,8 @@ const LiveCues=(()=>{
    const value=info.amount?' <em>'+info.amount+'</em>':''
    return '<b class="budgetMark '+info.kind+(info.amount.length>9?' long':'')+'">'+label+value+'</b>'
  }
+ const haloBeat=760
+ let paintedMark
  let previous,impact='',when=0,clearImpact,impactUntil=0
  function snapshot(a){
    const price=pay(a),info=budget(a.budget,price)
@@ -129,13 +131,19 @@ const LiveCues=(()=>{
    // A new board can arrive twice, or redraw while an effect is in progress.
    // Keep the original deadline. Highlighting candidates never starts an effect.
    clearTimeout(clearImpact)
-   const age=Date.now()-s?.when,life=s?.impact==='back'?1700:700
-   if(s?.impact&&age>=0&&age<life&&!board.querySelector('.draftBill')){
+   const age=Date.now()-s?.when,life=s?.impact==='back'?1700:2*haloBeat
+   const mark=board.querySelector('.bill:not(.draftBill) .balance .budgetMark')
+   if(s?.impact&&mark&&age>=0&&age<life){
+     // A reused element is already animating. Only seek on a replacement or a new cue.
+     if(mark!==paintedMark||impactUntil!==s.when+life||board.dataset.impact!==s.impact){
+       board.style.setProperty('--halo-beat',haloBeat+'ms')
+       board.style.setProperty('--cue-delay',-age+'ms')
+       paintedMark=mark
+     }
      impactUntil=s.when+life
      board.dataset.impact=s.impact
-     board.style.setProperty('--cue-delay',-age+'ms')
      clearImpact=setTimeout(()=>{delete board.dataset.impact},life-age)
-   }else delete board.dataset.impact
+   }else{paintedMark=null;delete board.dataset.impact}
  }
  return {createTimer,stats,newSession,budget,mark,snapshot,paint}
 })()

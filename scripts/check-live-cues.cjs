@@ -113,7 +113,15 @@ try{
  h.price('8000');state('exact','刚好达标')
  h.price('8000.01');state('over','超预算 ¥0.01')
  assert.equal(v.el('#board').dataset.impact,'exceeded')
- advance(900);h.price('8300');state('over','超预算 ¥300')
+ const beat=parseInt(h.el('#board').style.getPropertyValue('--halo-beat'),10)
+ assert.equal(beat,760)
+ advance(beat+140);h.price('8300');state('over','超预算 ¥300')
+ for(const page of [h,v]){
+   assert.equal(page.el('#board').dataset.impact,'exceeded')
+   assert.equal(page.el('#board').style.getPropertyValue('--cue-delay'),'-900ms')
+ }
+ advance(beat-140);verify()
+ assert.equal(h.el('#board').dataset.impact,undefined)
  assert.equal(v.el('#board').dataset.impact,undefined)
  h.price('9000');state('high','超预算 ¥1,000')
  for(const page of [h,v]){
@@ -123,6 +131,11 @@ try{
  }
  h.price('7800');state('near','仅剩 ¥200')
  assert.equal(v.el('#board').dataset.impact,'back')
+ advance(1000);verify()
+ assert.equal(v.el('#board').dataset.impact,'back')
+ advance(700);verify()
+ assert.equal(v.el('#board').dataset.impact,undefined)
+ h.price('8300');state('over','超预算 ¥300')
  h.budget('');state(undefined,undefined)
  assert.equal(h.el('#board').dataset.impact,undefined)
  console.log('PASS | 空预算、九成、分位边界、超支、重度超支、优惠回落、无重复提醒')
