@@ -140,7 +140,7 @@ function save(){
  }
 }
 function snapshot(){clearUndoNotice();historyStack.push(JSON.stringify(state));if(historyStack.length>45)historyStack.shift()}
-function change(action,dirty=true){snapshot();action();t=state.orders[state.idx];Desk.validateDeal(t);if(dirty){t.final=false;t.doneAt='';delete t.lockedStandard;delete t.lockedRate}save()}
+function change(action,dirty=true){snapshot();action();t=state.orders[state.idx];Desk.validateDeal(t);if(dirty){t.final=false;t.doneAt='';delete t.lockedStandard;delete t.lockedRate;delete t.lockedTaxIncluded}save()}
 function clearUndoNotice(){
  const el=$('#toast')
  if(el.dataset.canUndo){clearTimeout(timer);el.classList.remove('pop');el.textContent='';delete el.dataset.canUndo}
@@ -697,7 +697,11 @@ function received(v){
 }
 function refreshBoard(){if(Desk.browsing())return;const from=pointerPosition();board.innerHTML=mode==='talk'?Talk.screen():mode==="compare"&&state.orders[compare]?compared():stage();movePointer(from);fitText();if(mode==='talk')Talk.fitModels();broadcastView()}
 // Search and quotes share the same active inventory. Retain old IDs for saved builds.
-const productsKey='diyxx-live-products-v1'
+// API prices already reflect this mode. Keep the mode and the price list together.
+const productsKey='diyxx-live-products-v2'
+let catalogTaxIncluded=false
+const quoteTaxIncluded=a=>a.final?a.lockedTaxIncluded===true:catalogTaxIncluded
+const taxLabel=a=>quoteTaxIncluded(a)?'含税':'未税'
 let loadingProducts=false,lastProducts=0,retryProducts
 function scheduleProducts(delay){
  clearTimeout(retryProducts)
@@ -712,7 +716,7 @@ function deferProducts(){
 function pinUnits(order){
  for(const k of keys)if(item(k,order))order.prices[k]??=unit(k,order)
 }
-function applyProducts(rows){
+function applyProducts(rows,taxIncluded=false){
  const next=[],seen=new Set()
  for(const [full,c,b,n,p,img,s] of rows){
    const id=full.slice(0,8),previous=byID[id]
@@ -739,10 +743,11 @@ function applyProducts(rows){
    photoRefs.delete(old)
    old.img=''
  }
+ catalogTaxIncluded=taxIncluded
  db.list=next
  index=entries
 }
-async function syncProducts(){
+async function syncProducts(manual=false){
  if(cast)return
  clearTimeout(retryProducts)
  if(loadingProducts){scheduleProducts(1000);return}
@@ -752,7 +757,7 @@ async function syncProducts(){
  button.textContent='同步中…'
  try{
    const rows=[]
-   let total
+   let total,taxIncluded
    for(let page=1;total===undefined||rows.length<total;page++){
      const res=await fetch(photoOrigin+'/api/products?page='+page+'&page_size=2000',{
        cache:'no-store',credentials:'omit',signal:controller.signal
@@ -760,6 +765,10 @@ async function syncProducts(){
      if(!res.ok)throw Error('商品读取失败')
      const data=await res.json()
      if(!Number.isSafeInteger(data.total)||!data.items?.length||total!==undefined&&data.total!==total)throw Error('目录变动')
+     const pageTax=data.catalogTax?.enabled??data.items[0].taxIncluded??false
+     if(typeof pageTax!=='boolean'||(taxIncluded!==undefined&&pageTax!==taxIncluded)||
+        data.items.some(x=>x.taxIncluded!==undefined&&x.taxIncluded!==pageTax))throw Error('报价模式变动')
+     taxIncluded=pageTax
      total=data.total
      rows.push(...data.items)
    }
@@ -771,12 +780,19 @@ async function syncProducts(){
        return [x.id,liveKind?'accessory':x.category,(x.brand||'').trim(),x.model.trim(),Number(x.price),trustedPhoto(x.image),liveKind?{...x.specs,liveKind}:x.specs||{}]
      })
    if(deferProducts())return
+   // An automatic update must not change a quote while it is being presented.
+   // New orders, a page refresh or an explicit sync can take the new pricing mode.
+   if(lastProducts && manual!==true && taxIncluded!==catalogTaxIncluded && !t.final &&
+      keys.some(k=>t.items[k] && !t.own.includes(k))){
+     button.textContent=(taxIncluded?'含税':'未税')+' · 新单生效'
+     return
+   }
    const picked=cachedResults[sel]?.id
-   applyProducts(active)
+   applyProducts(active,taxIncluded)
    accessories=rows.filter(x=>x.category==='accessory'&&x.status==='active'&&x.price>0)
    if(lastScore)lastScore.retryAt=0
    lastProducts=Date.now()
-   try{localStorage.setItem(productsKey,JSON.stringify(active))}catch{}
+   try{localStorage.setItem(productsKey,JSON.stringify({rows:active,taxIncluded}))}catch{}
    button.textContent='已同步 '+new Date().toTimeString().slice(0,5)
    for(const order of state.orders)if(!order.final)Desk.validateDeal(order)
    if(mode==='search'&&picked)sel=Math.max(0,find(q,scope).findIndex(x=>x.id===picked))
@@ -788,10 +804,10 @@ async function syncProducts(){
 function startProducts(){
  for(const order of state.orders)if(order.final)pinUnits(order)
  try{
-   const rows=JSON.parse(localStorage.getItem(productsKey))
-   if(rows)applyProducts(rows)
+   const cached=JSON.parse(localStorage.getItem(productsKey))
+   if(typeof cached?.taxIncluded==='boolean')applyProducts(cached.rows,cached.taxIncluded)
  }catch{}
- $('#syncProducts').addEventListener('click',syncProducts)
+ $('#syncProducts').addEventListener('click',()=>syncProducts(true))
  const refresh=()=>{if(!document.hidden&&!loadingProducts&&Date.now()-lastProducts>120000)syncProducts()}
  window.addEventListener('storage',e=>{if(e.key==='diyxx-products-changed')scheduleProducts(300)})
  window.addEventListener('online',syncProducts)
@@ -1014,7 +1030,7 @@ case 'history':archive();break;
 case 'callStats':LiveCues.stats();break;
 case 'nextSession':LiveCues.newSession();break;
 case 'plan':switchTo(+k);break;
-case 'new':Quote.create();break;
+case 'new':Quote.create();scheduleProducts(0);break;
 case 'meta':Quote.action(k,a.split(':')[2]);break;
 case 'seed':dialog('载入一份新示例',db.presets.map((p,i)=>B('load:'+i,'<span>'+esc(p.title)+'</span>'+money(pay(base(p))),'','lineItem')).join(''),B('close','取消'));break;
 case 'load':add(base(db.presets[+k]));break;

@@ -22,6 +22,7 @@ export function libraryEntry(c: LibraryRow): ConfigTemplate {
         id: c.id, userId: c.userId, title: c.title || '未命名配置', author,
         type: c.isRecommended ? 'official' : tags.some(t => t.label === '求助') ? 'help' : streamer ? 'streamer' : 'user',
         avatarColor: c.userId === 'admin' ? 'bg-zinc-900' : 'bg-blue-500',
+        savedQuote: c.buildMeta?.catalogQuote ?? c.buildMeta?.liveDesk,
         tags, price: c.totalPrice, items: parsed(c.items) || {}, likes: c.likes || 0, views: c.views || 0,
         comments: 0, date: c.createdAt, serialNumber: c.serialNumber, isDraft: c.status === 'draft',
         description: c.description, isVip: ['admin', 'streamer', 'sub_admin'].includes(role),

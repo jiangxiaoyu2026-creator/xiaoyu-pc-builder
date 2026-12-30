@@ -1104,7 +1104,7 @@ function VisualBuilder({
                                     </div>
                                     <div className="min-w-0">
                                         <h2 className="text-base md:text-xl font-black tracking-tight leading-none truncate">选择 {CATEGORY_MAP[modalCategory]}</h2>
-                                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1">共 {filteredItems.length} 个可选方案</p>
+                                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1">共 {filteredItems.length} 个可选方案{typeof modalItems[0]?.taxIncluded === 'boolean' && (modalItems[0].taxIncluded ? ' · 含税价' : ' · 未税价')}</p>
                                     </div>
                                 </div>
                                 <button

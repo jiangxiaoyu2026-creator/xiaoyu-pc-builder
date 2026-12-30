@@ -4,6 +4,7 @@ from typing import List, Dict, Any, Optional, Set, Tuple
 from sqlmodel import Session, select
 from server_py.models import Hardware, Setting, ChatSettings
 from server_py.db import engine
+from .catalog_tax import display_price, get_catalog_tax
 from openai import OpenAI
 import os
 
@@ -11,6 +12,7 @@ class AiService:
     def __init__(self, session: Session):
         from server_py.models import User # Added import here for convenience or at top
         self.session = session
+        self._catalog_tax = get_catalog_tax(session)
         self.client = None
         self.provider = "deepseek"
         self.model = "gpt-3.5-turbo"
@@ -194,6 +196,11 @@ class AiService:
             filtered.append(term)
         return filtered
 
+    def _quoted_candidates(self, statement) -> List[Hardware]:
+        # Resolve budgets against the same unit prices as the picker. Never edit ORM rows.
+        return [row.model_copy(update={"price": display_price(row.price, self._catalog_tax)})
+                for row in self.session.exec(statement).all()]
+
     def _active_sellable_hardware(self, include_monitor: bool) -> List[Hardware]:
         categories = ["cpu", "mainboard", "gpu", "ram", "disk", "power", "cooling", "case", "fan"]
         if include_monitor:
@@ -203,7 +210,7 @@ class AiService:
             Hardware.price > 0,
             Hardware.category.in_(categories)
         )
-        return self.session.exec(statement).all()
+        return self._quoted_candidates(statement)
 
     def _critical_missing_reasons(self, item: Hardware) -> List[str]:
         specs = self._get_inferred_specs(item)
@@ -836,6 +843,7 @@ class AiService:
             "brand": hardware.brand,
             "model": hardware.model,
             "price": hardware.price,
+            "taxIncluded": self._catalog_tax["enabled"],
             "specs": self._get_inferred_specs(hardware),
             "image": hardware.image
         }
@@ -1006,7 +1014,7 @@ class AiService:
         """寻找满足特定条件的硬件"""
         # 获取所有该类别的激活硬件
         stmt = select(Hardware).where(Hardware.category == category, Hardware.status == "active")
-        candidates = self.session.exec(stmt).all()
+        candidates = self._quoted_candidates(stmt)
         
         eligible = []
         for cand in candidates:

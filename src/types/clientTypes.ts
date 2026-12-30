@@ -48,6 +48,7 @@ export interface HardwareItem {
     brand: string;
     model: string;
     price: number;
+    taxIncluded?: boolean;
     specs: HardwareSpecs;
     image?: string;
     imageSource?: 'user' | 'ai_suggested';
@@ -77,6 +78,7 @@ export interface StreamerLiveMeta {
 }
 
 export interface ConfigTemplate {
+    savedQuote?: import('./adminTypes').QuoteSnapshot;
     isDraft?: boolean;
     id: string;
     title: string;

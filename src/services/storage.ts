@@ -65,7 +65,7 @@ const getProductListCacheKey = (page: number, pageSize: number, category: string
 const clearProductListCache = () => productListCache.clear();
 
 // Only signal invalidation across tabs. Never share private drafts or login data.
-function notifyCatalogChange(kind: 'products' | 'configs') {
+export function notifyCatalogChange(kind: 'products' | 'configs') {
     window.dispatchEvent(new Event('xiaoyu-storage-update'));
     try { localStorage.setItem('diyxx-' + kind + '-changed', String(Date.now())); } catch { /* optional */ }
 }
@@ -293,7 +293,8 @@ class StorageService {
         const items = [...first.items];
         for (let page = 2; items.length < first.total; page++) {
             const next = await read(page);
-            if (!next.items.length || next.total !== first.total) break;
+            if (!next.items.length || next.total !== first.total ||
+                next.items[0].taxIncluded !== first.items[0]?.taxIncluded) break;
             items.push(...next.items);
         }
         if (items.length !== first.total || new Set(items.map(p => p.id)).size !== first.total) {

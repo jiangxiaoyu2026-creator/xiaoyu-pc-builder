@@ -292,6 +292,37 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
         showToast(`欢迎回来，${user.username}！`);
     };
 
+    const quoteModes = new Set(buildList.flatMap(row =>
+        row.customPrice == null && typeof row.item?.taxIncluded === 'boolean' ? [row.item.taxIncluded] : []));
+    const taxIncluded = quoteModes.size > 1 ? undefined : quoteModes.values().next().value ?? allProducts[0]?.taxIncluded;
+    const catalogLabel = quoteModes.size > 1 ? '报价模式已变更 · ' : taxIncluded == null ? '' : taxIncluded ? '硬件含税 · ' : '硬件未税 · ';
+
+    // A price mode may change on another device while the customer is picking parts.
+    // Resolve the whole basket in one read, preserving manual prices and quantities.
+    const mixedQuoteIds = quoteModes.size > 1
+        ? JSON.stringify(buildList.flatMap(row => row.item && row.customPrice == null ? [row.item.id] : []))
+        : '';
+    useEffect(() => {
+        if (!mixedQuoteIds) return;
+        let current = true;
+        const ids: string[] = JSON.parse(mixedQuoteIds);
+        storage.getProductsByIds(ids).then(items => {
+            if (!current) return;
+            const latest = new Map(items.map(item => [item.id, item]));
+            if (ids.some(id => !latest.has(id))) {
+                showToast('报价模式已变更，请刷新后核对配件价格');
+                return;
+            }
+            setBuildList(list => list.map(row => {
+                const fresh = row.item && latest.get(row.item.id);
+                return fresh && row.item && row.customPrice == null
+                    ? { ...row, item: { ...row.item, price: fresh.price, taxIncluded: fresh.taxIncluded } } : row;
+            }));
+            showToast('报价模式已切换，已同步配件单价，手填价不变');
+        });
+        return () => { current = false; };
+    }, [mixedQuoteIds]);
+
     const pricing = useMemo(() => {
         const hardwareTotal = buildList.reduce((sum, entry) => {
             const unitPrice = entry.customPrice ?? entry.item?.price ?? 0;
@@ -368,6 +399,10 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
     };
 
     const handleShareTrigger = () => {
+        if (mixedQuoteIds) {
+            showToast('正在同步配件价格，请核对后分享');
+            return;
+        }
         if (!currentUser) {
             showToast("🔒 请先登录后再分享配置");
             setShowLoginModal(true);
@@ -455,6 +490,7 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
                             brand: adminItem.brand,
                             model: adminItem.model,
                             price: adminItem.price,
+                            taxIncluded: adminItem.taxIncluded,
                             specs: adminItem.specs,
                             image: adminItem.image
                         };
@@ -501,6 +537,10 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
 
     const handlePublishToSquare = async (data: { title: string, tags: string[], desc: string, status?: 'published' | 'draft', showcaseImages?: string[] }) => {
         // Prevent duplicate submissions from double-clicks or rapid calls
+        if (mixedQuoteIds) {
+            showToast('正在同步配件价格，请核对后保存');
+            return;
+        }
         if (isPublishingRef.current) {
             showToast('⏳ 正在发布中，请稍候...');
             return;
@@ -559,6 +599,11 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
                 userName: newTemplate.author,
                 title: newTemplate.title,
                 totalPrice: newTemplate.price,
+                buildMeta: { catalogQuote: {
+                    taxIncluded,
+                    quotedPrices: Object.fromEntries(buildList.filter(row => row.item)
+                        .map(row => [row.category, row.customPrice ?? row.item!.price]))
+                } },
                 items: newTemplate.items,
                 tags: data.tags,
                 status: saveStatus,
@@ -1158,7 +1203,7 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
                                     </span>
                                 </div>
                                 <span className="shrink-0 text-right text-[8px] font-bold text-slate-400 whitespace-nowrap">
-                                    含 {(settings.serviceFeeRate * 100).toFixed(0)}% 装机服务费
+                                    {catalogLabel}含 {(settings.serviceFeeRate * 100).toFixed(0)}% 装机服务费
                                 </span>
                             </div>
                             {/* Row 2: Action buttons */}
@@ -1203,7 +1248,7 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
                                 {(pricing.savedAmount || 0) > 0 && (
                                     <span className="shrink-0 rounded-md border border-emerald-100 bg-emerald-50 px-2 py-1 text-[10px] font-black text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">已优惠 ¥{pricing.savedAmount}</span>
                                 )}
-                                <span className="hidden min-w-0 truncate text-[10px] font-bold text-slate-400 xl:inline">含 {(settings.serviceFeeRate * 100).toFixed(0)}% 装机服务费</span>
+                                <span className="hidden min-w-0 truncate text-[10px] font-bold text-slate-400 xl:inline">{catalogLabel}含 {(settings.serviceFeeRate * 100).toFixed(0)}% 装机服务费</span>
                             </div>
 
                             <div className="flex min-w-[300px] justify-self-end items-center justify-end gap-3 text-slate-900 dark:text-white">

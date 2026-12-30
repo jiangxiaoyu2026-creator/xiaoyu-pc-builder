@@ -248,6 +248,12 @@ export const StreamerRow = React.forwardRef<StreamerRowHandle, StreamerRowProps>
 
     const [isLoading, setIsLoading] = useState(false);
 
+    useEffect(() => {
+        const invalidate = () => setHardwareList([]);
+        window.addEventListener('xiaoyu-storage-update', invalidate);
+        return () => window.removeEventListener('xiaoyu-storage-update', invalidate);
+    }, []);
+
     const loadCategoryProducts = async () => {
         if (hardwareList.length > 0 || isLoading) return;
         setIsLoading(true);

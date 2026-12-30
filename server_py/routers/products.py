@@ -5,6 +5,7 @@ from ..db import get_session
 from ..models import Hardware, User, PriceHistory
 from .auth import get_current_admin
 from ..services.ai_service import AiService
+from ..services.catalog_tax import DEFAULT_TAX, display_price, get_catalog_tax
 from ..services.price_safety import PriceSafetyError, sanitize_previous_price, validate_price_change
 from pydantic import BaseModel
 import uuid
@@ -49,13 +50,15 @@ def _normalize_specs(value):
     except (TypeError, ValueError):
         return {}
 
-def _dump_public_product(hw: Hardware) -> dict:
+def _dump_public_product(hw: Hardware, policy: dict) -> dict:
     data = hw.model_dump()
     data["specs"] = _normalize_specs(data.get("specs"))
     data["brand"] = _normalize_brand(data.get("brand"))
     if _missing_local_upload(data.get("image")):
         data["image"] = None
-    data["previousPrice"] = sanitize_previous_price(hw.price, hw.previousPrice)
+    data["taxIncluded"] = policy["enabled"]
+    data["price"] = display_price(hw.price, policy)
+    data["previousPrice"] = display_price(sanitize_previous_price(hw.price, hw.previousPrice), policy)
     return data
 
 @router.get("/", response_model=dict)
@@ -108,13 +111,15 @@ async def get_products(
     offset = (page - 1) * page_size
     results = session.exec(query.order_by(Hardware.sortOrder, Hardware.id).offset(offset).limit(page_size)).all()
     
-    products = [_dump_public_product(hw) for hw in results]
+    policy = get_catalog_tax(session)
+    products = [_dump_public_product(hw, policy) for hw in results]
         
     return {
         "items": products,
         "total": total,
         "page": page,
-        "page_size": page_size
+        "page_size": page_size,
+        "catalogTax": policy
     }
 
 class BatchProductsRequest(BaseModel):
@@ -149,7 +154,8 @@ async def get_products_batch(
     if missing_ids:
         print(f"DIAGNOSTIC - Batch Products Missing: {missing_ids}")
     
-    products = [_dump_public_product(hw) for hw in results]
+    policy = get_catalog_tax(session)
+    products = [_dump_public_product(hw, policy) for hw in results]
     
     # 保持请求中的顺序
     id_map = {p["id"]: p for p in products}
@@ -233,7 +239,11 @@ async def get_admin_products(
     offset = (page - 1) * page_size
     results = session.exec(query.offset(offset).limit(page_size)).all()
     
-    products = [{**hw.model_dump(), "brand": _normalize_brand(hw.brand)} for hw in results]
+    products = [
+        {**hw.model_dump(), "brand": _normalize_brand(hw.brand),
+         "taxIncludedPrice": display_price(hw.price, DEFAULT_TAX)}
+        for hw in results
+    ]
         
     return {
         "items": products,

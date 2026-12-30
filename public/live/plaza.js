@@ -110,6 +110,7 @@ window.Plaza6 = (() => {
     const tags = Array.isArray(row.tags) ? row.tags.map(x=>text(x,18)).filter(x=>x&&!sensitive.test(x)).slice(0,8) : [];
     const out = {id,serial,title,...localStamp(row.createdAt),price:amount(row.totalPrice)??0,budget:amount(meta.budget)??0,cpu,gpu,tags,parts,issues,overrides,
       recommended:!!row.isRecommended,showcase:row.showcaseStatus==='approved',streamer:['admin','streamer'].includes(row.authorRole)};
+    if(typeof meta.taxIncluded==='boolean') out.taxIncluded=meta.taxIncluded;
     if(meta.gameName && window.ReviewedFPS?.games.some(g=>g.zh===meta.gameName)) out.activeGameName=meta.gameName;
     for (const [k,size] of [['game',window.CATALOG.games.length],['res',3]]){
       if (Number.isInteger(meta[k]) && meta[k]>=0 && meta[k]<size) out[k]=meta[k];

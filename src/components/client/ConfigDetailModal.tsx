@@ -236,7 +236,7 @@ export function ConfigDetailModal({ config, onClose, onLoad, showToast, onToggle
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                             <div className="text-right">
-                                <div className="text-[10px] md:text-sm font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">总价</div>
+                                <div className="text-[10px] md:text-sm font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">保存时总价{typeof config.savedQuote?.taxIncluded === 'boolean' && (config.savedQuote.taxIncluded ? ' · 含税' : ' · 未税')}</div>
                                 <div className="text-lg md:text-2xl font-mono font-black text-indigo-600 dark:text-indigo-400 leading-none">
                                     ¥{config.price}
                                 </div>
@@ -256,6 +256,9 @@ export function ConfigDetailModal({ config, onClose, onLoad, showToast, onToggle
                             {hardwareEntries.map(([cat, itemId]) => {
                                 const category = cat as keyof typeof CATEGORY_MAP;
                                 const item = getHardwareDetail(itemId as string);
+                                const quoted = config.savedQuote?.quotedPrices?.[cat];
+                                const manual = typeof itemId === 'object' && (itemId as any)?.isCustom;
+                                const hasSnapshot = !manual && typeof quoted === 'number' && Number.isFinite(quoted);
                                 const isCore = ['cpu', 'gpu', 'mainboard'].includes(category);
 
                                 if (!item) return (
@@ -303,7 +306,8 @@ export function ConfigDetailModal({ config, onClose, onLoad, showToast, onToggle
                                         </div>
                                         <div className="text-right">
                                             <div className="font-mono font-bold text-base text-slate-800 dark:text-slate-200">
-                                                ¥{(item.price || 0) * (typeof itemId === 'object' && (itemId as any).quantity ? (itemId as any).quantity : 1)}
+                                                {!manual && !hasSnapshot && <small className="mr-1 font-normal text-slate-400">现价</small>}
+                                                ¥{(hasSnapshot ? quoted : item.price || 0) * (typeof itemId === 'object' && (itemId as any).quantity ? (itemId as any).quantity : 1)}
                                             </div>
                                         </div>
                                     </div>

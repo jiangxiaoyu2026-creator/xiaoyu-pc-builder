@@ -5,7 +5,7 @@ import { HardwareItem, Category } from '../../types/adminTypes';
 import type { Visual3DSpec } from '../../types/clientTypes';
 import { CATEGORY_MAP, COMPATIBILITY_FIELDS } from '../../data/adminData';
 import { SortIcon } from './Shared';
-import { storage } from '../../services/storage';
+import { notifyCatalogChange, storage } from '../../services/storage';
 import { ApiService } from '../../services/api';
 import ConfirmModal from '../common/ConfirmModal';
 import Pagination from '../common/Pagination';
@@ -131,6 +131,18 @@ function getDisplaySpecs(specs: Record<string, any>, category: string): { label:
 
 const roundPriceValue = (value: number) => Number(value.toFixed(2));
 
+type CatalogTax = { enabled: boolean; rate: number; step: number };
+type AdminProduct = HardwareItem & { taxIncludedPrice?: number };
+
+function taxPriceForRow(item: AdminProduct, tax: CatalogTax | null) {
+    if (item.taxIncludedPrice != null) return item.taxIncludedPrice;
+    if (!tax) return null;
+    if (item.price <= 0) return 0;
+    // Local preview while editing. Prices from the server take precedence after reload.
+    const steps = Math.round(item.price * (1 + tax.rate) / tax.step);
+    return Math.max(1, steps) * tax.step;
+}
+
 const withManualPrice = <T extends Partial<HardwareItem>>(item: T, price: number): T => {
     const costPrice = Number(item.costPrice || 0);
     const profitType = item.profitType || 'fixed';
@@ -171,7 +183,38 @@ const parseSpecsForForm = (rawSpecs: unknown): Record<string, any> => {
 
 export default function ProductManager() {
     const { showToast } = useToast();
-    const [products, setProducts] = useState<HardwareItem[]>([]);
+    const [products, setProducts] = useState<AdminProduct[]>([]);
+    const [tax, setTax] = useState<CatalogTax | null>(null);
+    const [taxBusy, setTaxBusy] = useState(true);
+    const taxRequest = React.useRef(0);
+
+    const syncTax = async (enabled?: boolean) => {
+        const request = ++taxRequest.current;
+        setTaxBusy(true);
+        try {
+            const result: CatalogTax = enabled === undefined
+                ? await ApiService.get('/settings/catalogTax')
+                : await ApiService.post('/settings/catalogTax', { enabled });
+            if (request !== taxRequest.current) return;
+            if (typeof result?.enabled !== 'boolean' || !Number.isFinite(result.rate) || result.rate < 0 ||
+                !Number.isFinite(result.step) || result.step <= 0 || (enabled !== undefined && result.enabled !== enabled)) {
+                throw new Error('Invalid catalog tax response');
+            }
+            setTax(result);
+            if (enabled !== undefined) {
+                notifyCatalogChange('products');
+                showToast(enabled ? '前台已切换为含税价' : '前台已恢复未税价', 'success');
+            }
+        } catch {
+            if (request !== taxRequest.current) return;
+            setTax(null);
+            showToast(enabled === undefined ? '无法读取含税报价设置' : '未能确认切换结果，请重新读取', 'error');
+        } finally {
+            if (request === taxRequest.current) setTaxBusy(false);
+        }
+    };
+
+    useEffect(() => { void syncTax(); }, []);
     const [total, setTotal] = useState(0);
     const [page, setPage] = useState(1);
     const [pageSize] = useState(20);
@@ -250,7 +293,8 @@ export default function ProductManager() {
 
     // 价格编辑：onChange 只更新本地状态，onBlur 时才保存到后端
     const handlePriceChange = (id: string, newPrice: number) => {
-        setProducts(prev => prev.map(x => String(x.id) === String(id) ? withManualPrice(x, newPrice) : x));
+        setProducts(prev => prev.map(x => String(x.id) === String(id)
+            ? { ...withManualPrice(x, newPrice), taxIncludedPrice: undefined } : x));
     };
 
     const handlePriceBlur = async (id: string, e?: React.FocusEvent<HTMLInputElement>) => {
@@ -486,6 +530,29 @@ export default function ProductManager() {
     return (
         <div className="space-y-6">
             <div className="flex flex-col gap-4 bg-white p-4 rounded-xl border border-slate-200">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                    <div>
+                        <h3 className="text-sm font-bold text-slate-900">前台含税报价</h3>
+                        <p className="mt-1 text-xs leading-5 text-slate-500">
+                            {tax && <>未税价上浮 {roundPriceValue(tax.rate * 100)}%，就近取到 {tax.step} 元的倍数。 </>}
+                            关闭后恢复未税价。装机服务费另计。
+                        </p>
+                    </div>
+                    {tax ? (
+                        <button type="button" role="switch" aria-label="前台含税报价" aria-checked={tax.enabled}
+                            disabled={taxBusy} onClick={() => syncTax(!tax.enabled)}
+                            className="inline-flex items-center gap-3 py-2 text-sm font-semibold text-slate-700 rounded-lg focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60">
+                            {taxBusy ? '保存中…' : tax.enabled ? '已开启' : '已关闭'}
+                            <span className={`flex h-6 w-11 rounded-full p-0.5 transition-colors ${tax.enabled ? 'bg-indigo-600' : 'bg-slate-300'}`}>
+                                <span className={`h-5 w-5 rounded-full bg-white shadow transition-transform ${tax.enabled ? 'translate-x-5' : ''}`} />
+                            </span>
+                        </button>
+                    ) : taxBusy ? <span className="text-sm text-slate-500">读取中…</span> : (
+                        <button type="button" onClick={() => syncTax()} className="text-sm font-semibold text-amber-700 underline">
+                            状态未知，重新读取
+                        </button>
+                    )}
+                </div>
                 <div className="flex flex-col gap-2">
                     <div className="flex gap-2 overflow-x-auto pb-2 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:bg-slate-200 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-track]:bg-transparent">
                         <button onClick={() => setFilterCat('all')} className={`shrink-0 px-4 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors ${filterCat === 'all' && !filterAi ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>全部 ({categoryCounts['total'] || 0})</button>
@@ -537,7 +604,7 @@ export default function ProductManager() {
                 </div>
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
                 <table className="w-full text-left text-sm">
                     <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
                         <tr>
@@ -546,8 +613,11 @@ export default function ProductManager() {
                             </th>
                             <th className="px-6 py-4">硬件信息</th>
                             <th className="px-6 py-4">关键参数</th>
-                            <th className="px-6 py-4 text-right w-40 cursor-pointer hover:bg-slate-100" onClick={() => handleSort('price')}>
-                                <div className="flex items-center justify-end gap-1">售价 (预览) <SortIcon active={sortConfig?.key === 'price'} dir={sortConfig?.direction} /></div>
+                            <th className="px-3 py-4 text-right w-32 cursor-pointer hover:bg-slate-100" onClick={() => handleSort('price')}>
+                                <div className="flex items-center justify-end gap-1 whitespace-nowrap">未税价 <SortIcon active={sortConfig?.key === 'price'} dir={sortConfig?.direction} /></div>
+                            </th>
+                            <th className={`px-3 py-4 text-right w-24 whitespace-nowrap ${tax?.enabled ? 'bg-emerald-50 text-emerald-800' : ''}`}>
+                                含税价
                             </th>
                             <th className="px-6 py-4 text-right w-36">成本/利润</th>
                             <th className="px-6 py-4 text-center cursor-pointer hover:bg-slate-100" onClick={() => handleSort('sortOrder')}>
@@ -558,6 +628,7 @@ export default function ProductManager() {
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                         {filtered.map(p => {
+                            const taxPrice = taxPriceForRow(p, tax);
                             let parsedSpecs = p.specs;
                             if (typeof parsedSpecs === 'string') {
                                 try { parsedSpecs = JSON.parse(parsedSpecs); } catch (e) { parsedSpecs = {}; }
@@ -750,7 +821,7 @@ export default function ProductManager() {
                                             </div>
                                         </div>
                                     </td>
-                                    <td className="px-6 py-4 text-right">
+                                    <td className="px-3 py-4 text-right">
                                         <div className="flex items-center justify-end gap-1">
                                             <span className="text-slate-400 text-xs">¥</span>
                                             <input
@@ -762,6 +833,9 @@ export default function ProductManager() {
                                                 onWheel={(e) => (e.target as HTMLInputElement).blur()}
                                             />
                                         </div>
+                                    </td>
+                                    <td className={`px-3 py-4 text-right font-bold tabular-nums whitespace-nowrap ${tax?.enabled ? 'bg-emerald-50/50 text-emerald-800' : 'text-slate-500'}`}>
+                                        {taxPrice == null ? '—' : `¥${taxPrice}`}
                                     </td>
                                     <td className="px-6 py-4 text-right">
                                         <div className="flex flex-col items-end gap-0.5">

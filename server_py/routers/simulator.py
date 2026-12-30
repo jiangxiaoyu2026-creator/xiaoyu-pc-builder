@@ -10,6 +10,7 @@ import re
 
 from ..db import get_session
 from ..models import Hardware
+from ..services.catalog_tax import display_price, get_catalog_tax
 
 router = APIRouter()
 
@@ -250,6 +251,7 @@ async def validate_bom(request: ValidationRequest, db: Session = Depends(get_ses
     """
     items = []
     
+    policy = get_catalog_tax(db)
     # 提取数据库中硬件
     for hid in request.item_ids:
         hw = db.exec(select(Hardware).where(Hardware.id == hid)).first()
@@ -265,7 +267,7 @@ async def validate_bom(request: ValidationRequest, db: Session = Depends(get_ses
                 "id": hw.id,
                 "category": hw.category,
                 "name": f"{hw.brand} {hw.model}",
-                "price": hw.price,
+                "price": display_price(hw.price, policy),
                 "specs": specs if isinstance(specs, dict) else {}
             }
             items.append(item_data)

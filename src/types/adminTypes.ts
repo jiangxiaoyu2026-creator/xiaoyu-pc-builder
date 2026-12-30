@@ -3,12 +3,18 @@
 
 export type Category = 'cpu' | 'mainboard' | 'gpu' | 'ram' | 'disk' | 'power' | 'cooling' | 'fan' | 'case' | 'monitor' | 'mouse' | 'keyboard' | 'accessory';
 
+export interface QuoteSnapshot {
+    taxIncluded?: boolean;
+    quotedPrices?: Record<string, number>;
+}
+
 export interface HardwareItem {
     id: string;
     category: Category;
     brand: string;
     model: string;
-    price: number;     // 前台售价
+    price: number;     // 管理端为原价，前台为当前报价
+    taxIncluded?: boolean;
     sortOrder: number; // 排序权重
     status: 'active' | 'draft' | 'archived'; // 上架、草稿、下架
     specs: Record<string, any>; // 包含兼容性字段
@@ -27,6 +33,7 @@ export interface HardwareItem {
 }
 
 export interface ConfigItem {
+    buildMeta?: { catalogQuote?: QuoteSnapshot; liveDesk?: QuoteSnapshot };
     id: string;
     userId: string;
     userName?: string; // Backend 对应 userName

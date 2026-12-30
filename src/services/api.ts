@@ -54,7 +54,7 @@ export class ApiService {
     static async get(endpoint: string) {
         const response = await fetch(`${API_BASE}${endpoint}`, {
             headers: this.getHeaders(),
-            cache: /^\/(products|configs)\b/.test(endpoint) ? 'no-store' : 'default'
+            cache: /^\/(products|configs|settings)\b/.test(endpoint) ? 'no-store' : 'default'
         });
         return this.handleResponse(response);
     }

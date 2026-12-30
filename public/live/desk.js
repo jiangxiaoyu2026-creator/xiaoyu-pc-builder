@@ -52,6 +52,7 @@ const Desk=(()=>{
  function lock(a){
    a.lockedStandard=standard(a)
    a.lockedRate=feeRate(a)
+   a.lockedTaxIncluded=quoteTaxIncluded(a)
  }
  // Bind a spoken price to the specific build, independently of the display settings.
  function signature(a){
@@ -78,7 +79,7 @@ const Desk=(()=>{
    const rate=feeRate(), fee=round(standard()-gross())
    const manual=amount(t), diff=manual===null?0:round(manual-standard())
    const extra=noteCost(t)
-   return [['配件金额',money(round(gross()-extra))],extra&&['备注金额',money(extra)],rate&&['服务费 '+N(rate*100)+'%（整单取整后）',money(fee)],
+   return [['配件金额（'+taxLabel(t)+'）',money(round(gross()-extra))],extra&&['备注金额',money(extra)],rate&&['服务费 '+N(rate*100)+'%（整单取整后）',money(fee)],
      (manual||t.shipping||t.cut||t.coupon)&&['标准售价',money(standard())],
      diff&&[diff<0?'手填优惠':'手填调价',signed(diff)],
      t.shipping&&['运费',money(t.shipping)],t.cut&&['店铺优惠','− '+money(t.cut)],t.coupon&&['平台券','− '+money(t.coupon)]].filter(Boolean)
@@ -87,7 +88,7 @@ const Desk=(()=>{
  function footer(a,st,v,msg,small,budget,hasPrice){
    const val=standard(a), rate=feeRate(a), m=amount(a)??(hasPrice?v:null)
    const label=hasPrice?'当前报价':m&&v>val?'直播报价':'优惠价'
-   const baseName=(st.count?'已选小计':'合计')+(rate?' · 含 '+N(rate*100)+'% 服务费':'')
+   const baseName=taxLabel(a)+(st.count?'小计':'合计')+(rate?' · 含 '+N(rate*100)+'% 服务费':'')
    const left='<div class="totalButton"><span>'+baseName+'</span><b style="font-size:'+size(val)+'px"><i>¥</i>'+N(val)+'</b></div>'
    const middle=a.final&&!m?'<div class="billSeal">'+I('ok',24)+' 报价已确认</div>':
      '<div class="dealBox"><button data-act="price" class="dealButton '+(m?'quoted':'')+'" aria-label="手填优惠价"><span>'+label+(a.final?'':I('edit',17))+'</span><b style="font-size:'+size(m||0)+'px"><i>¥</i>'+(m?N(m):'<em></em>')+'</b></button></div>'
@@ -147,7 +148,7 @@ const Desk=(()=>{
      return
    }
    const v=gross(t),r=Offer6.quote(v)
-   const data=[{name:'标准售价',price:r.standard},...r.tiers.filter(row=>row.multiplier!==1)]
+   const data=[{name:taxLabel(t)+'标准价',price:r.standard},...r.tiers.filter(row=>row.multiplier!==1)]
    const hint=r.source==='live'?'后台方案':r.source==='cached'?'上次同步':'12/14 快照'
    const bill='<div class="tiers">'+data.map(row=>'<div title="'+esc(row.name)+'"><span>'+esc(row.name)+'</span><b>'+(v?money(row.price):'—')+'</b></div>').join('')+'</div>'
    text.innerHTML='<div class="title"><strong>'+(t.requote?'请重新报价':'推荐报价')+'</strong>'+D('syncOffer',hint+' · 含 '+N(r.rate*100)+'% 服务费','sub offerNote')+'</div>'+bill+profit
@@ -347,7 +348,7 @@ const Desk=(()=>{
    const group=rows.slice(detailPage*detailRows,(detailPage+1)*detailRows)
    mount('view',head('配置明细','list','返回列表')+
     '<div class="plazaLead"><div><strong>'+esc(x.title)+'</strong><small>'+esc(x.serial||x.date)+'</small></div>'+
-    '<div class="sqPrices"><span>广场原价<b>'+(x.price?money(x.price):'—')+'</b></span><span>当前标准售价<b>'+money(standard(a))+'</b></span></div></div>'+
+    '<div class="sqPrices"><span>广场原价'+(x.taxIncluded==null?'':x.taxIncluded?'（含税）':'（未税）')+'<b>'+(x.price?money(x.price):'—')+'</b></span><span>当前'+taxLabel(a)+'标准价<b>'+money(standard(a))+'</b></span></div></div>'+
     (msg.length?'<p class="sqWarn">'+esc(msg.join(' · '))+'</p>':'')+
     '<div class="plazaParts">'+group.join('')+'</div>'+
     '<div class="plazaBar">'+(detailCount>1?'<div class="sqPager">'+pager(detailPage,detailCount)+'</div>':'<span>保留原单，优惠价需重新填写</span>')+
@@ -376,7 +377,7 @@ const Desk=(()=>{
 
  // Only the reviewed public title goes to the square. Never submit the local nickname.
  function payload(a,title){
-   const meta={v:1,game:a.game,res:a.res,own:[],unitPrices:{},ownIds:{},priceIds:{},quotedPrices:{},quotedTotal:pay(a)}
+   const meta={v:1,game:a.game,res:a.res,own:[],unitPrices:{},ownIds:{},priceIds:{},quotedPrices:{},quotedTotal:pay(a),taxIncluded:quoteTaxIncluded(a)}
    if(a.activeGameName && window.ReviewedFPS?.games.some(g=>g.zh===a.activeGameName))meta.gameName=a.activeGameName
    const out={title,totalPrice:pay(a),description:'',items:{},status:'published',tags:[],isRecommended:false,buildMeta:{liveDesk:meta}}
    const ids={cpu:'cpuId',gpu:'gpuId',mainboard:'mbId',ram:'ramId',disk:'diskId',power:'psuId',case:'caseId',cooling:'coolId',monitor:'monId'}

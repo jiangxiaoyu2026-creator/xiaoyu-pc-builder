@@ -5,8 +5,10 @@ from pydantic import BaseModel
 from ..db import get_session
 from ..models import DailyStat, User, Order, Hardware, UsedItem, Config, RecycleRequest, PriceHistory, VisitEvent
 from .auth import get_current_admin, get_current_streamer_or_admin
+from ..services.catalog_tax import display_price, get_catalog_tax
 from ..services.price_safety import has_valid_previous_price, is_valid_price_history_change
 from datetime import date, datetime, timedelta
+from types import SimpleNamespace
 from urllib.parse import urlparse
 import hashlib
 import time
@@ -49,6 +51,27 @@ def _referrer_label(referrer: Optional[str]) -> str:
 
 def _is_valid_trend_change(change: PriceHistory) -> bool:
     return is_valid_price_history_change(change.oldPrice, change.newPrice)
+
+
+def _trend_changes(rows, policy):
+    """按同一展示规则处理调价前后两端，保留数据库中的原始行情。"""
+    changes = []
+    for row in rows:
+        if not _is_valid_trend_change(row):
+            continue
+        if not policy["enabled"]:
+            changes.append(row)
+            continue
+        old = display_price(row.oldPrice, policy)
+        new = display_price(row.newPrice, policy)
+        if old == new:  # 取整后价格不变，不计入涨跌次数。
+            continue
+        changes.append(SimpleNamespace(
+            id=row.id, hardwareId=row.hardwareId, hardwareName=row.hardwareName,
+            category=row.category, changedAt=row.changedAt, oldPrice=old, newPrice=new,
+            changeAmount=new - old, changePercent=round((new - old) / old * 100, 2) if old else 0,
+        ))
+    return changes
 
 
 def _trend_date_range(days: int, start_date: Optional[str], end_date: Optional[str], max_days: int = 90):
@@ -370,7 +393,7 @@ async def get_price_trends(
         query = query.where(PriceHistory.category == category)
     query = query.order_by(PriceHistory.changedAt.desc())
     
-    changes = [c for c in session.exec(query.limit(3000)).all() if _is_valid_trend_change(c)]
+    changes = _trend_changes(session.exec(query.limit(3000)).all(), get_catalog_tax(session))
     
     # Optional subcategory filtering (DDR4/5 or specific spec)
     if subcategory and category in ['ram', 'disk']:
@@ -522,11 +545,11 @@ async def get_public_category_trends(
         PriceHistory.changedAt >= cutoff
     ).order_by(PriceHistory.changedAt.desc())
     
-    changes = session.exec(query.limit(1000)).all()
+    changes = _trend_changes(session.exec(query.limit(1000)).all(), get_catalog_tax(session))
     
     valid_changes = [
         c for c in changes
-        if _is_valid_trend_change(c) and getattr(c, 'changeAmount', 0) != 0
+        if c.changeAmount != 0
     ]
             
     groups = {}
@@ -589,7 +612,7 @@ async def get_public_price_trends(
     
     # Get recent price changes
     query = select(PriceHistory).where(PriceHistory.changedAt >= cutoff).order_by(PriceHistory.changedAt.desc())
-    changes = [c for c in session.exec(query.limit(200)).all() if _is_valid_trend_change(c)] # 限制给前台的数据量
+    changes = _trend_changes(session.exec(query.limit(200)).all(), get_catalog_tax(session))
     
     # Today's summary
     now_cst = datetime.utcnow() + timedelta(hours=8)
@@ -679,7 +702,8 @@ async def get_product_price_history(
     # Do not truncate a category's history at an arbitrary row count.  The old
     # 5,000-row cap could silently drop early records for busy categories and
     # make the 30/90-day baseline depend on database ordering.
-    changes = [c for c in session.exec(query).all() if _is_valid_trend_change(c)]
+    policy = get_catalog_tax(session)
+    changes = _trend_changes(session.exec(query).all(), policy)
 
     range_end_prices = _range_end_prices(session, cutoff_end, category, hardware_id) if custom_range else {}
 
@@ -719,7 +743,7 @@ async def get_product_price_history(
     for row in all_product_rows:
         product_names.setdefault(row[0], f"{row[1]} {row[2]}".strip())
     product_current_prices = {
-        row[0]: range_end_prices.get(row[0], row[3]) if custom_range else row[3]
+        row[0]: display_price(range_end_prices.get(row[0], row[3]), policy)
         for row in all_product_rows
     }
 
@@ -733,7 +757,7 @@ async def get_product_price_history(
             changes_by_date_product[c.changedAt[:10]].append(c)
 
         # Start from current price and walk backward
-        current_price = product_current_prices.get(hw_id, meta[3])
+        current_price = product_current_prices[hw_id]
         daily_points = []
         created_key = (meta[5] or "2000-01-01")[:10]
 
@@ -800,7 +824,7 @@ async def get_product_price_history(
                     continue
                 changes_by_date[c.changedAt[:10]].append(c)
             
-            temp_prices = {h[0]: range_end_prices.get(h[0], h[3]) if custom_range else h[3] for h in hw_data} # h.price is index 3
+            temp_prices = {h[0]: display_price(range_end_prices.get(h[0], h[3]), policy) for h in hw_data}
             hw_created = {h[0]: h[4][:10] if h[4] else "2000-01-01" for h in hw_data} # h.createdAt is index 4
             
             for d in reversed(dates):
@@ -848,7 +872,7 @@ async def get_product_price_history(
             "name": hw_name,
             "brand": row[1],
             "model": row[2],
-            "price": row[3],
+            "price": display_price(row[3], policy),
             "category": row[4],
             "specs": row[5] or {},
             "createdAt": row[6],
@@ -935,8 +959,8 @@ async def get_product_price_history(
                 prices.append(current_price)
         historical_extremes = {
             "historicalExtremes": {
-                "minPrice": min(prices) if prices else None,
-                "maxPrice": max(prices) if prices else None,
+                "minPrice": display_price(min(prices), policy) if prices else None,
+                "maxPrice": display_price(max(prices), policy) if prices else None,
             }
         }
 
@@ -983,7 +1007,8 @@ async def get_market_overview(
     # The endpoint is public but the selected window is bounded to 90 days, so
     # reading the complete window keeps all products in the aggregate.
     changes = session.exec(changes_query.order_by(PriceHistory.changedAt.desc())).all()
-    changes = [c for c in changes if _is_valid_trend_change(c)]
+    policy = get_catalog_tax(session)
+    changes = _trend_changes(changes, policy)
 
     range_end_prices = _range_end_prices(session, cutoff_end) if start_date and end_date else {}
 
@@ -1022,7 +1047,7 @@ async def get_market_overview(
             continue
             
         hw_ids = {r[0] for r in hw_rows}
-        hw_current = {r[0]: range_end_prices.get(r[0], r[1]) if cutoff_end else r[1] for r in hw_rows}
+        hw_current = {r[0]: display_price(range_end_prices.get(r[0], r[1]), policy) for r in hw_rows}
         hw_created = {r[0]: (r[2] or "2000-01-01")[:10] for r in hw_rows}
         current_avg = round(sum(hw_current.values()) / len(hw_current), 2)
         
