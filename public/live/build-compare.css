@@ -61,26 +61,32 @@
 .abHero .abRow:last-child .abCore{border-top:2px solid white;border-radius:0 0 17px 17px}
 .abCore>b{height:52px;display:flex;align-items:center;justify-content:center;font:700 42px/1.08 Arial,"PingFang SC","Microsoft YaHei",sans-serif;max-width:100%;letter-spacing:-.7px;overflow:hidden}
 .abCore>b span,.abPart>span>span{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.abCore>div{max-width:100%;display:flex;gap:10px;align-items:center;font-size:18px;line-height:26px;color:#49516a}
+/* Keep price edges next to the category, regardless of the length of the model. */
+.abCore>div,.abPart{display:flex;align-items:center;gap:10px;min-width:0}
+.abCore.ab1>div,.abPart.ab1{flex-direction:row-reverse}
+.abCore>div span,.abPart>span{flex:1;min-width:0;text-align:center}
+.abCore>div strong,.abPart>b{flex:none;min-width:78px;white-space:nowrap;text-align:right;font:700 21px Arial,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--deep)}
+.abCore.ab1 strong,.abPart.ab1>b{text-align:left}
+.abPart>b:empty,.abCore strong:empty{display:none}
+.abCore>div{width:100%;font-size:18px;line-height:26px;color:#49516a}
 .abCore>div span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.abCore>div strong{flex:none;color:var(--deep);font-size:20px}
 .abDetails{display:flex;flex-direction:column;min-height:0;padding:10px var(--ab-inset) 12px;justify-content:center}
 .abDetail{flex:1;min-height:0;max-height:74px}
 .abDetail+.abDetail,.abGame+.abGame{border-top:1px solid var(--edge)}
 .abDetail .abLabel{font-size:20px;color:#656f86}
-.abPart{display:flex;align-items:center;justify-content:center;gap:12px;min-height:0;padding-inline:14px;overflow:hidden}
-.abPart>span{height:100%;min-width:0;display:flex;align-items:center;font-weight:600;line-height:1.2;letter-spacing:-.25px;overflow:hidden}
-.abPart>b{font:700 21px Arial,"PingFang SC","Microsoft YaHei",sans-serif;white-space:nowrap}
-.abPart>b:empty,.abCore strong:empty{display:none}
-.abDetail.same .abPart,.abDetail.same .abLabel{color:#7c8398}
+.abPart{min-height:0;padding-inline:14px;overflow:hidden}
+.abPart>span{height:100%;display:flex;justify-content:center;align-items:center;font-weight:600;line-height:1.2;letter-spacing:-.25px;overflow:hidden}
+.abPart>span>span{text-wrap:balance}
+.abDetail.same .abPart,.abDetail.same .abPart>b,.abDetail.same .abLabel{color:#7c8398}
 .abDetail.same .abPart span{font-weight:480}
 .abDetails>p{text-align:center;color:var(--mut);font-size:24px}
 .abGame{flex:1;min-height:0;max-height:120px;display:grid;align-items:center;grid-template-columns:1fr 310px 1fr;gap:24px;padding-inline:28px;text-align:center}
 .abGameName b{font-size:23px;line-height:1.17}
 .abGameName small{display:block;font-size:17px;color:var(--mut);margin-top:4px}
-.abGameName em{margin-left:10px;color:var(--deep,var(--mut));font-weight:650;font-style:normal}
-.abMeter{color:var(--side);text-align:right}
-.abMeter.ab1{text-align:left}
+.abMeter{color:var(--side)}
+.abMeter>span{display:flex;align-items:center;justify-content:space-between}
+.abMeter.ab0>span{flex-direction:row-reverse}
+.abLead{font-size:18px;line-height:26px;font-style:normal;font-weight:650;color:var(--deep);background:var(--light);padding:0 9px;border-radius:6px;white-space:nowrap}
 .abMeter b{font:700 36px/1 Arial}
 .abMeter b small{font-size:18px}
 .abMeter>div{height:9px;border-radius:9px;background:var(--light);margin-top:9px}

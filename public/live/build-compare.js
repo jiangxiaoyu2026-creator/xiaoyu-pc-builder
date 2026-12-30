@@ -147,7 +147,7 @@ const BuildCompare=(()=>{
    const short=names.map(n=>k==='cooling'?n.replace(/\s+\d+(?:\.\d+)?\s*CM\s*(?:\d+色)?彩光风扇(?=\s|（|$)/i,'').replace(/(双塔)双扇(?=[四六八]热管)/,'$1'):n)
    // Keep both full names if the shortened form would hide the only difference.
    const display=short[0]===short[1]?names:short
-   const cells=ps.map((p,i)=>'<div class="abPart"><span class="fit" title="'+esc(names[i])+'" data-size="22" data-low="16"><span>'+esc(display[i])+'</span></span><b>'+subtotal(p)+'</b></div>')
+   const cells=ps.map((p,i)=>'<div class="abPart ab'+i+'"><span class="fit" title="'+esc(names[i])+'" data-size="22" data-low="16"><span>'+esc(display[i])+'</span></span><b>'+subtotal(p)+'</b></div>')
    return '<div class="abRow abDetail'+(same?' same':'')+'">'+cells[0]+'<div class="abLabel">'+(cats[k]||extraLabels[k])+'</div>'+cells[1]+'</div>'
  }
  function performance(){
@@ -162,11 +162,14 @@ const BuildCompare=(()=>{
    return rows.sort((a,b)=>Number(b.label==='实测')-Number(a.label==='实测'))
  }
  function game({name,label,values}){
-   const high=Math.max(...values),lead=values[0]>values[1]?0:1
+   const high=Math.max(...values)
    const diff=Math.abs(values[0]-values[1])
-   const delta=diff?'<em class="ab'+lead+'">'+letters[lead]+' 多 '+N(diff)+' 帧</em>':'<em>相同</em>'
-   const cells=values.map((v,i)=>'<div class="abMeter ab'+i+'"><b>'+N(v)+' <small>FPS</small></b><div><i style="width:'+(100*v/high).toFixed(1)+'%"></i></div></div>')
-   return '<div class="abGame">'+cells[0]+'<div class="abGameName"><b>'+esc(name)+'</b><small>'+res[resolution]+' · '+label+delta+'</small></div>'+cells[1]+'</div>'
+   const cells=values.map((v,i)=>{
+     const lead=diff&&v===high?'<em class="abLead">+'+N(diff)+' 帧</em>':''
+     return '<div class="abMeter ab'+i+'"><span><b>'+N(v)+' <small>FPS</small></b>'+lead+
+       '</span><div><i style="width:'+(100*v/high).toFixed(1)+'%"></i></div></div>'
+   })
+   return '<div class="abGame">'+cells[0]+'<div class="abGameName"><b>'+esc(name)+'</b><small>'+res[resolution]+' · '+label+(diff?'':' · 同帧')+'</small></div>'+cells[1]+'</div>'
  }
  function total(x,i){
    const tax=x.taxIncluded==null?'':x.taxIncluded?'含税':'未税'
