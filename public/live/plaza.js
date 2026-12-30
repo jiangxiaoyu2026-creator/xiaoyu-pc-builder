@@ -82,10 +82,15 @@ window.Plaza6 = (() => {
     if (!row.id || row.status !== 'published') return null;
     const raw = plain(row.items);
     const meta = row.buildMeta?.liveDesk?.v===1 ? row.buildMeta.liveDesk : {};
+    const quote = plain(row.buildMeta?.catalogQuote ?? meta);
     const parts = [];
     for (const c of categories){
       const value = (c==='accessory' && meta.extraItem && raw[c] ? meta.extraItem : raw[c]) || row[legacy[c]];
-      if (value) parts.push(item(c,value,meta));
+      if (!value) continue;
+      const part = item(c,value,meta);
+      // The price used for reloading an order can differ from its original quote.
+      part.quotedPrice = part.own ? 0 : amount(quote.quotedPrices?.[c]) ?? (part.custom ? amount(value.price) : null);
+      parts.push(part);
     }
     if (raw.accessory && meta.extraItem && meta.note?.isCustom) parts.push(item('accessory',meta.note,{notePriceOnly:meta.notePriceOnly}));
     const issues = [];
@@ -110,7 +115,7 @@ window.Plaza6 = (() => {
     const tags = Array.isArray(row.tags) ? row.tags.map(x=>text(x,18)).filter(x=>x&&!sensitive.test(x)).slice(0,8) : [];
     const out = {id,serial,title,...localStamp(row.createdAt),price:amount(row.totalPrice)??0,budget:amount(meta.budget)??0,cpu,gpu,tags,parts,issues,overrides,
       recommended:!!row.isRecommended,showcase:row.showcaseStatus==='approved',streamer:['admin','streamer'].includes(row.authorRole)};
-    if(typeof meta.taxIncluded==='boolean') out.taxIncluded=meta.taxIncluded;
+    if(typeof quote.taxIncluded==='boolean') out.taxIncluded=quote.taxIncluded;
     if(meta.gameName && window.ReviewedFPS?.games.some(g=>g.zh===meta.gameName)) out.activeGameName=meta.gameName;
     for (const [k,size] of [['game',window.CATALOG.games.length],['res',3]]){
       if (Number.isInteger(meta[k]) && meta[k]>=0 && meta[k]<size) out[k]=meta[k];

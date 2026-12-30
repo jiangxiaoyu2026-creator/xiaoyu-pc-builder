@@ -14,7 +14,7 @@ const init=()=>({orders:db.presets.map(p=>base({...p,activeGameName:defaultRailG
 // Open a fresh viewer when the host bundle changes, even if the browser cached ?cast=1.
 const viewerVersion=new URL(document.currentScript?.src||location.href).searchParams.get('v')||'cues'
 state=init()
-let composingQuery=false,historyStack=[],mode='',q='',cur='gpu',sel=0,scope='',lastEdit='',photo='',compare=null,timer,dupKey='',cachedResults=[],modal='',margin=0,proposal=null,bc;
+let composingQuery=false,historyStack=[],mode='',q='',cur='gpu',sel=0,scope='',lastEdit='',photo='',timer,dupKey='',cachedResults=[],modal='',margin=0,proposal=null,bc;
 try{let saved=JSON.parse(localStorage.getItem(storeKey));if(saved?.orders?.[saved.idx])state=saved;bc=new BroadcastChannel(broadcast)}catch{}
 // Preserve saved quotes as manual entries when a board leaves the catalog.
 for(const order of state.orders){
@@ -101,8 +101,8 @@ function fpsRow(a,name,estimatesOnly=false){
  const read=estimatesOnly?window.ReviewedFPS?.estimate:window.ReviewedFPS?.lookup
  return read?.(cpu,gpu,name,[1080,1440,2160][a.res])||null
 }
-function fpsPair(a,b){
- const name=activeGame(b),orders=[{...a,res:b.res},b],rows=orders.map(o=>fpsRow(o,name))
+function fpsPair(a,b,name=activeGame(b)){
+ const orders=[{...a,res:b.res},b],rows=orders.map(o=>fpsRow(o,name))
  const measured=rows.every(r=>r?.source==='measured'&&!r.limited)&&rows[0].settings&&rows[0].settings===rows[1].settings
  if(window.ReviewedFPS?.games.find(g=>g.zh===name)?.measuredOnly){
    const different=rows.every(Boolean)&&!measured
@@ -695,7 +695,7 @@ function received(v){
  board.querySelectorAll('.liveInvite,.th .loadHere').forEach(el=>el.remove())
  scaled();fitText();Talk.fitModels()
 }
-function refreshBoard(){if(Desk.browsing())return;const from=pointerPosition();board.innerHTML=mode==='talk'?Talk.screen():mode==="compare"&&state.orders[compare]?compared():stage();movePointer(from);fitText();if(mode==='talk')Talk.fitModels();broadcastView()}
+function refreshBoard(){if(Desk.browsing()||Desk.comparing())return;const from=pointerPosition();board.innerHTML=mode==='talk'?Talk.screen():stage();movePointer(from);fitText();if(mode==='talk')Talk.fitModels();broadcastView()}
 // Search and quotes share the same active inventory. Retain old IDs for saved builds.
 // API prices already reflect this mode. Keep the mode and the price list together.
 const productsKey='diyxx-live-products-v2'
@@ -824,9 +824,9 @@ function planUI(){
  const i=state.lastIdx!==state.idx&&state.orders[state.lastIdx]?state.lastIdx:state.orders.findLastIndex((a,n)=>n!==state.idx)
  const prev=state.orders[i]
  const last=prev?B('plan:'+i,'上一单','','sub prevOrder','切回上一单 · '+(prev.title||prev.nickname)+' · '+money(pay(prev))):''
- $('#orders').innerHTML='<div class="title" role="group" aria-label="连麦配单">'+B('desk:load','载入配置','folder','sub plazaLink')+'<div class="cluster">'+last+B('history','历史','','sub')+B('new','新建','new','sub newOrder')+'</div></div>'
+ $('#orders').innerHTML='<div class="title" role="group" aria-label="连麦配单"><div class="abLinks">'+B('desk:load','载入配置','folder','sub plazaLink')+B('desk:ab','对比','','sub abEntry','配置单对比')+'</div><div class="cluster">'+last+B('history','历史','','sub')+B('new','新建','new','sub newOrder')+'</div></div>'
 }
-const viewNames={item:'正在配单',search:'候选商品',compare:'两单对比',image:'展示图片',performance:'游戏帧率',budget:'预算分布',check:'兼容初筛'}
+const viewNames={item:'正在配单',search:'候选商品',image:'展示图片',performance:'游戏帧率',budget:'预算分布',check:'兼容初筛'}
 function quickItem(a,name,desc,icon){
   return `<button class="quickItem" data-act="${a}"><i>${I(icon,20)}</i><span><strong>${name}</strong><small>${desc}</small></span></button>`
 }
@@ -855,7 +855,7 @@ function drawTools(){
  qh.innerHTML=search||edit?
     `${scope?B('global','搜全库','','chip'):''}<span>${edit?'空格看候选，回车跳过':!x?'未选用任何商品':'悬停看图　↑↓ 选款　↵ 确认'}</span>`:
     !mode?`<span>试选</span>${['9800X3D','微星 B850','5070 Ti'].map(s=>B('try:'+s,s,'','chip')).join('')}`:''
- const compactTools=search||edit||mode==='compare'
+ const compactTools=search||edit
  $('#toolRack').hidden=!compactTools
  $('#toolRack').innerHTML=compactTools?Talk.shortcuts():''
  let info=''
@@ -878,7 +878,7 @@ function drawTools(){
    info+='</div>'
  }else if(mode==='image'){
    info=`<div class="explainView"><strong>${cats[photo]} · ${esc(full(item(photo)))}</strong><p>选择另一件配件，或将当前图片设为默认展示。</p><div class="keyrow">${B('pics','切换图片','','btn')+B('pin','固定为首图','','btn primary')}</div></div>`
- }else if(mode==='compare')info=cmpUI()
+ }
  else if(mode)info=selectActions()+explainView()
  else info=selectActions()
  $('#focus').innerHTML=info
@@ -886,7 +886,7 @@ function drawTools(){
 }
 function payUI(){Desk.checkout()}
 function draw(){if(cast)return;planUI();refreshBoard();drawTools();payUI();scaled();if($('#focus'))$('#focus').scrollTop=0}
-function dismiss(keepPhoto=''){Desk.reset();Talk.reset();returnPages=[];mode='';q='';sel=0;photo=keepPhoto;qEl.value='';scope='';compare=null;qEl.blur();$('#curtain').hidden=true;modal='';draw()}
+function dismiss(keepPhoto=''){Desk.reset();Talk.reset();returnPages=[];mode='';q='';sel=0;photo=keepPhoto;qEl.value='';scope='';qEl.blur();$('#curtain').hidden=true;modal='';draw()}
 // Strong identifiers can change a scoped search even when another category
 // also contains the same substring. Short prefixes and brand names stay put.
 function searchTarget(k,value){
@@ -911,10 +911,6 @@ function add(a){
  delete a.published
  if(!a.railGames&&state.railGames)a.railGames=preferredGames(a)
  change(()=>{state.lastIdx=state.idx;state.orders.push(a);state.idx=state.orders.length-1});switchTo(state.idx)}
-function cmpUI(){return `<div class="toolBlock"><div class="title"><strong>对照方案</strong></div>${state.orders.map((a,i)=>i===state.idx?'':`<button class="lineItem ${i===compare?'ok':''}" data-act="cmp:${i}"><span>${esc(a.title)}</span><b>${money(pay(a))}</b>${i===compare?I('ok'):''}</button>`).join('')}<p class="note" style="margin-top:12px">按当前单的游戏和分辨率比较，主机、自带件和优惠分别列出。</p></div>`}
-function compared(){let a=state.orders[compare],g=activeGame(t),pair=fpsPair(a,t),v=pay(t)-pay(a);let models=k=>[a,t].map(o=>`<div class="cmpCell"><span style="font-size:${full(item(k,o)).length>43?13:full(item(k,o)).length>27?16:18}px">${esc(full(item(k,o))||'未选')}${qty(k,o)>1?' × '+qty(k,o):''}</span><small>${item(k,o)?markPrice(k,o):'—'}</small></div>`).join('');return header(t)+`<section class="comparison"><div class="cmpLine cmpHeader"><span>配件对比</span>${[a,t].map((s,i)=>`<b>${i?'本单':'对照'} · ${esc(s.title)}</b>`).join('')}</div>${keys.filter(k=>item(k,t)||item(k,a)).map(k=>`<div class="cmpLine ${item(k,t)?.id===item(k,a)?.id&&full(item(k,t))===full(item(k,a))&&cost(k,t)===cost(k,a)?'same':''}"><span>${cats[k]}</span>${models(k)}</div>`).join('')}<div class="cmpLine cmpHeader"><span>运费及优惠</span>${[a,t].map(s=>`<b>运费 ${money(s.shipping)} · 共减 ${money(s.cut+s.coupon)}</b>`).join('')}</div><div class="cmpLine cmpHeader"><span>${res[t.res]} ${pair.label}</span>${pair.values.map(n=>`<b>${esc(g)}　${n??'—'} FPS</b>`).join('')}</div></section><footer class="bill"><button class="totalButton" data-act="back"><span>对照报价</span><b><i>¥</i>${N(pay(a))}</b></button><button data-act="back">本单 ${signed(+v.toFixed(2))}</button><button class="totalButton" data-act="back"><span>本单报价</span><b><i>¥</i>${N(pay())}</b></button></footer>`}
-
-
 let returnPages=[]
 // Anchor each dialog to the live picture, ignoring the surrounding desk and blank page space.
 function placeDialog(){
@@ -1020,7 +1016,7 @@ async function savePic(){
 function act(a){
  if(a.startsWith('desk:'))return Desk.act(a.slice(5))
  if(Desk.busy())return toast('请稍候，正在连接配置广场')
- if(Desk.active()&&!(Desk.browsing()&&/^(cast|close)$/.test(a)))Desk.reset()
+ if(Desk.active()&&!((Desk.browsing()||Desk.comparing())&&/^(cast|close)$/.test(a)))Desk.reset()
  if(a==='talk:reload')syncProducts()
  if(a.startsWith('talk:'))return Talk.act(a.slice(5))
  let [doit,k]=a.split(':');switch(doit){
@@ -1094,7 +1090,6 @@ case 'ready':change(()=>{pinUnits(t);delete t.requote;Desk.lock(t);t.final=true;
 case 'revise':add({...cp(t),id:Math.random().toString(36).slice(2),title:t.title.slice(0,13)+' 改单'});toast('已保留原报价，现在编辑新版本');break;
 case 'export':savePic();break;
 case 'undo':if(!historyStack.length)return toast('当前还没有修改');state=JSON.parse(historyStack.pop());t=state.orders[state.idx];save();dismiss();toast('已撤销上一步');break;
-case 'compare':case 'cmp':endDialog();if(state.orders.length<2)return toast('请先复制一份再对比');compare=doit==='cmp'?Number(k):state.idx===0?1:0;mode='compare';draw();break;
 case 'cast':{broadcastView();let url=new URL(location.href);url.searchParams.set('cast','1');url.searchParams.set('view',viewerVersion);let w=window.open(url.href,'diyxx_livestream_26','popup=true,width=1040,height=896,resizable=yes');if(!w){dialog('独立直播窗口',`<p class="note">请允许此站点弹出窗口，或在同一浏览器打开下方链接并采集其网页内容。</p><a target="_blank" href="${esc(url.href)}">打开观众画面</a>`)}else toast('在直播伴侣中选择「小鱼装机 · 观众画面」');break}
 case 'paste':bulk();break;case 'fillExample':$('#bulk').value='CPU 9800X3D 盒\n微星 B850 GAMING PLUS WIFI6E\n自带 显卡 5060';match();break;
 case 'match':match();break;case 'applyList':applyList();break;

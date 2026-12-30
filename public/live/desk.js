@@ -5,6 +5,22 @@ const Desk=(()=>{
  let sync,serialLookup
  const shelf=()=>$('#shelfDesk');
  const browsing=()=>area==='load'||area==='view'
+ const comparing=()=>area==='ab'
+ function updateCompare(){
+   if(comparing())BuildCompare.update(list,savedIds(),loading,list===Plaza6.snapshot,stale)
+ }
+ function compareBuilds(first){
+   if(area)reset()
+   qEl.blur()
+   area='ab'
+   shelf().hidden=false
+   $('#desk').classList.add('shelving')
+   board.inert=true
+   BuildCompare.start(first)
+   updateCompare()
+   refresh()
+   if(innerWidth<=980)shelf().scrollIntoView({block:'nearest'})
+ }
  const pageRows=6, detailRows=10
  let backdropMarkup='', detailCount=0
  const panel=()=>board.querySelector('.plazaBox')
@@ -99,7 +115,7 @@ const Desk=(()=>{
    return left+middle+'<div class="balance">'+balance+'<small>'+esc(small)+'</small></div>'
  }
  function edit(){
-   if(modal||mode==='search'||mode==='compare'||mode==='talk')dismiss()
+   if(modal||mode==='search'||mode==='talk')dismiss()
    if(!gross())return toast('先选配件，再填写优惠价')
    const box=$('#board .dealBox')
    if(!box||$('#liveDeal'))return
@@ -154,7 +170,11 @@ const Desk=(()=>{
    text.innerHTML='<div class="title"><strong>'+(t.requote?'请重新报价':'推荐报价')+'</strong>'+D('syncOffer',hint+' · 含 '+N(r.rate*100)+'% 服务费','sub offerNote')+'</div>'+bill+profit
  }
  function reset(){
-   const wasOpen=browsing()
+   const wasOpen=browsing(),wasComparing=comparing()
+   if(wasComparing){
+     BuildCompare.reset()
+     board.inert=false
+   }
    if(wasOpen){
      serialLookup?.abort()
      board.querySelector('.plazaLayer')?.remove()
@@ -162,7 +182,7 @@ const Desk=(()=>{
      qEl.disabled=false;backdropMarkup=''
    }
    area='';shelf().hidden=true;shelf().replaceChildren();$('#desk').classList.remove('shelving')
-   if(wasOpen)refreshBoard()
+   if(wasOpen||wasComparing)refreshBoard()
  }
  function head(title,back='back',name='返回配单'){
    return '<div class="title"><strong>'+title+'</strong>'+D(back,name+' <kbd>Esc</kbd>','returnBtn')+'</div>'
@@ -175,7 +195,11 @@ const Desk=(()=>{
    if(innerWidth<=980)requestAnimationFrame(()=>shelf().scrollIntoView({block:'nearest'}))
  }
  function close(){
-   const restore=browsing();reset()
+   const restore=browsing(),fromCompare=comparing();reset()
+   if(fromCompare){
+     const dest=mode==='search'||mode==='item'?qEl:$('#orders .abEntry')
+     dest?.focus({preventScroll:true})
+   }
    if(restore)$('#orders .plazaLink')?.focus({preventScroll:true})
    if(innerWidth<=980)$('#frame').scrollIntoView({block:'start'})
  }
@@ -185,7 +209,7 @@ const Desk=(()=>{
  }
  function load(start=true){
    if(start){query='';filter='';cursor=0;chosen=null}
-   mount('load',head('配置广场')+
+   mount('load','<div class="title"><strong>配置广场</strong>'+D('ab','配置单对比','sbtn abPlaza','switch')+D('back','返回配单 <kbd>Esc</kbd>','returnBtn')+'</div>'+
     '<div class="plazaSearch">'+I('q',26)+'<input id="squareQuery" placeholder="搜标题、型号、金额或单号后 8 位" aria-label="搜索广场配置" maxlength="64" autocomplete="off" spellcheck="false">'+D('clearQuery','清空','sub clearSquare')+'</div>'+
     '<div class="plazaFilter"><div class="sqTabs">'+[['','最新'],['today','今天'],['saved','本机已存'],['recommended','推荐'],['streamer','官方及主播'],['showcase','晒单']].map(([key,s])=>D('f:'+key,s,'sqTab '+(key===filter?'selected':''))).join('')+'</div>'+
     '<div class="between sqMinor" id="sqCount"></div></div><div id="sqList"></div><div class="plazaBar"><span>↑ ↓ 选择　回车看明细</span><div class="sqPager"></div></div>')
@@ -243,6 +267,7 @@ const Desk=(()=>{
  function showRows(rows,partial){
    const seen=new Set(rows.map(x=>x.id))
    list=partial?[...rows,...list.filter(x=>!seen.has(x.id))]:rows
+   updateCompare()
    if(area!=='load')return
    const prev=matches[cursor]
    if(prev&&(cursor||chosen))chosen=prev
@@ -254,6 +279,7 @@ const Desk=(()=>{
    loading=true
    if(!fresh&&list===Plaza6.snapshot)list=[]
    if(area==='load')renderList()
+   updateCompare()
    try{
      const rows=await Plaza6.refresh({signal:controller.signal,onProgress:items=>{
        if(controller.signal.aborted)return
@@ -283,6 +309,7 @@ const Desk=(()=>{
      if(sync===controller){
        loading=false
        if(area==='load')renderList(!!chosen)
+       updateCompare()
      }
    }
  }
@@ -462,7 +489,7 @@ const Desk=(()=>{
    shelf().innerHTML=head('配置广场')+'<div class="sqDone">'+I('ok',42)+
      '<strong>'+(!receipt.verified?'已收到保存回执':receipt.dupe?'广场已有这张配单':'已保存到配置广场')+'</strong><span>'+esc(receipt.title)+
      '</span><b>'+money(receipt.price)+'</b><small>'+esc(receipt.serial)+'</small>'+
-     (receipt.verified?D('savedDetail','查看刚保存的配单','btn fill'):
+     (receipt.verified?D('savedDetail','查看刚保存的配单','btn fill')+D('abSaved','用这单做 A 对比','btn fill','switch'):
        '<p class="sqWarn">'+(receipt.mismatch?'广场明细与提交内容不一致，请核对单号，勿重复发布。':'已收到单号，暂未核实广场记录。')+'</p>'+D('verify','按单号重新核对','btn fill'))+'</div>'+
      '<div class="between">'+D('logout','退出 DIYXX')+D('back','继续写单','btn primary')+'</div>'
  }
@@ -579,7 +606,10 @@ const Desk=(()=>{
  function act(action){
    if(pending)return
    const [cmd,arg]=action.split(':')
+   if(comparing()&&cmd.startsWith('ab'))return BuildCompare.act(cmd,arg)
    switch(cmd){
+     case 'ab':compareBuilds();break
+     case 'abSaved':if(lastReceipt?.verified)compareBuilds(list.find(x=>x.id===lastReceipt.id));break
      case 'syncOffer': syncOffer(true);break
      case 'load': load();break
      case 'refresh': refresh();break
@@ -620,6 +650,7 @@ const Desk=(()=>{
    if(!area)return false
    if(pending)return true
    if(k==='Escape'){e.preventDefault();if(area==='view')load(false);else close();return true}
+   if(comparing())return BuildCompare.key(e)
    if(browsing()&&(k==='PageUp'||k==='PageDown')){e.preventDefault();pageBy(k==='PageUp'?-1:1);return true}
    if(browsing()&&k==='Enter'&&e.repeat){e.preventDefault();return true}
    if(e.target.matches('button,a,summary'))return true
@@ -663,12 +694,12 @@ const Desk=(()=>{
    actions.append(LiveCues.createTimer())
    syncOffer()
    window.addEventListener('storage',e=>{
-     if(e.key==='diyxx-configs-changed'&&area==='load'&&!loading)refresh()
+     if(e.key==='diyxx-configs-changed'&&(area==='load'||comparing())&&!loading)refresh()
    })
    document.addEventListener('click',e=>{
      if(pending&&!e.target.closest('#shelfDesk,.callTimer')){e.preventDefault();e.stopImmediatePropagation()}
    },true)
    window.addEventListener('pagehide',()=>{session=null;if(area==='save'||area==='receipt')reset()})
  }
- return {act,key,init,standard,feeRate,lock,browsing,audience,focusSquare,signature,amount,validateDeal,preview,summary,footer,edit,checkout,reset,active:()=>!!area,busy:()=>pending}
+ return {act,key,init,standard,feeRate,lock,browsing,comparing,audience,focusSquare,signature,amount,validateDeal,preview,summary,footer,edit,checkout,reset,active:()=>!!area,busy:()=>pending}
 })();
