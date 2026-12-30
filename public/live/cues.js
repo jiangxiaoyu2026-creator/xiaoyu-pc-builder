@@ -101,6 +101,30 @@ const LiveCues=(()=>{
    if(!start){first=records.length;saveTimer();stats()}
  }
 
+ // Stay inside the host finder, outside the public board and its snapshots.
+ function initChatReminder(){
+   if(cast||$('#chatReminder'))return
+   const finder=$('#finder')
+   const prompt=document.createElement('div')
+   prompt.id='chatReminder'
+   prompt.innerHTML=`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-7L5 21v-3.7a3 3 0 0 1-2-2.8v-8a3 3 0 0 1 3-3Z M8 9h8 M8 13h5"/></svg>看一下弹幕`
+   $('#deskNav').before(prompt)
+   let repeat,fade
+   function hide(){finder.classList.remove('chatDue')}
+   function schedule(){
+     clearInterval(repeat)
+     clearTimeout(fade)
+     hide()
+     if(document.hidden)return
+     repeat=setInterval(()=>{
+       finder.classList.add('chatDue')
+       fade=setTimeout(hide,4000)
+     },30000)
+   }
+   document.addEventListener('visibilitychange',schedule)
+   schedule()
+ }
+
  // Compare in cents to keep exact-budget amounts stable.
  function budget(cap,price,pending=false){
    if(!(cap>0))return null
@@ -151,5 +175,5 @@ const LiveCues=(()=>{
      clearImpact=setTimeout(()=>{delete board.dataset.impact},life-age)
    }else{paintedMark=null;delete board.dataset.impact}
  }
- return {createTimer,stats,newSession,budget,mark,snapshot,paint}
+ return {createTimer,stats,newSession,initChatReminder,budget,mark,snapshot,paint}
 })()

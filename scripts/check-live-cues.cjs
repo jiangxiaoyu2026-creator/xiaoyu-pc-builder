@@ -42,7 +42,39 @@ function openWindow(view=false,saved={},session=null,audio=false){
  const close=()=>{clients.splice(clients.indexOf(w.pipe),1);w.close()}
  return {w,el,key,click,fill,budget,price,close,sounds,contexts:()=>contexts,tick:()=>d.dispatchEvent(new w.Event('visibilitychange'))}
 }
+async function testChatReminder(){
+ const {timers}=require('node:test').mock
+ timers.enable({apis:['setTimeout']})
+ const host=openWindow(false,{},null,true),view=openWindow(true)
+ try{
+   const query=host.el('#query'),finder=host.el('#finder')
+   const after=(ms,visible=false)=>{timers.tick(ms);assert.equal(finder.classList.contains('chatDue'),visible)}
+   assert.equal(finder.querySelector('#chatReminder').textContent,'看一下弹幕')
+   assert(!view.el('#chatReminder'))
+   after(29000)
+   query.focus();host.fill('#query','B850')
+   const before=host.w.localStorage.getItem(channel)
+   after(999);after(1,true)
+   assert.equal(host.w.localStorage.getItem(channel),before)
+   assert.equal(host.w.document.activeElement,query)
+   assert.equal(query.value,'B850')
+   host.key('ArrowDown');host.key('Enter')
+   assert.equal(host.w.document.activeElement,query)
+   assert(!view.el('.chatDue'))
+   assert(!host.w.localStorage.getItem(channel).match(/chatDue|chatReminder|看一下弹幕/))
+   after(3999,true);after(1)
+   after(25999);after(1,true);after(4000);after(26000,true)
+   Object.defineProperty(host.w.document,'hidden',{value:true,configurable:true})
+   host.tick();after(30000);after(30000)
+   delete host.w.document.hidden
+   host.tick();after(29999);after(1,true);after(4000)
+   assert.equal(host.sounds.length,0)
+   assert.deepEqual(errors,[])
+   console.log('PASS | 每 30 秒提醒、4 秒恢复、后台暂停、输入焦点、观众隔离')
+ }finally{await new Promise(resolve=>setImmediate(resolve));host.close();view.close();timers.reset()}
+}
 async function test(){
+ await testChatReminder()
 const settled=()=>new Promise(r=>setImmediate(r))
 let h=openWindow(false,{},null,true),v=openWindow(true,{},null,true)
 function advance(ms){now+=ms;h.tick();v.tick()}

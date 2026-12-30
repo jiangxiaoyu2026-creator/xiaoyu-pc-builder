@@ -160,3 +160,21 @@
 }
 @media(max-width:460px){#top .logo{display:none}}
 @media(max-width:340px){#top{padding:0 6px;gap:3px}#top .cluster{gap:3px}#top .btn{padding:0 4px}}
+
+/* Only replace the finder heading. Keep the query, return button and call cue in place. */
+#finder{position:relative}
+#chatReminder{display:none;position:absolute;align-items:center;gap:7px;height:32px;pointer-events:none;
+ color:#004c68;font-size:19px;line-height:1.2;font-weight:750;white-space:nowrap}
+#finder.chatDue #chatReminder{display:flex}
+#finder.chatDue #deskNav>strong{visibility:hidden}
+#finder.chatDue{
+ background:linear-gradient(125deg,#b7f1ff,#e5faff 72%,#fff);
+ box-shadow:inset 0 0 0 2px #37bada;border-radius:15px
+}
+#finder.chatDue #queryBox{background:white;border-color:#0795b8;color:#006382;box-shadow:0 0 0 3px #159ec426}
+@media(prefers-reduced-motion:no-preference){
+ #finder.chatDue{animation:chatPulse 1.1s ease-in-out 2}
+ @keyframes chatPulse{
+  50%{box-shadow:inset 0 0 0 3px #009ec9,inset 0 0 30px 5px #00c3fa6b}
+ }
+}
