@@ -98,6 +98,7 @@ function verify(){
    const frame=page.el('#frame'),glows=frame.querySelectorAll(':scope > .paceGlow')
    assert.equal(glows.length,Number(+frame.dataset.pace>=2))
    if(glows.length)assert.equal(glows[0].getAttribute('aria-hidden'),'true')
+   assert.equal(frame.querySelectorAll(':scope > .paceGlow > .clockOrigin').length,Number(+frame.dataset.pace>=4))
  }
  assert(!v.el('#board').textContent.match(/收麦|最后一问|准备定方案|毛利|利润|已超时|手填总成本/))
  assert(!v.el('#board input:not(.onAirInput)'))
@@ -129,6 +130,14 @@ try{
    if(pace>=2)assert(h.el('#callCue').textContent)
    if(glow)assert.equal(h.el('.paceGlow')===glow,lastPace===pace)
    glow=h.el('.paceGlow')
+   if(seconds===300){
+     const origin=glow.querySelector('.clockOrigin')
+     h.fill('#query','B850')
+     h.fill('#query','')
+     verify()
+     assert.equal(h.el('.clockOrigin'),origin,'typing should not restart the red pulse')
+     assert(!JSON.parse(h.w.localStorage.getItem(channel)).s.includes('clockOrigin'))
+   }
    lastPace=pace
  }
  assert.deepEqual(h.sounds.map(s=>s.buffer.duration),[.22,.405,1.36])

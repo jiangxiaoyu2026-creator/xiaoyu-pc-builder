@@ -35,6 +35,7 @@ const LiveCues=(()=>{
        // A late viewer joins the live pulse without replaying a finished cue.
        glow.style.setProperty('--wave-delay',(milestones[step-2]-ms)+'ms')
        glow.innerHTML='<i></i><i></i><i></i><i></i>'
+       if(step>=4)glow.insertAdjacentHTML('beforeend','<span class="clockOrigin"></span>')
        frame.append(glow)
      }
      if(button){

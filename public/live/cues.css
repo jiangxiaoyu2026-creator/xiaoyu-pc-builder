@@ -47,16 +47,51 @@
  100%{opacity:0;transform:var(--end)}
 }
 /* Two stronger waves, then a quiet interval before the next pair. */
-[data-pace="5"] .paceGlow{animation:callPair calc(4 * var(--beat)) steps(1,end) infinite}
-.paceGlow::before,.paceGlow i,[data-pace="5"] .paceGlow{animation-delay:var(--wave-delay)}
-@keyframes callPair{0%{opacity:1}50%{opacity:0}}
+[data-pace="5"] .paceGlow{animation:callPair calc(4 * var(--beat)) ease-in-out var(--wave-delay) infinite}
+.paceGlow::before,.paceGlow i{animation-delay:calc(var(--wave-delay) + var(--edge-lag,0s))}
+@keyframes callPair{0%,50%,100%{opacity:0}3%,46%{opacity:1}}
+/* Share the timer's coordinates between the 1040px board and the scaled frame. */
+#frame{--clock-x:32;--clock-y:51;--clock-w:135;--clock-unit:1px}
+#frame:has(.tHead){--clock-x:38;--clock-y:47;--clock-w:145}
+#board[data-clock]::before,.clockOrigin{
+ position:absolute;left:calc(var(--clock-x) * var(--clock-unit));top:calc(var(--clock-y) * var(--clock-unit));
+ width:calc(var(--clock-w) * var(--clock-unit));height:calc(33 * var(--clock-unit));border-radius:calc(8 * var(--clock-unit))
+}
 #board[data-clock] :is(.callHead .liveMark,.tHead>img){transform:translateY(-18px)}
 #board[data-clock]:not(:has(.plazaLayer))::before{
- content:"连麦  " attr(data-clock);white-space:pre;position:absolute;pointer-events:none;z-index:3;
- left:32px;top:51px;width:135px;border-radius:8px;background:var(--tint);color:var(--pace);
+ content:"连麦  " attr(data-clock);white-space:pre;pointer-events:none;z-index:3;
+ background:var(--tint);color:var(--pace);
  font-size:21px;font-weight:700;line-height:33px;text-align:center;font-variant-numeric:tabular-nums
 }
-#board[data-clock]:has(.tHead)::before{left:38px;top:47px;width:145px}
+/* Start the red beats at the clock. Shadows stay outside the digits. */
+@media(prefers-reduced-motion:no-preference){
+ .paceGlow:has(.clockOrigin){--edge-lag:calc(var(--beat) * .24)}
+ .paceGlow:has(.clockOrigin) i:is(:first-child,:nth-child(3)){--edge-lag:calc(var(--beat) * .12)}
+ .clockOrigin{--clock-unit:calc(var(--bw) / 1040)}
+ #frame:has(.plazaLayer) .clockOrigin{visibility:hidden}
+ .clockOrigin::before,.clockOrigin::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;opacity:0;
+  animation:clockLight var(--beat) ease-out var(--wave-delay) var(--pulses)
+ }
+ .clockOrigin::before{
+  box-shadow:0 0 0 calc(2 * var(--clock-unit)) rgba(var(--rim),.8),
+             0 0 calc(17 * var(--clock-unit)) calc(4 * var(--clock-unit)) rgba(var(--rim),.5)
+ }
+ .clockOrigin::after{
+  animation-name:clockRipple;border-radius:calc(11 * var(--clock-unit));
+  box-shadow:0 0 calc(3 * var(--clock-unit)) calc(2 * var(--clock-unit)) rgba(var(--rim),.68),
+             0 0 calc(12 * var(--clock-unit)) calc(3 * var(--clock-unit)) rgba(var(--rim),.32)
+ }
+ @keyframes clockLight{
+  0%,80%,100%{opacity:0}
+  10%,24%{opacity:var(--peak)}
+ }
+ @keyframes clockRipple{
+  0%,8%{opacity:0;transform:scale(1)}
+  19%{opacity:.75}
+  68%,100%{opacity:0;transform:scale(1.72,2.65)}
+ }
+}
 #desk .callTimer:not([data-pace="0"]),#callCue:not(:empty){color:var(--pace);background:var(--tint);border-color:var(--tint)}
 #desk .callTimer:not([data-pace="0"]) span{border-color:currentColor}
 #desk:is(.talking,.shelving) .callTimer:not([data-cue=""])::after{content:attr(data-cue);font-size:14px;font-weight:600}
