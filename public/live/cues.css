@@ -172,9 +172,22 @@
  box-shadow:inset 0 0 0 2px #37bada;border-radius:15px
 }
 #finder.chatDue #queryBox{background:white;border-color:#0795b8;color:#006382;box-shadow:0 0 0 3px #159ec426}
+
+/* The unrounded wrapper follows the actual capture size. An outer outline
+   leaves the board, its corners and an extra 16px untouched without reflow. */
+#captureBounds{position:relative;flex:none}
+.cast #captureBounds{display:contents}
+body:not(.cast) #work:has(#finder.chatDue) #captureBounds::after{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:14;
+ outline:120vmax solid #5cebc1;outline-offset:16px;
+ mix-blend-mode:multiply;opacity:.38
+}
 @media(prefers-reduced-motion:no-preference){
- #finder.chatDue{animation:chatPulse 1.1s ease-in-out 2}
+ body:not(.cast) #work:has(#finder.chatDue) #captureBounds::after{
+  animation:chatPulse 2s ease-in-out 2 both
+ }
  @keyframes chatPulse{
-  50%{box-shadow:inset 0 0 0 3px #009ec9,inset 0 0 30px 5px #00c3fa6b}
+  0%,100%{opacity:0}
+  28%,56%{opacity:.52}
  }
 }

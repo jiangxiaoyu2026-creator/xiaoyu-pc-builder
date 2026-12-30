@@ -48,14 +48,24 @@ async function testChatReminder(){
  const host=openWindow(false,{},null,true),view=openWindow(true)
  try{
    const query=host.el('#query'),finder=host.el('#finder')
-   const after=(ms,visible=false)=>{timers.tick(ms);assert.equal(finder.classList.contains('chatDue'),visible)}
+   const tint='body:not(.cast) #work:has(#finder.chatDue) #captureBounds'
+   const bounds=host.el('#captureBounds')
+   assert.equal(bounds.firstElementChild,host.el('#frame'))
+   assert.equal(bounds.childElementCount,1)
+   const after=(ms,visible=false)=>{
+     timers.tick(ms)
+     assert.equal(finder.classList.contains('chatDue'),visible)
+     assert.equal(host.el(tint),visible?bounds:null)
+     assert.equal(view.el(tint),null)
+   }
    assert.equal(finder.querySelector('#chatReminder').textContent,'看一下弹幕')
    assert(!view.el('#chatReminder'))
    after(29000)
    query.focus();host.fill('#query','B850')
-   const before=host.w.localStorage.getItem(channel)
+   const before=host.w.localStorage.getItem(channel),picture=host.el('#frame').outerHTML
    after(999);after(1,true)
    assert.equal(host.w.localStorage.getItem(channel),before)
+   assert.equal(host.el('#frame').outerHTML,picture)
    assert.equal(host.w.document.activeElement,query)
    assert.equal(query.value,'B850')
    host.key('ArrowDown');host.key('Enter')
@@ -70,7 +80,7 @@ async function testChatReminder(){
    host.tick();after(29999);after(1,true);after(4000)
    assert.equal(host.sounds.length,0)
    assert.deepEqual(errors,[])
-   console.log('PASS | 每 30 秒提醒、4 秒恢复、后台暂停、输入焦点、观众隔离')
+   console.log('PASS | 每 30 秒提醒、4 秒恢复、后台暂停、输入焦点、主播背景与观众画面隔离')
  }finally{await new Promise(resolve=>setImmediate(resolve));host.close();view.close();timers.reset()}
 }
 async function test(){
