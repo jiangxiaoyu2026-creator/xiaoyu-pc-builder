@@ -45,15 +45,15 @@
 }
 
 /* 1040 × 896. Every redraw keeps the two core rows and prices at fixed positions. */
-.abScene{height:100%;display:grid;grid-template-rows:98px 276px minmax(0,1fr) 118px;color:var(--ink);font-variant-numeric:tabular-nums}
+.abScene{--ab-inset:26px;--ab-spine:104px;height:100%;display:grid;grid-template-rows:98px 276px minmax(0,1fr) 118px;color:var(--ink);font-variant-numeric:tabular-nums}
 .abHead{display:flex;align-items:center;gap:26px;padding:0 var(--pad)}
 .abHead>img{width:135px}
 #board[data-clock] .abHead>img{transform:translateY(-18px)}
 .abHead h2{font-size:35px;line-height:40px;padding-left:25px;border-left:2px solid var(--edge);letter-spacing:-.7px;font-weight:720}
 .abHead>span{margin-left:auto;display:flex;align-items:center;gap:10px;font-weight:600;font-size:23px;color:#4a516a}
 .abHead b{height:38px;width:38px;font-size:27px;border-radius:10px}
-.abHero{margin-inline:26px;display:grid;grid-template-rows:58px 1fr 1fr}
-.abRow{display:grid;grid-template-columns:minmax(0,1fr) 104px minmax(0,1fr);align-items:stretch;text-align:center}
+.abHero{margin-inline:var(--ab-inset);display:grid;grid-template-rows:58px 1fr 1fr}
+.abRow{display:grid;grid-template-columns:minmax(0,1fr) var(--ab-spine) minmax(0,1fr);align-items:stretch;text-align:center}
 .abSides strong{display:grid;place-items:center;font-size:32px;letter-spacing:1px;background:linear-gradient(110deg,var(--start),var(--end));color:white;border-radius:17px 17px 0 0}
 .abSides i{font:italic 900 33px/58px Arial;letter-spacing:-1.6px;color:#777d99}
 .abLabel{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#535c76;font-size:21px;font-weight:600}
@@ -64,11 +64,11 @@
 .abCore>div{max-width:100%;display:flex;gap:10px;align-items:center;font-size:18px;line-height:26px;color:#49516a}
 .abCore>div span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .abCore>div strong{flex:none;color:var(--deep);font-size:20px}
-.abDetails{display:flex;flex-direction:column;min-height:0;padding:10px 26px 12px;justify-content:center}
+.abDetails{display:flex;flex-direction:column;min-height:0;padding:10px var(--ab-inset) 12px;justify-content:center}
 .abDetail{flex:1;min-height:0;max-height:74px}
 .abDetail+.abDetail,.abGame+.abGame{border-top:1px solid var(--edge)}
 .abDetail .abLabel{font-size:20px;color:#656f86}
-.abPart{display:flex;align-items:center;justify-content:center;gap:12px;min-height:0;padding-inline:4px;overflow:hidden}
+.abPart{display:flex;align-items:center;justify-content:center;gap:12px;min-height:0;padding-inline:14px;overflow:hidden}
 .abPart>span{height:100%;min-width:0;display:flex;align-items:center;font-weight:600;line-height:1.2;letter-spacing:-.25px;overflow:hidden}
 .abPart>b{font:700 21px Arial,"PingFang SC","Microsoft YaHei",sans-serif;white-space:nowrap}
 .abPart>b:empty,.abCore strong:empty{display:none}
@@ -88,6 +88,9 @@
 .abMeter.ab0 i{margin-left:auto}
 .abScene footer{position:relative;display:grid;grid-template-columns:1fr 1fr;color:white;text-align:center}
 .abBill{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px;background:linear-gradient(110deg,var(--start),var(--end))}
+/* Match the core columns while keeping both footer backgrounds full bleed. */
+.abBill.ab0{padding-inline:var(--ab-inset) calc(var(--ab-spine) / 2)}
+.abBill.ab1{padding-inline:calc(var(--ab-spine) / 2) var(--ab-inset)}
 .abBill>span{font-size:20px;font-weight:550}
 .abTotal{font:700 53px/1.09 Arial,"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:-1px}
 .abGap{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:white;color:var(--ink);padding:9px 20px;border-radius:16px;box-shadow:0 3px 16px #13163324;font-size:20px;line-height:1.28;font-weight:600;max-width:255px}

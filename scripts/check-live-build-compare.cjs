@@ -78,6 +78,8 @@ async function test(){
   const hero=all('#board .abHero').map(n=>n.textContent).join('')
   for(const part of [/9800X3D/i,/5060\s*Ti/i,/14600KF/i,/5070/])assert.match(hero,part)
   assert.match(cast(),/B850M/);assert.match(cast(),/B760M/)
+  const gpuNames=()=>all('.abHero .abRow:last-child .abCore>b').map(n=>n.textContent)
+  assert.deepEqual(gpuNames(),['RTX 5060 Ti 8G','RTX 5070 12G'])
   click('desk:abFPS');checkCast()
   assert(el('#board .abGame'));assert.match(cast(),/预估|估算/)
   assert.match(cast(),/2K · 预估B 多 29 帧/)
@@ -99,6 +101,9 @@ async function test(){
   // A public store quote keeps its own prices and tax flag, even for catalog products.
   const cpuId=host.Plaza6.uuid('c954ba64')
   orders[0].items.cpu=cpuId
+  orders[0].items.gpu=host.Plaza6.uuid('365320d1')
+  orders[1].items.gpu=host.Plaza6.uuid('e56bb1af')
+  orders[0].items.cooling=manual('雅浚 E6V2 双塔双扇六热管 12CM 6色彩光风扇',129)
   orders[0].buildMeta={catalogQuote:{quotedPrices:{cpu:1789},taxIncluded:false}}
   orders[0].totalPrice=10686
   orders[0].items.fan={...manual('机箱扇',27),quantity:3}
@@ -113,6 +118,10 @@ async function test(){
   click('desk:load');await settled();click('desk:ab');await settled()
   for(const id of ['ACED0000','ACED0001']){fill('#abQuery',id);key('Enter')}
   checkCast();assert.match(cast(),/¥1,789/);assert.doesNotMatch(cast(),/13800138000/)
+  assert.deepEqual(gpuNames(),['RTX 5060 Ti 8G','RTX 5070 12G'])
+  assert.match(cast(),/雅浚 E6V2 双塔六热管/)
+  assert.doesNotMatch(cast(),/6色彩光风扇/)
+  assert(el('.abPart [title*="6色彩光风扇"]'))
   assert.match(cast(),/同价/);assert.match(cast(),/税价和配件范围不同/)
   assert.match(cast(),/机箱扇 ×3¥81/);assert.match(cast(),/自带/)
   click('desk:abPage:1');assert.match(cast(),/外设键盘/)

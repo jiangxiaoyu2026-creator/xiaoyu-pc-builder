@@ -22,7 +22,11 @@ const BuildCompare=(()=>{
    const lib=window.ReviewedFPS
    if(p.c==='cpu')return (lib?.findCpuModel(p.n,lib.cpuList)||p.n).replace(/^(?:Intel |AMD )?(?:Ryzen [3579] |Core i[3579]-)/i,'')
    const gpu=fpsGpu(p.id&&byID[p.id]||p)
-   return (lib?.findGpuModel(gpu,lib.gpuList)||gpu).replace(/^(?:NVIDIA |AMD )?(?:GeForce |Radeon )?/i,'').replace(/ (\d+) GB\b/,' $1G')
+   // The FPS index can omit VRAM for single-capacity cards. Keep the retail spec on air.
+   const name=(lib?.findGpuModel(gpu,lib.gpuList)||gpu).replace(/^(?:NVIDIA |AMD )?(?:GeForce |Radeon )?/i,'').replace(/ (\d+)\s*GB\b/i,' $1G')
+   const capacity=/(?:^|[^0-9])0?([1-9]\d?)\s*G(?:B|D|\b|[^A-Z])/i
+   const size=gpu.match(capacity)?.[1]
+   return size&&!capacity.test(name)?name+' '+size+'G':name
  }
  const part=(x,k)=>x.parts.find(p=>partKey(p)===k)
  const summaries=new WeakMap()
@@ -139,7 +143,11 @@ const BuildCompare=(()=>{
  function detail(k){
    const ps=pair.map(x=>part(x,k))
    const same=ps.every(p=>p&&!p.missing)&&description(ps[0])===description(ps[1])&&subtotal(ps[0])===subtotal(ps[1])
-   const cells=ps.map(p=>'<div class="abPart"><span class="fit" data-size="22" data-low="16"><span>'+esc(description(p))+'</span></span><b>'+subtotal(p)+'</b></div>')
+   const names=ps.map(description)
+   const short=names.map(n=>k==='cooling'?n.replace(/\s+\d+(?:\.\d+)?\s*CM\s*(?:\d+色)?彩光风扇(?=\s|（|$)/i,'').replace(/(双塔)双扇(?=[四六八]热管)/,'$1'):n)
+   // Keep both full names if the shortened form would hide the only difference.
+   const display=short[0]===short[1]?names:short
+   const cells=ps.map((p,i)=>'<div class="abPart"><span class="fit" title="'+esc(names[i])+'" data-size="22" data-low="16"><span>'+esc(display[i])+'</span></span><b>'+subtotal(p)+'</b></div>')
    return '<div class="abRow abDetail'+(same?' same':'')+'">'+cells[0]+'<div class="abLabel">'+(cats[k]||extraLabels[k])+'</div>'+cells[1]+'</div>'
  }
  function performance(){
