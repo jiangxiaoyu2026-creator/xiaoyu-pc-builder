@@ -6,6 +6,30 @@ const LiveCues=(()=>{
  const milestones=[180000,270000,300000,420000]
  const limit=12*3600000
  const pad=n=>String(n).padStart(2,'0')
+ // Each window keeps its own clock, outside saved quotes and broadcast HTML.
+ function newYearCountdown(){
+   const end=Date.parse('2027-01-01T00:00:00+08:00')
+   const from=Date.parse('2026-12-31T18:00:00+08:00')
+   if(Date.now()<from||Date.now()>=end)return
+   const screen=document.getElementById('board')
+   let timer
+   function showTime(){
+     clearTimeout(timer)
+     const ms=end-Date.now()
+     if(ms<=0||ms>end-from){
+       screen.style.removeProperty('--new-year')
+       document.removeEventListener('visibilitychange',showTime)
+       return
+     }
+     const s=Math.ceil(ms/1000)
+     const time=[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(pad).join(':')
+     screen.style.setProperty('--new-year','"跨年倒计时  '+time+'"')
+     timer=setTimeout(showTime,ms%1000||1000)
+   }
+   document.addEventListener('visibilitychange',showTime)
+   showTime()
+ }
+ newYearCountdown()
  const duration=ms=>pad(Math.floor(ms/60000))+':'+pad(Math.floor(ms/1000)%60)
  let start=0,elapsed=0,tick,button,records=[],first=0
  function saveTimer(){

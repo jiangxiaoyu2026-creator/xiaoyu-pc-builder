@@ -1,3 +1,13 @@
+/* Use the empty space in the model column, or the second line of a comparison title. */
+#board :is(.th>span:nth-child(2),.tHead>span,.abHead h2)::after{
+ content:var(--new-year,none);display:block;width:max-content;pointer-events:none;
+ background:linear-gradient(110deg,#b4143e,#921543);color:#fff;border-radius:9px;padding:0 14px;
+ font:700 22px/35px Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+ white-space:pre;font-variant-numeric:tabular-nums;letter-spacing:0
+}
+#board .th>span:nth-child(2)::after{
+ position:absolute;left:297px;top:4px;font-size:25px;line-height:36px
+}
 /* A cool lead-in, then rose light feathered into the violet quote bar. */
 [data-pace="1"]{--pace:#5545ce;--tint:#efedff}
 [data-pace="2"]{--pace:#006e60;--tint:#def9f2;--rim:0,191,156;--bloom:19,194,238;--beat:1.42s;--peak:.78}
