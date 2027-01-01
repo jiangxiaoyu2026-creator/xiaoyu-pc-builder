@@ -1,5 +1,5 @@
 'use strict';
-// DIYXX ClientApp pricing. Only these fields of the anonymous settings response
+// Live desk pricing. Only these fields of the anonymous settings response
 // are needed here. Keep all tier labels and suggestions on the host desk.
 const Offer6 = (() => {
   const endpoint = 'https://diyxx.com/api/settings';
@@ -13,18 +13,19 @@ const Offer6 = (() => {
   };
   let pending;
 
-  // Input is the hardware subtotal, including quantities and custom unit
-  // prices. Never pass a fee-inclusive, discounted or saved square price here.
-  function quote(subtotal) {
-    const {source,asOf,rate,tiers} = current;
-    const base = Number.isFinite(subtotal) && subtotal > 0 ? subtotal : 0;
-    const standardPrice = base * (1 + rate);
+  // Both charges use the same untaxed subtotal. Round each once to fen so
+  // the amounts on the board add up, even for custom prices and quantities.
+  function quote(subtotal, taxRate = 0, rate = current.rate) {
+    const {source,asOf,tiers} = current;
+    const cents = Number.isFinite(subtotal) && subtotal > 0 ? Math.round(subtotal * 100) : 0;
+    const tax = Math.round(cents * taxRate), fee = Math.round(cents * rate);
+    const total = cents + tax + fee;
     const rows = tiers.map(({name,multiplier}) => {
-      // Preserve the unrounded value until the last step, like ClientApp.tsx.
-      const price = Math.floor(standardPrice * multiplier);
-      return {name, multiplier, price, saved:Math.floor(standardPrice - price)};
+      // Keep the existing whole-yuan discount tiers. Manual final quotes are separate.
+      const price = multiplier === 1 ? total / 100 : Math.floor(total * multiplier / 100);
+      return {name, multiplier, price, saved:(total - Math.round(price * 100)) / 100};
     });
-    return {rate, standard:Math.floor(standardPrice), tiers:rows, source, asOf};
+    return {rate, taxRate, subtotal:cents / 100, tax:tax / 100, fee:fee / 100, standard:total / 100, tiers:rows, source, asOf};
   }
 
   async function load() {

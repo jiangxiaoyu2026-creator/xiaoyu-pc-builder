@@ -58,17 +58,21 @@ const Desk=(()=>{
 
  const D=(a,name,cl='sub',icon='')=>B('desk:'+a,name,icon,cl);
  const round=v=>Math.round(v*100)/100;
- // Every live total uses the same fee and rounding as the host's standard tier.
- // Older confirmed orders were quoted without a separate fee. Keep those totals intact.
- function standard(a=t){
-   if(a.final)return a.lockedStandard??gross(a)
-   return Offer6.quote(gross(a)).standard
+ // Keep historical totals and their original tax basis when the catalog changes.
+ function standard(a=t){return breakdown(a).standard}
+ function breakdown(a=t){
+   if(!a.final)return Offer6.quote(gross(a),catalogTaxRate)
+   const q=Offer6.quote(gross(a),a.lockedTaxRate??0,a.lockedRate??0)
+   q.standard=a.lockedStandard??q.subtotal
+   if(a.lockedTaxRate==null)q.fee=+(q.standard-q.subtotal).toFixed(2)
+   return q
  }
  function feeRate(a=t){return a.final?(a.lockedRate??0):Offer6.quote(0).rate}
  function lock(a){
    a.lockedStandard=standard(a)
    a.lockedRate=feeRate(a)
    a.lockedTaxIncluded=quoteTaxIncluded(a)
+   a.lockedTaxRate=catalogTaxRate
  }
  // Bind a spoken price to the specific build, independently of the display settings.
  function signature(a){
@@ -92,19 +96,27 @@ const Desk=(()=>{
    next.dealKey=signature(next)
  }
  function summary(){
-   const rate=feeRate(), fee=round(standard()-gross())
+   const {subtotal,taxRate,tax,rate,fee}=breakdown()
    const manual=amount(t), diff=manual===null?0:round(manual-standard())
    const extra=noteCost(t)
-   return [['配件金额（'+taxLabel(t)+'）',money(round(gross()-extra))],extra&&['备注金额',money(extra)],rate&&['服务费 '+N(rate*100)+'%（整单取整后）',money(fee)],
+   return [[legacyTax(t)?'配件金额（已含税）':'配件金额（未税）',money(round(subtotal-extra))],extra&&['备注金额',money(extra)],
+     taxRate&&['税费 '+N(taxRate*100)+'%',money(tax)],rate&&['装机服务费 '+N(rate*100)+'%',money(fee)],
      (manual||t.shipping||t.cut||t.coupon)&&['标准售价',money(standard())],
      diff&&[diff<0?'手填优惠':'手填调价',signed(diff)],
      t.shipping&&['运费',money(t.shipping)],t.cut&&['店铺优惠','− '+money(t.cut)],t.coupon&&['平台券','− '+money(t.coupon)]].filter(Boolean)
  }
- const size=v=>N(v).length>9?36:N(v).length>7?43:54;
+ function size(v){
+   const text=N(v),digits=text.replace(/[.,]/g,'').length
+   return Math.min(54,Math.floor(325/(digits+(text.length-digits)/2)))
+ }
  function footer(a,st,v,msg,small,budget,hasPrice){
-   const val=standard(a), rate=feeRate(a), m=amount(a)??(hasPrice?v:null)
+   const {subtotal,taxRate,tax,rate,fee,standard:val}=breakdown(a), m=amount(a)??(hasPrice?v:null)
    const label=hasPrice?'当前报价':m&&v>val?'直播报价':'优惠价'
-   const baseName=taxLabel(a)+(st.count?'小计':'合计')+(rate?' · 含 '+N(rate*100)+'% 服务费':'')
+   const baseName=taxLabel(a)+(st.count?'小计':'总价')
+   const line=(text,n,extra=false)=>'<div><span>'+text+'</span><strong class="'+(N(n).length>8?'long':'')+'">'+(extra?'+':'')+money(n)+'</strong></div>'
+   const fees='<div class="feeLines">'+line(legacyTax(a)?'配件已含税':'配件小计',subtotal)+
+     (taxRate?line('税费 '+N(taxRate*100)+'%',tax,true):'')+
+     (rate?line('装机服务费 '+N(rate*100)+'%',fee,true):'')+'</div>'
    const left='<div class="totalButton"><span>'+baseName+'</span><b style="font-size:'+size(val)+'px"><i>¥</i>'+N(val)+'</b></div>'
    const middle=a.final&&!m?'<div class="billSeal">'+I('ok',24)+' 报价已确认</div>':
      '<div class="dealBox"><button data-act="price" class="dealButton '+(m?'quoted':'')+'" aria-label="手填优惠价"><span>'+label+(a.final?'':I('edit',17))+'</span><b style="font-size:'+size(m||0)+'px"><i>¥</i>'+(m?N(m):'<em></em>')+'</b></button></div>'
@@ -112,7 +124,7 @@ const Desk=(()=>{
    if(!hasPrice&&m&&v<val&&!st.count&&!st.e.length)small='已省 '+money(round(val-v))
    if(a.requote&&!st.count&&!st.e.length)small='配件已更新 · 待报价'
    const balance=budget?LiveCues.mark(budget):'<strong>'+esc(msg)+'</strong>'
-   return left+middle+'<div class="balance">'+balance+'<small>'+esc(small)+'</small></div>'
+   return fees+left+middle+'<div class="balance">'+balance+'<small>'+esc(small)+'</small></div>'
  }
  function edit(){
    if(modal||mode==='search'||mode==='talk')dismiss()
@@ -151,7 +163,9 @@ const Desk=(()=>{
         if(e.key==='Escape'){canceled=true;el.remove();Quote.display()}else finish()
      }
    })
-   el.addEventListener('input',()=>{const n=Quote.parseMoney(el.value);Quote.display(n>0?n:null)})
+   const fitInput=()=>{el.style.fontSize=Math.min(47,Math.floor(338/Math.max(1,el.value.length)))+'px'}
+   fitInput()
+   el.addEventListener('input',()=>{fitInput();const n=Quote.parseMoney(el.value);Quote.display(n>0?n:null)})
    el.addEventListener('blur',finish)
    el.focus({preventScroll:true});el.select()
  }
@@ -163,7 +177,7 @@ const Desk=(()=>{
      text.innerHTML='<div class="title"><strong>已确认 '+money(pay())+'</strong>'+B('revise','修改报价','','sub')+'</div>'+profit
      return
    }
-   const v=gross(t),r=Offer6.quote(v)
+   const r=breakdown(),v=r.subtotal
    const data=[{name:taxLabel(t)+'标准价',price:r.standard},...r.tiers.filter(row=>row.multiplier!==1)]
    const hint=r.source==='live'?'后台方案':r.source==='cached'?'上次同步':'12/14 快照'
    const bill='<div class="tiers">'+data.map(row=>'<div title="'+esc(row.name)+'"><span>'+esc(row.name)+'</span><b>'+(v?money(row.price):'—')+'</b></div>').join('')+'</div>'
@@ -405,6 +419,10 @@ const Desk=(()=>{
  // Only the reviewed public title goes to the square. Never submit the local nickname.
  function payload(a,title){
    const meta={v:1,game:a.game,res:a.res,own:[],unitPrices:{},ownIds:{},priceIds:{},quotedPrices:{},quotedTotal:pay(a),taxIncluded:quoteTaxIncluded(a)}
+   if(!legacyTax(a)){
+     const {subtotal,taxRate,tax,rate,fee}=breakdown(a)
+     Object.assign(meta,{unitTaxIncluded:false,subtotal,taxRate,tax,serviceFeeRate:rate,serviceFee:fee})
+   }
    if(a.activeGameName && window.ReviewedFPS?.games.some(g=>g.zh===a.activeGameName))meta.gameName=a.activeGameName
    const out={title,totalPrice:pay(a),description:'',items:{},status:'published',tags:[],isRecommended:false,buildMeta:{liveDesk:meta}}
    const ids={cpu:'cpuId',gpu:'gpuId',mainboard:'mbId',ram:'ramId',disk:'diskId',power:'psuId',case:'caseId',cooling:'coolId',monitor:'monId'}
@@ -701,5 +719,5 @@ const Desk=(()=>{
    },true)
    window.addEventListener('pagehide',()=>{session=null;if(area==='save'||area==='receipt')reset()})
  }
- return {act,key,init,standard,feeRate,lock,browsing,comparing,audience,focusSquare,signature,amount,validateDeal,preview,summary,footer,edit,checkout,reset,active:()=>!!area,busy:()=>pending}
+ return {act,key,init,standard,breakdown,feeRate,lock,browsing,comparing,audience,focusSquare,signature,amount,validateDeal,preview,summary,footer,edit,checkout,reset,active:()=>!!area,busy:()=>pending}
 })();

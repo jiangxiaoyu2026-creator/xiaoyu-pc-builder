@@ -77,7 +77,7 @@ const Quote=(()=>{
  function estimate(a,v){
    if(!v||v<=0)return null
    const manual=a.basis>0&&a.basisKey===Desk.signature(a)
-   const base=manual?a.basis:gross(a)
+   const base=manual?a.basis:+(gross(a)+Desk.breakdown(a).tax).toFixed(2)
    if(!base)return null
    const delta=(Math.round(v*100)-Math.round(base*100))/100
    return {manual,base,delta,ratio:(delta*100/v).toFixed(2)+'%',missing:rows(a)}
@@ -94,7 +94,7 @@ const Quote=(()=>{
    const cls=delta<0?' negative':delta===0?' flat':''
    let title=manual?'预估毛利':'预估利润'
    if(draftMode)title='试算利润'
-   const explanation=manual?'手填总成本':'按配件金额'
+   const explanation=manual?'手填总成本':quoteTaxIncluded(a)?'按含税配件金额':'按配件金额'
    const note=manual?missing.replace('未计','未选'):missing
    return '<div class="profitCard'+cls+'"><div class="profitLine" title="报价减去'+explanation.replace('按','')+'，百分比按报价计算">'+
       '<span>'+title+'</span><button type="button" data-act="meta:conceal" class="profitHide" aria-expanded="true" aria-label="隐藏成本与利润">隐藏</button><strong class="'+(moneyText.length>9?'longPrice':'')+'">'+moneyText+'</strong><em>'+ratio+'</em></div>'+
@@ -125,7 +125,7 @@ const Quote=(()=>{
        }
        if(!row.querySelector('.quickRemove')&&updated.querySelector('.quickRemove'))row.append(updated.querySelector('.quickRemove'))
        if(!a.noteText&&!noteCost(a))row.querySelector('.quickRemove')?.remove()
-       for(const sel of ['.totalButton','.balance'])$('#board .bill '+sel)?.replaceWith(updated.querySelector(sel))
+       for(const sel of ['.feeLines','.totalButton','.balance'])$('#board .bill '+sel)?.replaceWith(updated.querySelector(sel))
        fitText(row)
      }
      Desk.checkout()

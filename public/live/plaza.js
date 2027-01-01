@@ -88,6 +88,13 @@ window.Plaza6 = (() => {
       const value = (c==='accessory' && meta.extraItem && raw[c] ? meta.extraItem : raw[c]) || row[legacy[c]];
       if (!value) continue;
       const part = item(c,value,meta);
+      // A historical inclusive override is valid for comparison only. A fresh
+      // build must use the linked product's untaxed price before adding tax.
+      if(meta.taxIncluded && meta.unitTaxIncluded!==false && part.override){
+        part.override=false;
+        part.p=cat.get(part.id).p;
+        part.repriced=true;
+      }
       // The price used for reloading an order can differ from its original quote.
       part.quotedPrice = part.own ? 0 : amount(quote.quotedPrices?.[c]) ?? (part.custom ? amount(value.price) : null);
       parts.push(part);
@@ -105,6 +112,9 @@ window.Plaza6 = (() => {
     describe(p=>!p.note && !p.unsupported && !p.missing && !p.archived && !p.own && !p.p,'单价待核');
     const overrides = parts.filter(p=>p.override).length;
     describe(p=>p.override,'沿用手填单价');
+    describe(p=>p.repriced,'旧含税价已换为当前未税单价');
+    if(meta.taxIncluded && meta.unitTaxIncluded!==false)
+      describe(p=>p.custom&&!p.id&&!p.own&&p.p,'旧单手填金额请核对是否未税');
     const unknown = Object.keys(raw).some(k=>!k.startsWith('__') && !categories.includes(k) && raw[k]);
     if (unknown) issues.push('含未支持的项目，未计入新单');
     const cpu = parts.find(p=>p.c==='cpu')?.n || '';
