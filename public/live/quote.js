@@ -125,7 +125,7 @@ const Quote=(()=>{
        }
        if(!row.querySelector('.quickRemove')&&updated.querySelector('.quickRemove'))row.append(updated.querySelector('.quickRemove'))
        if(!a.noteText&&!noteCost(a))row.querySelector('.quickRemove')?.remove()
-       for(const sel of ['.feeLines','.totalButton','.balance'])$('#board .bill '+sel)?.replaceWith(updated.querySelector(sel))
+       for(const sel of ['.totalButton','.balance'])$('#board .bill '+sel)?.replaceWith(updated.querySelector(sel))
        fitText(row)
      }
      Desk.checkout()
