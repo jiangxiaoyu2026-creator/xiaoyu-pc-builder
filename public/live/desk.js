@@ -105,25 +105,26 @@ const Desk=(()=>{
      diff&&[diff<0?'手填优惠':'手填调价',signed(diff)],
      t.shipping&&['运费',money(t.shipping)],t.cut&&['店铺优惠','− '+money(t.cut)],t.coupon&&['平台券','− '+money(t.coupon)]].filter(Boolean)
  }
- function size(v){
-   const text=N(v),digits=text.replace(/[.,]/g,'').length
-   return Math.min(54,Math.floor(325/(digits+(text.length-digits)/2)))
+ function billPrice(value){
+   const text=N(Math.round(value)),digits=text.replace(/,/g,'').length
+   const size=Math.min(54,Math.floor(325/(digits+(text.length-digits)/2)))
+   return '<b style="font-size:'+size+'px"><i>¥</i>'+text+'</b>'
  }
  function footer(a,st,v,msg,small,budget,hasPrice){
    const {taxRate,tax,rate,fee,standard:val}=breakdown(a), m=amount(a)??(hasPrice?v:null)
    const label=hasPrice?'当前报价':m&&v>val?'直播报价':'优惠价'
-   const baseName=st.count?'当前'+taxLabel(a)+'价':taxLabel(a)+'总价'
+   const baseName=taxLabel(a)+(st.count?'价':'总价')
    const charges=[]
-   if(val&&taxRate)charges.push('税费 '+money(tax))
-   if(val&&rate)charges.push('装机服务费 '+money(fee))
+   if(val&&taxRate)charges.push('税费 '+billMoney(tax))
+   if(val&&rate)charges.push('装机服务费 '+billMoney(fee))
    const fees=charges.join(' · ')
-   const left='<div class="totalButton"><div class="totalLine"><span>'+baseName+'</span><b style="font-size:'+size(val)+'px"><i>¥</i>'+N(val)+'</b></div>'+
+   const left='<div class="totalButton"><div class="totalLine"><span>'+baseName+'</span>'+billPrice(val)+'</div>'+
      (fees?'<small class="feeLines'+(fees.length>29?' long':'')+'">'+fees+'</small>':'')+'</div>'
    const middle=a.final&&!m?'<div class="billSeal">'+I('ok',24)+' 报价已确认</div>':
      '<div class="dealBox"><button data-act="price" class="dealButton '+(m?'quoted':'')+'" aria-label="手填优惠价"><span>'+label+(a.final?'':I('edit',17))+'</span>'+
-     (m?'<b style="font-size:'+size(m)+'px"><i>¥</i>'+N(m)+'</b>':'')+'</button></div>'
+     (m?billPrice(m):'')+'</button></div>'
    if(!hasPrice&&!st.count&&!st.e.length)small=a.own.length?'自带配件不计价':''
-   if(!hasPrice&&m&&v<val&&!st.count&&!st.e.length)small='已省 '+money(round(val-v))
+   if(!hasPrice&&m&&Math.round(v)<Math.round(val)&&!st.count&&!st.e.length)small='已省 '+money(Math.round(val)-Math.round(v))
    if(a.requote&&!st.count&&!st.e.length)small='配件已更新 · 待报价'
    const balance=budget?LiveCues.mark(budget):'<strong>'+esc(msg)+'</strong>'
    return left+middle+'<div class="balance">'+balance+(small?'<small>'+esc(small)+'</small>':'')+'</div>'

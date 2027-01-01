@@ -155,7 +155,8 @@ const LiveCues=(()=>{
    if(!(cap>0))return null
    const total=Math.round(cap*100),used=Math.round(price*100),left=total-used
    const kind=left<0?(-left*10>=total?'high':'over'):!left?'exact':left*10<=total?'near':'safe'
-   const amount=money(Math.abs(left)/100)
+   const gap=Math.abs(Math.round(cap)-Math.round(price))
+   const amount=left&&!gap?'不足1元':money(gap)
    const label=!left?(pending?'预算已用完':'刚好达标'):left<0?'超预算':kind==='near'?'仅剩':'还剩'
    return {kind,label,amount:left?amount:'',short:left?(left<0?'超 ':'剩 ')+amount:'余 ¥0'}
  }
