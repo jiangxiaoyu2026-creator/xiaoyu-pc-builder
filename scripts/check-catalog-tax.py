@@ -82,6 +82,9 @@ def main():
                 ai = AiService(db)
                 candidates = ai._active_sellable_hardware(False)
                 assert {h.id: h.price for h in candidates} == expected
+                ai_items = [ai._hardware_to_result(h) for h in candidates]
+                assert {item["id"]: item["priceExTax"] for item in ai_items} == {"board": 1380, "cpu": 125, "other": 799.99}
+                assert all(item["price"] == expected[item["id"]] and item["taxIncluded"] == mode for item in ai_items)
                 assert not db.dirty
                 assert db.get(Hardware, "board").price == 1380
                 assert db.get(Hardware, "board").costPrice == 1100
