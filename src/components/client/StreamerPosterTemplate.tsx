@@ -1,3 +1,4 @@
+import { QuoteCharges } from './QuoteCharges';
 import React from 'react';
 import { Monitor } from 'lucide-react';
 import { BuildEntry } from '../../types/clientTypes';
@@ -6,9 +7,8 @@ import { getIconByCategory } from './Shared';
 
 export const StreamerPosterTemplate = React.forwardRef<HTMLDivElement, { 
     validPosterItems: BuildEntry[], 
-    pricingStrategy: any, 
     pricing: any 
-}>(({ validPosterItems, pricingStrategy, pricing }, ref) => {
+}>(({ validPosterItems, pricing }, ref) => {
     return (
         <div style={{ position: 'fixed', top: -9999, left: -9999, zIndex: -9999 }}>
             <div ref={ref} className="bg-white text-slate-900 w-[600px] rounded-xl overflow-hidden font-sans border border-slate-200 shadow-xl relative">
@@ -56,7 +56,7 @@ export const StreamerPosterTemplate = React.forwardRef<HTMLDivElement, {
                     <div className="flex-1 flex flex-col gap-1 text-white/50 text-[10px] uppercase font-bold tracking-widest">
                         <p>Powered by</p>
                         <p className="text-white/80">小鱼装机平台智能引擎</p>
-                        <p className="text-white/40 text-[9px] mt-0.5 whitespace-nowrap tracking-wider">含 {((pricingStrategy?.serviceFeeRate || 0) * 100).toFixed(0)}% 装机售后服务费</p>
+                        <QuoteCharges quote={pricing.charges} className="mt-1 flex-col text-white tracking-normal" />
                         <p className="mt-2 font-mono">{new Date().toLocaleDateString('zh-CN')} 生成</p>
                     </div>
                     <div className="text-right shrink-0">

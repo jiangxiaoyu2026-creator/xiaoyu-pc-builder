@@ -4,6 +4,9 @@
 export type Category = 'cpu' | 'mainboard' | 'gpu' | 'ram' | 'disk' | 'power' | 'cooling' | 'fan' | 'case' | 'monitor' | 'mouse' | 'keyboard' | 'accessory';
 
 export interface QuoteSnapshot {
+    tax?: number;
+    serviceFee?: number;
+    hasManualPrice?: boolean;
     taxIncluded?: boolean;
     quotedPrices?: Record<string, number>;
 }
@@ -15,6 +18,7 @@ export interface HardwareItem {
     model: string;
     price: number;     // 管理端为原价，前台为当前报价
     taxIncluded?: boolean;
+    priceExTax?: number;
     sortOrder: number; // 排序权重
     status: 'active' | 'draft' | 'archived'; // 上架、草稿、下架
     specs: Record<string, any>; // 包含兼容性字段

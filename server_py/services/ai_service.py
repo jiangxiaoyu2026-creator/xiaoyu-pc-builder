@@ -198,7 +198,7 @@ class AiService:
 
     def _quoted_candidates(self, statement) -> List[Hardware]:
         # Resolve budgets against the same unit prices as the picker. Never edit ORM rows.
-        return [row.model_copy(update={"price": display_price(row.price, self._catalog_tax)})
+        return [row.model_copy(update={"price": display_price(row.price, self._catalog_tax), "priceExTax": row.price})
                 for row in self.session.exec(statement).all()]
 
     def _active_sellable_hardware(self, include_monitor: bool) -> List[Hardware]:
@@ -843,6 +843,7 @@ class AiService:
             "brand": hardware.brand,
             "model": hardware.model,
             "price": hardware.price,
+            "priceExTax": hardware.priceExTax,
             "taxIncluded": self._catalog_tax["enabled"],
             "specs": self._get_inferred_specs(hardware),
             "image": hardware.image

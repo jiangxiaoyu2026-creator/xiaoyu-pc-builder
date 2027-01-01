@@ -12,6 +12,8 @@ import HardwareLeaderboard from './HardwareLeaderboard';
 import { ThemeColor, THEMES, ThemeContext, LiveStyleKey, LIVE_STYLES } from './StreamerThemeContext';
 import { StreamerRow, StreamerRowHandle } from './StreamerRow';
 import { StreamerPerformanceSidebar } from './StreamerPerformanceSidebar';
+import { aiCharges } from '../../utils/quoteCharges';
+import { QuoteCharges } from './QuoteCharges';
 import { StreamerPosterTemplate } from './StreamerPosterTemplate';
 import { StreamerPermissionWall } from './StreamerPermissionWall';
 import { StreamerHardwarePicker } from './StreamerHardwarePicker';
@@ -475,7 +477,7 @@ function StreamerWorkbench({
     const validPosterItems = visibleBuildList.filter(b => b.item || b.customName);
     const aiStatus = aiResult?.status || 'ready';
     const aiStatusLabel = aiStatus === 'blocked' ? '不可直接采用' : aiStatus === 'needs_confirmation' ? '需要确认' : '可直接采用';
-    const serviceFeeRate = pricingStrategy?.serviceFeeRate ?? pricing?.serviceFeeRate ?? 0.06;
+    const serviceFeeRate = pricing.serviceFeeRate ?? pricingStrategy?.serviceFeeRate;
     const serviceFeePercent = (serviceFeeRate * 100).toFixed(0);
     const updateLiveMeta = (updates: Partial<StreamerLiveMeta>) => {
         onLiveMetaChange({ ...liveMeta, ...updates });
@@ -505,7 +507,7 @@ function StreamerWorkbench({
         { id: 'assembly', label: '组装', positive: true },
         { id: 'cabling', label: '走线', positive: true },
         { id: 'warranty', label: '三年质保', positive: true },
-        { id: 'profit', label: `${serviceFeePercent}% 利润`, positive: true },
+        { id: 'profit', label: `${serviceFeePercent}% 服务费`, positive: true },
         { id: 'shipping', label: '济南发货', positive: true },
         { id: 'freeShipping', label: isMarioLiveStyle ? '包邮' : '不包邮', positive: isMarioLiveStyle },
     ];
@@ -609,7 +611,6 @@ function StreamerWorkbench({
             <StreamerPosterTemplate 
                 ref={posterRef}
                 validPosterItems={validPosterItems}
-                pricingStrategy={pricingStrategy}
                 pricing={pricing}
             />
 
@@ -931,6 +932,7 @@ function StreamerWorkbench({
                                         );
                                     })}
                                 </div>
+                                <QuoteCharges quote={pricing.charges} className="ml-auto shrink-0 flex-col items-end" />
                                 {isCoastLiveStyle ? <RadioServiceTotal price={pricing.standardPrice || 0} discount={discountRate} /> : <div className={`shrink-0 ${isVioletLiveStyle ? 'pl-2 pr-0' : 'pl-3 pr-6'} ${isMarioLiveStyle ? 'live-mario-total-zone' : ''} ${isGundamLiveStyle ? 'live-gundam-total-zone' : ''} ${isMessiLiveStyle ? 'live-messi-total-zone' : ''} ${isRogLiveStyle ? 'live-rog-total-zone' : ''}`}>
                                     {isRogLiveStyle && <RogLabTotalBus />}
                                     <div className="flex items-baseline justify-end gap-2 leading-none">
@@ -969,9 +971,7 @@ function StreamerWorkbench({
                                 </div>
 
                                 <div className="flex items-center gap-2.5">
-                                    <div className={`${isLiveMode ? 'text-xs' : 'text-[10px]'} ${isLiveMode ? liveStyleConfig.mutedText : theme.textMuted} font-bold whitespace-nowrap`}>
-                                        标准价格包含 {(serviceFeeRate * 100).toFixed(0)}% 装机售后服务费
-                                    </div>
+                                    <QuoteCharges quote={pricing.charges} className={`flex-col items-end ${theme.textTitle}`} />
                                     <div className="flex items-center gap-2 h-9">
                                         <button onClick={clearBuild} className={`h-full aspect-square flex items-center justify-center rounded-lg transition-all active:scale-95 border ${isLiveMode ? 'bg-white/5 hover:bg-white/10 text-rose-400 border-white/10' : 'bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border-rose-100 dark:border-rose-500/20'}`} title="清空配置">
                                             <Trash2 size={18} />
@@ -1036,6 +1036,7 @@ function StreamerWorkbench({
                                     </div>
                                 ) : null}
 
+                                <QuoteCharges quote={aiCharges(aiResult)} className="text-slate-700 dark:text-slate-200" />
                                 {/* Score + Description */}
                                 <div className="flex gap-5 items-start">
                                     {aiResult.evaluation && (

@@ -293,6 +293,7 @@ export function UserCenterModal({
                         return parsedTags.map((t: any) => typeof t === 'string' ? { type: 'usage' as const, label: t } : t);
                     })(),
                     price: c.totalPrice,
+                    savedQuote: c.buildMeta?.catalogQuote ?? c.buildMeta?.liveDesk,
                     items: typeof c.items === 'string' ? JSON.parse(c.items) : (c.items || {}),
                     likes: c.likes,
                     views: c.views,
