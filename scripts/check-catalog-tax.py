@@ -64,6 +64,7 @@ def main():
             body = client.get("/api/products").json()
             assert body["catalogTax"] == state and body["total"] == 3
             assert {row["id"]: row["price"] for row in body["items"]} == expected
+            assert {row["id"]: row["priceExTax"] for row in body["items"]} == {"board": 1380, "cpu": 125, "other": 799.99}
             assert all(row["taxIncluded"] == mode for row in body["items"])
             card = client.get("/api/products/batch?ids=board").json()[0]
             assert card["previousPrice"] == (1380 if mode else 1300)
@@ -88,6 +89,7 @@ def main():
         edit = client.put("/api/products/board", json={"price": 1400})
         assert edit.status_code == 200 and edit.json()["price"] == 1400
         assert client.get("/api/products/batch?ids=board").json()[0]["price"] == 1485
+        assert client.get("/api/products/batch?ids=board").json()[0]["priceExTax"] == 1400
     print("PASS | default, access, ON/OFF/OFF/ON, admin, list, batch, AI, validator, chart, zero, decimal, edits")
 
 
