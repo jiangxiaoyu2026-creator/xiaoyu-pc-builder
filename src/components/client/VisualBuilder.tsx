@@ -5,6 +5,8 @@ import { createPortal } from 'react-dom';
 import { BuildEntry, HardwareItem, Category, SystemAnnouncementSettings } from '../../types/clientTypes';
 import { CATEGORY_MAP } from '../../data/clientData';
 import { storage } from '../../services/storage';
+import { QuoteCharges } from './QuoteCharges';
+import { aiCharges } from '../../utils/quoteCharges';
 import { aiBuilder } from '../../services/aiBuilder';
 import { getIconByCategory } from './Shared';
 import { AiGenerateModal } from './AiGenerateModal';
@@ -681,6 +683,7 @@ function VisualBuilder({
                     </div>
                 </div>
 
+                <QuoteCharges quote={aiCharges(aiResult)} className="mt-2 w-full justify-end text-slate-700 dark:text-slate-200" />
                 <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
                     <p className="max-h-20 overflow-y-auto whitespace-pre-wrap text-xs font-medium leading-5 text-slate-600 dark:text-slate-300">
                         {aiResult.description}
@@ -857,8 +860,9 @@ function VisualBuilder({
 
             {/* Mobile Column View (Tabular & Compact) */}
             <div className="xy-mobile lg:hidden flex flex-col bg-white dark:bg-[#0B0B10] relative pb-28">
-                <div className="xy-list-title"><strong>我的配置 <small>已选 {selectedItemCount} 项</small></strong>
+                <div className="xy-list-title flex-wrap"><strong>我的配置 <small>已选 {selectedItemCount} 项</small></strong>
                     <b>¥{Math.floor(pricing.finalPrice).toLocaleString('zh-CN')}</b>
+                    {hasSelectedItems && <QuoteCharges quote={pricing.charges} className="w-full justify-end text-slate-600 dark:text-slate-200" />}
                 </div>
                 <div className="xy-parts">
                     {buildList.map((entry) => {
@@ -924,7 +928,7 @@ function VisualBuilder({
                 </div>
 
                 {/* Total Row */}
-                <div className="bg-slate-900 text-white flex items-center justify-between px-4 py-3">
+                <div className="bg-slate-900 text-white flex flex-wrap items-center justify-between gap-y-1 px-4 py-3">
                     <div className="text-[12px] font-bold text-white flex items-center gap-1.5 whitespace-nowrap">
                         合计
                         <span className="text-white/50 font-normal text-[10px] transform origin-left truncate max-w-[200px]">含装机、走线及三年售后</span>
@@ -932,6 +936,7 @@ function VisualBuilder({
                     <div className="text-[16px] font-black font-mono">
                         ¥<BouncyNumber value={Math.floor(pricing.finalPrice)} />
                     </div>
+                    {hasSelectedItems && <QuoteCharges quote={pricing.charges} className="w-full justify-end text-slate-100" />}
                 </div>
 
                 {/* Mobile LuDaShi & Power Row */}

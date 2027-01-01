@@ -1,3 +1,5 @@
+import { QuoteCharges } from './QuoteCharges';
+import { chargeLabels } from '../../utils/quoteCharges';
 import React from 'react';
 import { X, Heart, Share2, CheckCircle2 } from 'lucide-react';
 import { ConfigTemplate, HardwareItem } from '../../types/clientTypes';
@@ -95,6 +97,7 @@ export function ConfigDetailModal({ config, onClose, onLoad, showToast, onToggle
         });
 
         textLines.push(`------------------`);
+        textLines.push(...chargeLabels(config.savedQuote));
         textLines.push(`总价: ¥${config.price}`);
         textLines.push(`详情: ${window.location.origin}?config=${config.id}`);
 
@@ -251,6 +254,7 @@ export function ConfigDetailModal({ config, onClose, onLoad, showToast, onToggle
                         </div>
                     </div>
 
+                    <QuoteCharges quote={config.savedQuote} className="justify-end bg-white px-4 pb-2 pt-2 text-slate-700 dark:bg-slate-900 dark:text-slate-200 md:px-8" />
                     <div className="flex-1 overflow-y-auto p-4 md:p-6 custom-scrollbar">
                         <div className="space-y-1.5">
                             {hardwareEntries.map(([cat, itemId]) => {
