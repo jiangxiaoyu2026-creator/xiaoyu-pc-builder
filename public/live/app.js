@@ -4,6 +4,8 @@ const cats={cpu:'CPU',cooling:'散热',mainboard:'主板',ram:'内存',gpu:'显�
 const paths={accessory:'M3 3h18v18H3z M7 12h10 M12 7v10',cpu:'M5 5h14v14H5z M9 9h6v6H9z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3',cooling:'M3 3h18v18H3z M10 11C3 9 9 4 11 6c2 2 0 3 1 4m1 0c2-7 7-1 5 1-2 2-3 0-4 1m0 1c7 2 1 7-1 5-2-2 0-3-1-4m-1 0c-2 7-7 1-5-1 2-2 3 0 4-1',fan:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 10c-7-6 5-8 1 0m1 2c6-7 8 5 0 1m-2 1c7 6-5 8-1 0m-1-2c-6 7-8-5 0-1',mainboard:'M4 3h16v18H4z M7 6h7v7H7z M17 6v7M7 16h10m-10 2h6',ram:'M2 6h20v11H2z M6 9v4m4-4v4m4-4v4m4-4v4M5 17v2m4-2v2m6-2v2m4-2v2',gpu:'M2 6h19v11H3V4H1m5 13v2h10v-2M11.5 11.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0m7 0a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 1 1 5.4 0',disk:'M3 15l3-10h12l3 10v4H3zM3 14h18M7 16.5h.5m3 0h.5',power:'M13 2 4 14h7l-1 8 10-13h-8z',case:'M5 3h14v18H5z M8 7h8M8 10h8M12 16h.1',monitor:'M2 4h20v13H2z M12 17v3m-5 0h10',q:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6',folder:'M3 7V5a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v2M3 7v12a2 2 0 0 0 2 2h13a2 2 0 0 0 2-1.6l2-9.4H7l-2 9',new:'M12 5v14M5 12h14',undo:'M9 4 3 10l6 6M3 10h11a6 6 0 1 1 0 12',split:'M3 4h18v16H3zM15 4v16',shield:'M12 2 3.5 5v6c0 5.2 4.4 9.3 8.5 11 4.1-1.7 8.5-5.8 8.5-11V5zM8 12l3 3 5-6',down:'M6 9l6 6 6-6',edit:'M14 5l4 4m-14 7L17 3a3 3 0 0 1 4 4L8 20l-5 1z',close:'M6 6l12 12m0-12L6 18',full:'M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5',pic:'M3 4h18v16H3z M3 17l6-6 4 4 3-3 5 5M17 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0',pie:'M10 3a9 9 0 1 0 11 11H10zM14 2v8h8a9 9 0 0 0-8-8Z',switch:'M3 7h17m-4-4 4 4-4 4M21 17H4m4 4-4-4 4-4',score:'M4 19h16M6 15v-5m6 5V4m6 11V7',save:'M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5',ok:'M5 12l4 4L19 6',time:'M3 11a9 9 0 1 1 3 8M3 5v6h6m3-4v6l3 2',warn:'M12 3 2 21h20zM12 9v4m0 4h.1',copy:'M8 8h13v13H8zM4 16H3V3h13v1',menu:'M4 6h16M4 12h16M4 18h16',prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',mute:'M8 4h8M5 8h14m-12 0 1 13h8l1-13',tag:'M3 3h9l10 10-9 9L3 12zM7 7h.1'};
 const I=(k,z=18)=>`<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k]||paths.menu}"/></svg>`;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), N=x=>Number(x).toLocaleString('zh-CN',{maximumFractionDigits:2}), money=x=>'¥'+N(x),signed=x=>x===0?'同价':(x>0?'+':'−')+money(Math.abs(x)),fmt=s=>s.replace(/\s+/g,' ').trim(),compact=s=>s.toLowerCase().normalize('NFKC').replace(/[\s·.*+,:，\-\(\)\/_]+/g,''),catArr=()=>keys;
+// Only the on-air bill uses whole yuan. Keep quote data and the detailed receipt in fen.
+const billMoney=value=>money(Math.round(value))
 const B=(act,label,icon='',cl='btn',tt='')=>`<button type="button" data-act="${esc(act)}" class="${cl}" ${tt?'title="'+esc(tt)+'" aria-label="'+esc(tt)+'"':''}>${icon?I(icon):''}${label}</button>`;
 const field=(name,label,val='',type='text',extra='')=>`<label class="field"><span>${label}</span><input id="${name}" type="${type}" value="${esc(val)}" ${type==='number'?'min="0" step="any" max="9999999"':''} ${extra}></label>`;
 const opt=(id,label,arr,v)=>`<label class="field"><span>${label}</span><select id="${id}">${arr.map(([k,n])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`;
@@ -470,17 +472,17 @@ if(what==='check'){title='兼容性初筛';s=`<div class="paneContent" style="ju
 return title?`<div class="pane"><div class="paneTitle${what==='budget'?' spendTitle':''}">${title}${B('back','','close','','返回参考帧率')}</div>${s}</div>`:''}
 function checkRow(r){return `<div class="checkLi ${r.level}">${I(r.level==='ok'?'ok':'warn',17)}<span>${esc(r.name)}<small>${esc(r.detail)}</small></span></div>`}
 function bottom(a,st,pv,previous){let v=pay(a),budget=LiveCues.budget(a.budget,v,st.count),msg='已选 '+Object.keys(parts(a)).length+' 件',small=a.own.length?'已扣除自带配件':('共 '+Object.keys(parts(a)).length+' 项配件'),hasPrice=a.coupon||a.cut||a.shipping;
-if(hasPrice)small=`${a.shipping?'　运费 +'+money(a.shipping):''}${a.cut?'　优惠 −'+money(a.cut):''}${a.coupon?'　用券 −'+money(a.coupon):''}`;
+if(hasPrice)small=`${a.shipping?'　运费 +'+billMoney(a.shipping):''}${a.cut?'　优惠 −'+billMoney(a.cut):''}${a.coupon?'　用券 −'+billMoney(a.coupon):''}`;
 if(st.count)small='还有 '+st.count+' 项待选或待核价';if(st.e.length)small='存在兼容冲突 · 请复核';
 
 if(pv&&previous!=null){
 let {label:source,values:[was,now],different}=fpsPair(t,a),key=cachedResults[sel]?.c;
-let trialDiff=signed(+(v-previous).toFixed(2))
+let trialDiff=signed(Math.round(v)-Math.round(previous))
 const why=st.e.length?'冲突 · '+st.e[0].name:''
 const status=budget?LiveCues.mark(budget,true):'<b class="'+(why?'over':'')+'">'+esc(why||msg)+'</b>'
 return `<footer class="bill draftBill">
-  <div class="oldQuote"><span>当前${statuses(t).count?'小计':'合计'}</span><b>${money(previous)}</b></div>
-  <div class="tryQuote"><span>试换后${Desk.amount(t)?'预估':'合计'} <em>${trialDiff}</em></span><b>${money(v)}</b></div>
+  <div class="oldQuote"><span>当前${statuses(t).count?'小计':'合计'}</span><b>${billMoney(previous)}</b></div>
+  <div class="tryQuote"><span>试换后${Desk.amount(t)?'预估':'合计'} <em>${trialDiff}</em></span><b>${billMoney(v)}</b></div>
   <div class="trialNote">${status}
   <span>${budget&&why?esc(why):['cpu','gpu'].includes(key)&&was&&now&&!different?`${res[a.res]} ${source}　${was} → ${now} FPS`:'试选中 · 原单未变'}</span></div>
   </footer>`
@@ -577,7 +579,7 @@ function previewPanel(matches){
 const pageSize=5
 function candidateHint(x){
    const old=item(x.c),same=old?.id===x.id
-   const after=pay(trial(x)),delta=+(after-pay(t)).toFixed(2),own=remainsOwn(x)
+   const after=pay(trial(x)),delta=Math.round(after)-Math.round(pay(t)),own=remainsOwn(x)
    const hint=!own&&LiveCues.budget(t.budget,after)
    const diff=own?'自带 · 不计价':same&&delta===0?'原单型号':old?'整单 '+signed(delta):qty(x.c)>1?'× '+qty(x.c):''
    return '<small class="'+(hint?'priceHint '+hint.kind:delta<0&&!own?'save':'')+'">'+(hint?hint.short:diff)+'</small>'
