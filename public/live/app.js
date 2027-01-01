@@ -140,7 +140,20 @@ function save(){
  }
 }
 function snapshot(){clearUndoNotice();historyStack.push(JSON.stringify(state));if(historyStack.length>45)historyStack.shift()}
-function change(action,dirty=true){snapshot();action();t=state.orders[state.idx];Desk.validateDeal(t);if(dirty){t.final=false;t.doneAt='';delete t.lockedStandard;delete t.lockedRate;delete t.lockedTaxIncluded}save()}
+function change(action,dirty=true){
+ snapshot();action();t=state.orders[state.idx]
+ if(dirty){
+   // Old confirmed builds pinned inclusive catalog prices. Revisions use today's
+   // base units. Do not overwrite the original quote or guess a custom unit.
+   if(legacyTax(t)){
+     for(const k of keys)if(t.items[k]&&!t.own.includes(k))delete t.prices[k]
+     t.requote=true
+   }
+   t.final=false;t.doneAt=''
+   delete t.lockedStandard;delete t.lockedRate;delete t.lockedTaxIncluded;delete t.lockedTaxRate
+ }
+ Desk.validateDeal(t);save()
+}
 function clearUndoNotice(){
  const el=$('#toast')
  if(el.dataset.canUndo){clearTimeout(timer);el.classList.remove('pop');el.textContent='';delete el.dataset.canUndo}
@@ -697,10 +710,17 @@ function received(v){
 }
 function refreshBoard(){if(Desk.browsing()||Desk.comparing())return;const from=pointerPosition();board.innerHTML=mode==='talk'?Talk.screen():stage();movePointer(from);fitText();if(mode==='talk')Talk.fitModels();broadcastView()}
 // Search and quotes share the same active inventory. Retain old IDs for saved builds.
-// API prices already reflect this mode. Keep the mode and the price list together.
-const productsKey='diyxx-live-products-v2'
-let catalogTaxIncluded=false
-const quoteTaxIncluded=a=>a.final?a.lockedTaxIncluded===true:catalogTaxIncluded
+// Older cache rows contain rounded, tax-inclusive units and cannot be reused here.
+const productsKey='diyxx-live-products-v3'
+let catalogTaxRate=0
+const quoteTaxIncluded=a=>a.final?a.lockedTaxIncluded===true:catalogTaxRate>0
+const legacyTax=a=>a.final&&a.lockedTaxIncluded&&a.lockedTaxRate==null
+function liveUnitPrice(x){
+ // Never derive a base price from a catalog price rounded to the nearest ¥5.
+ const price=x.priceExTax??(x.taxIncluded===false?x.price:null)
+ if(!Number.isFinite(price)||price<=0)throw Error('缺少未税单价')
+ return price
+}
 const taxLabel=a=>quoteTaxIncluded(a)?'含税':'未税'
 let loadingProducts=false,lastProducts=0,retryProducts
 function scheduleProducts(delay){
@@ -716,7 +736,8 @@ function deferProducts(){
 function pinUnits(order){
  for(const k of keys)if(item(k,order))order.prices[k]??=unit(k,order)
 }
-function applyProducts(rows,taxIncluded=false){
+function applyProducts(rows,taxRate=0){
+ if(!Number.isFinite(taxRate)||taxRate<0)throw Error('税率异常')
  const next=[],seen=new Set()
  for(const [full,c,b,n,p,img,s] of rows){
    const id=full.slice(0,8),previous=byID[id]
@@ -743,7 +764,7 @@ function applyProducts(rows,taxIncluded=false){
    photoRefs.delete(old)
    old.img=''
  }
- catalogTaxIncluded=taxIncluded
+ catalogTaxRate=taxRate
  db.list=next
  index=entries
 }
@@ -757,7 +778,7 @@ async function syncProducts(manual=false){
  button.textContent='同步中…'
  try{
    const rows=[]
-   let total,taxIncluded
+   let total,taxRate
    for(let page=1;total===undefined||rows.length<total;page++){
      const res=await fetch(photoOrigin+'/api/products?page='+page+'&page_size=2000',{
        cache:'no-store',credentials:'omit',signal:controller.signal
@@ -765,10 +786,11 @@ async function syncProducts(manual=false){
      if(!res.ok)throw Error('商品读取失败')
      const data=await res.json()
      if(!Number.isSafeInteger(data.total)||!data.items?.length||total!==undefined&&data.total!==total)throw Error('目录变动')
-     const pageTax=data.catalogTax?.enabled??data.items[0].taxIncluded??false
-     if(typeof pageTax!=='boolean'||(taxIncluded!==undefined&&pageTax!==taxIncluded)||
-        data.items.some(x=>x.taxIncluded!==undefined&&x.taxIncluded!==pageTax))throw Error('报价模式变动')
-     taxIncluded=pageTax
+     const {enabled,rate}=data.catalogTax||{}
+     const pageRate=enabled?rate:0
+     if(typeof enabled!=='boolean'||!Number.isFinite(pageRate)||pageRate<0||
+        (taxRate!==undefined&&pageRate!==taxRate)||data.items.some(x=>x.taxIncluded!==enabled))throw Error('报价模式变动')
+     taxRate=pageRate
      total=data.total
      rows.push(...data.items)
    }
@@ -777,22 +799,22 @@ async function syncProducts(manual=false){
    const active=rows.filter(x=>(keys.includes(x.category)||Object.hasOwn(peripherals,x.category))&&x.status==='active'&&x.price>0)
      .map(x=>{
        const liveKind=peripherals[x.category]
-       return [x.id,liveKind?'accessory':x.category,(x.brand||'').trim(),x.model.trim(),Number(x.price),trustedPhoto(x.image),liveKind?{...x.specs,liveKind}:x.specs||{}]
+       return [x.id,liveKind?'accessory':x.category,(x.brand||'').trim(),x.model.trim(),liveUnitPrice(x),trustedPhoto(x.image),liveKind?{...x.specs,liveKind}:x.specs||{}]
      })
    if(deferProducts())return
    // An automatic update must not change a quote while it is being presented.
    // New orders, a page refresh or an explicit sync can take the new pricing mode.
-   if(lastProducts && manual!==true && taxIncluded!==catalogTaxIncluded && !t.final &&
-      keys.some(k=>t.items[k] && !t.own.includes(k))){
-     button.textContent=(taxIncluded?'含税':'未税')+' · 新单生效'
+   if(lastProducts && manual!==true && taxRate!==catalogTaxRate && !t.final &&
+      gross(t)>0){
+     button.textContent=(taxRate?'含税':'未税')+' · 新单生效'
      return
    }
    const picked=cachedResults[sel]?.id
-   applyProducts(active,taxIncluded)
+   applyProducts(active,taxRate)
    accessories=rows.filter(x=>x.category==='accessory'&&x.status==='active'&&x.price>0)
    if(lastScore)lastScore.retryAt=0
    lastProducts=Date.now()
-   try{localStorage.setItem(productsKey,JSON.stringify({rows:active,taxIncluded}))}catch{}
+   try{localStorage.setItem(productsKey,JSON.stringify({rows:active,taxRate}))}catch{}
    button.textContent='已同步 '+new Date().toTimeString().slice(0,5)
    for(const order of state.orders)if(!order.final)Desk.validateDeal(order)
    if(mode==='search'&&picked)sel=Math.max(0,find(q,scope).findIndex(x=>x.id===picked))
@@ -805,7 +827,21 @@ function startProducts(){
  for(const order of state.orders)if(order.final)pinUnits(order)
  try{
    const cached=JSON.parse(localStorage.getItem(productsKey))
-   if(typeof cached?.taxIncluded==='boolean')applyProducts(cached.rows,cached.taxIncluded)
+   if(Number.isFinite(cached?.taxRate))applyProducts(cached.rows,cached.taxRate)
+   else{
+     // Changing a quantity on the old desk also pinned the catalog price.
+     // Release only matching inclusive prices on drafts, never confirmed orders.
+     const old=JSON.parse(localStorage.getItem('diyxx-live-products-v2'))
+     if(old?.taxIncluded){
+       const prices=new Map(old.rows.map(row=>[row[0].slice(0,8),row[4]]))
+       for(const order of state.orders)if(!order.final){
+         for(const [k,price] of Object.entries(order.prices)){
+           if(prices.get(order.items[k])===price)delete order.prices[k]
+         }
+       }
+       save()
+     }
+   }
  }catch{}
  $('#syncProducts').addEventListener('click',()=>syncProducts(true))
  const refresh=()=>{if(!document.hidden&&!loadingProducts&&Date.now()-lastProducts>120000)syncProducts()}
@@ -953,7 +989,7 @@ function shippingUI(){
  dialog('运费与赠品', field('ship','运费（元）',t.shipping,'number',locked?'disabled':'min="0"')+field('gift','赠品备注',t.gift,'text','maxlength="22"')+(locked?'<p class="note">手填报价已包含所有费用。如需单独计算运费，先清空手填价。</p>':'')+((t.cut||t.coupon)?'<p class="note">此单保留了旧版的优惠。手填最终总价后，将以手填金额为准。</p>':''),yes('shippingGo','保存并核对'))
 }
 function itemUI(k,hand=false){cur=k;let p=item(k);if(!p&&!hand){openSearch(k);return}
-let isMan=hand||p?.manual;dialog(isMan?'手填客户型号':'编辑'+cats[k],(isMan?opt('manCat','配件类别',Object.entries(cats),k)+field('manName','客户提供的型号',hand?q:full(p),'text','maxlength="54" placeholder="按客户原话记录"'):`<h3>${esc(full(p))}</h3>`)+`<div class="twoCol">${field('ip','单价（元）',hand?'':unit(k),'number','placeholder="留空待核价"')+field('iq','数量',hand?1:qty(k),'number',!['ram','fan','accessory'].includes(k)?'disabled':'')}</div>${opt('io','计价方式',[['buy','本单购买'],['own','客户自带 · 不计价']],t.own.includes(k)?'own':'buy')}<p class="note">${isMan?'手填配件标为待核对，保留客户原话。':'仅修改当前配单，不更改商品库。站内单价 '+money(p.p)}</p>`,(p&&!hand?B('remove:'+k,'移除','mute','sbtn error'):'')+yes(isMan?'manualGo':'itemGo','确定'));if(isMan){$('#manName').focus({preventScroll:true});$('#manName').select()}}
+let isMan=hand||p?.manual;dialog(isMan?'手填客户型号':'编辑'+cats[k],(isMan?opt('manCat','配件类别',Object.entries(cats),k)+field('manName','客户提供的型号',hand?q:full(p),'text','maxlength="54" placeholder="按客户原话记录"'):`<h3>${esc(full(p))}</h3>`)+`<div class="twoCol">${field('ip','未税单价（元）',hand?'':unit(k),'number','placeholder="留空待核价"')+field('iq','数量',hand?1:qty(k),'number',!['ram','fan','accessory'].includes(k)?'disabled':'')}</div>${opt('io','计价方式',[['buy','本单购买'],['own','客户自带 · 不计价']],t.own.includes(k)?'own':'buy')}<p class="note">${isMan?'手填配件标为待核对，保留客户原话。':'仅修改当前配单，不更改商品库。站内单价 '+money(p.p)}</p>`,(p&&!hand?B('remove:'+k,'移除','mute','sbtn error'):'')+yes(isMan?'manualGo':'itemGo','确定'));if(isMan){$('#manName').focus({preventScroll:true});$('#manName').select()}}
 function review(){let s=statuses(),bad=s.e.length||s.count||pay()<=0;dialog('本单报价明细',`${mode==='search'?'<p class="note">按当前配单核价，未确认的候选不计入。</p>':''}<b>${esc(t.title)} · ${res[t.res]} ${esc(activeGame(t))}</b><div class="tally">${Desk.summary().map(([k,v])=>`<div class="between"><span>${k}</span><b>${v}</b></div>`).join('')}<div class="between estimated"><span>${Desk.amount(t)?'手填最终总价':t.coupon?'预计到手':'确认报价'}</span><b>${money(pay())}</b></div></div>
 ${t.own.length?'<p class="note">自带不计价 · '+t.own.map(k=>esc(full(item(k)))).join('、')+'</p>':''}${t.gift?'<p class="note">赠品 · '+esc(t.gift)+'</p>':''}
 <div class="fitLine ${s.status}">${I(s.status==='ok'?'shield':'warn')}${s.msg}</div>${s.e.concat(s.w).map(checkRow).join('')}${s.count?'<div class="note">需补齐型号或单价 · '+[...s.miss,...s.p].map(k=>cats[k]).join('、')+'</div>':''}${pay()<=0?'<p class="error">请核对单价和优惠，实付须大于 0。</p>':''}<div class="note">${t.coupon?'平台券以结算时可用金额为准。':''}确认后会保留本版，再修改可从历史找回。</div>`,B('shipping','运费与赠品','','sub')+B('price','修改报价')+(bad?B('back','回去调整','','btn primary'):B('ready','确认这份报价','ok','btn primary')))}

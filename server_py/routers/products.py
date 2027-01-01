@@ -57,6 +57,8 @@ def _dump_public_product(hw: Hardware, policy: dict) -> dict:
     if _missing_local_upload(data.get("image")):
         data["image"] = None
     data["taxIncluded"] = policy["enabled"]
+    # Live quotes add tax once per build. Rounding the catalog unit loses the original price.
+    data["priceExTax"] = hw.price
     data["price"] = display_price(hw.price, policy)
     data["previousPrice"] = display_price(sanitize_previous_price(hw.price, hw.previousPrice), policy)
     return data
