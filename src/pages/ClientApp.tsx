@@ -4,6 +4,8 @@ import { Share2, User, Save, Menu, X, Monitor, Zap, LayoutGrid, ShoppingBag, Inf
 import { BuildEntry, ConfigTemplate, Category, UserItem, StreamerLiveMeta } from '../types/clientTypes';
 import { DEFAULT_BUILD_TEMPLATE } from '../data/clientData';
 import { storage } from '../services/storage';
+import { QuoteCharges } from '../components/client/QuoteCharges';
+import { quoteCharges } from '../utils/quoteCharges';
 import { libraryEntry } from '../services/configLibrary';
 import LoginModal from '../components/common/LoginModal';
 import { TabButton } from '../components/client/Shared';
@@ -295,7 +297,6 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
     const quoteModes = new Set(buildList.flatMap(row =>
         row.customPrice == null && typeof row.item?.taxIncluded === 'boolean' ? [row.item.taxIncluded] : []));
     const taxIncluded = quoteModes.size > 1 ? undefined : quoteModes.values().next().value ?? allProducts[0]?.taxIncluded;
-    const catalogLabel = quoteModes.size > 1 ? '报价模式已变更 · ' : taxIncluded == null ? '' : taxIncluded ? '硬件含税 · ' : '硬件未税 · ';
 
     // A price mode may change on another device while the customer is picking parts.
     // Resolve the whole basket in one read, preserving manual prices and quantities.
@@ -316,7 +317,7 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
             setBuildList(list => list.map(row => {
                 const fresh = row.item && latest.get(row.item.id);
                 return fresh && row.item && row.customPrice == null
-                    ? { ...row, item: { ...row.item, price: fresh.price, taxIncluded: fresh.taxIncluded } } : row;
+                    ? { ...row, item: { ...row.item, price: fresh.price, priceExTax: fresh.priceExTax, taxIncluded: fresh.taxIncluded } } : row;
             }));
             showToast('报价模式已切换，已同步配件单价，手填价不变');
         });
@@ -335,6 +336,7 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
         const savedAmount = Math.floor(standardPrice - finalPrice);
         return {
             hardwareTotal,
+            charges: quoteCharges(buildList, hardwareTotal, standardPrice, taxIncluded),
             standardPrice,
             finalPrice,
             savedAmount,
@@ -343,7 +345,10 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
             discountRate,
             onDiscountChange: setDiscountRate
         };
-    }, [buildList, discountRate, settings]);
+    }, [buildList, discountRate, settings, taxIncluded]);
+    const fees = (className: string) => mixedQuoteIds
+        ? <span className="text-xs font-semibold text-amber-700">报价模式已变更</span>
+        : <QuoteCharges quote={pricing.charges} className={className} />;
     const selectedDiscountTier = useMemo(
         () => settings.discountTiers.find(tier => tier.multiplier === discountRate),
         [settings.discountTiers, discountRate]
@@ -385,7 +390,7 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
         return {
             title: `${customerName} ${budget}预算装机单`,
             tags: scenarios,
-            desc: `客户：${customerName}；预算：${budget}；用途：${scenarios.join('、')}；组装、走线、三年质保、${serviceFeePercent}% 利润、济南发货、不包邮`
+            desc: `客户：${customerName}；预算：${budget}；用途：${scenarios.join('、')}；组装、走线、三年质保、${serviceFeePercent}% 装机服务费、济南发货、不包邮`
         };
     };
 
@@ -490,6 +495,7 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
                             brand: adminItem.brand,
                             model: adminItem.model,
                             price: adminItem.price,
+                            priceExTax: adminItem.priceExTax,
                             taxIncluded: adminItem.taxIncluded,
                             specs: adminItem.specs,
                             image: adminItem.image
@@ -600,7 +606,7 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
                 title: newTemplate.title,
                 totalPrice: newTemplate.price,
                 buildMeta: { catalogQuote: {
-                    taxIncluded,
+                    ...pricing.charges,
                     quotedPrices: Object.fromEntries(buildList.filter(row => row.item)
                         .map(row => [row.category, row.customPrice ?? row.item!.price]))
                 } },
@@ -1202,9 +1208,7 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
                                         {hasDiscount ? `省¥${pricing.savedAmount}` : `${selectedDiscountPercent}%`}
                                     </span>
                                 </div>
-                                <span className="shrink-0 text-right text-[8px] font-bold text-slate-400 whitespace-nowrap">
-                                    {catalogLabel}含 {(settings.serviceFeeRate * 100).toFixed(0)}% 装机服务费
-                                </span>
+                                {fees('shrink-0 flex-col items-end text-slate-700 dark:text-slate-200')}
                             </div>
                             {/* Row 2: Action buttons */}
                             <div className="flex items-center gap-2">
@@ -1221,11 +1225,11 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
                         </div>
 
                         {/* Desktop: price/action bar */}
-                        <div className="hidden md:grid h-14 grid-cols-[minmax(260px,1fr)_auto_auto] items-center gap-4">
+                        <div className="hidden md:grid min-h-14 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 lg:gap-4">
                             <div className="flex min-w-0 items-center gap-2.5">
-                                <div className="relative flex min-w-[332px] items-center gap-2 overflow-hidden rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 via-white to-indigo-50 px-3 py-1.5 shadow-[0_0_0_3px_rgba(251,191,36,0.14),0_10px_24px_rgba(15,23,42,0.08)] dark:border-amber-500/25 dark:from-amber-500/12 dark:via-[#121218] dark:to-indigo-500/12">
+                                <div className="relative flex min-w-0 items-center gap-2 overflow-hidden rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 via-white to-indigo-50 px-3 py-1.5 shadow-[0_0_0_3px_rgba(251,191,36,0.14),0_10px_24px_rgba(15,23,42,0.08)] dark:border-amber-500/25 dark:from-amber-500/12 dark:via-[#121218] dark:to-indigo-500/12">
                                     <div className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-amber-400 via-orange-400 to-indigo-500" />
-                                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-400 text-slate-950 shadow-sm shadow-amber-300/50">
+                                    <div className="hidden lg:flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-400 text-slate-950 shadow-sm shadow-amber-300/50">
                                         <Sparkles size={15} />
                                     </div>
                                     <div className="shrink-0 leading-tight">
@@ -1234,8 +1238,8 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
                                             {hasDiscount ? `当前省 ¥${pricing.savedAmount}` : `${selectedDiscountPercent}% 折扣`}
                                         </div>
                                     </div>
-                                    <div className="relative shrink-0">
-                                        <select value={discountRate} onChange={(e) => setDiscountRate(parseFloat(e.target.value))} className="h-8 w-[172px] appearance-none truncate rounded-lg border border-amber-200 bg-white pl-3 pr-8 text-[11px] font-black text-slate-800 outline-none transition-all hover:border-amber-300 focus:border-amber-400 focus:ring-2 focus:ring-amber-500/20 dark:border-amber-500/25 dark:bg-[#1A1A24] dark:text-slate-100">
+                                    <div className="relative min-w-0">
+                                        <select value={discountRate} onChange={(e) => setDiscountRate(parseFloat(e.target.value))} className="h-8 w-full max-w-[172px] appearance-none truncate rounded-lg border border-amber-200 bg-white pl-3 pr-8 text-[11px] font-black text-slate-800 outline-none transition-all hover:border-amber-300 focus:border-amber-400 focus:ring-2 focus:ring-amber-500/20 dark:border-amber-500/25 dark:bg-[#1A1A24] dark:text-slate-100">
                                             {settings.discountTiers.map(opt => (
                                                 <option key={opt.id} value={opt.multiplier}>
                                                     {opt.name.replace(/\s*\(.*?\)/g, '')}
@@ -1246,18 +1250,20 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
                                     </div>
                                 </div>
                                 {(pricing.savedAmount || 0) > 0 && (
-                                    <span className="shrink-0 rounded-md border border-emerald-100 bg-emerald-50 px-2 py-1 text-[10px] font-black text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">已优惠 ¥{pricing.savedAmount}</span>
+                                    <span className="hidden xl:inline shrink-0 rounded-md border border-emerald-100 bg-emerald-50 px-2 py-1 text-[10px] font-black text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">已优惠 ¥{pricing.savedAmount}</span>
                                 )}
-                                <span className="hidden min-w-0 truncate text-[10px] font-bold text-slate-400 xl:inline">{catalogLabel}含 {(settings.serviceFeeRate * 100).toFixed(0)}% 装机服务费</span>
+                                <div className="ml-auto shrink-0 text-right">
+                                    {fees('flex-col items-end text-slate-700 dark:text-slate-200')}
+                                </div>
                             </div>
 
-                            <div className="flex min-w-[300px] justify-self-end items-center justify-end gap-3 text-slate-900 dark:text-white">
-                                <div className="min-w-[96px] text-right leading-tight">
+                            <div className="flex justify-self-end items-center justify-end gap-2 lg:gap-3 text-slate-900 dark:text-white">
+                                <div className="lg:min-w-[96px] text-right leading-tight">
                                     <div className="whitespace-nowrap text-[9px] font-black text-slate-400">优惠前</div>
                                     <div className="whitespace-nowrap font-mono text-[15px] font-black text-slate-400 line-through">¥{Math.floor(pricing.standardPrice)}</div>
                                 </div>
                                 <div className="h-8 w-px bg-slate-200 dark:bg-[#2D3748]" />
-                                <div className="min-w-[132px] text-right leading-tight">
+                                <div className="lg:min-w-[132px] text-right leading-tight">
                                     <div className="whitespace-nowrap text-[9px] font-black text-indigo-500 dark:text-indigo-300">优惠后实付</div>
                                     <div className="flex items-baseline justify-end gap-0.5">
                                         <span className="text-base font-black">¥</span>
@@ -1266,14 +1272,14 @@ export default function ClientApp({ noIndex = false }: { noIndex?: boolean }) {
                                 </div>
                             </div>
 
-                            <div className="flex shrink-0 items-center justify-end gap-2">
-                                <button onClick={clearBuild} className="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2.5 text-xs font-black text-slate-400 transition-all hover:bg-red-50 hover:text-red-600">
-                                    <Trash2 size={14} /><span>清空</span>
+                            <div className="flex shrink-0 items-center justify-end gap-1 lg:gap-2">
+                                <button aria-label="清空" onClick={clearBuild} className="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2.5 text-xs font-black text-slate-400 transition-all hover:bg-red-50 hover:text-red-600">
+                                    <Trash2 size={14} /><span className="hidden lg:inline">清空</span>
                                 </button>
-                                <button onClick={handleSave} className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-black text-slate-700 shadow-sm transition-all hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#1A1A24] dark:text-slate-200">
-                                    <Save size={14} /><span>保存</span>
+                                <button aria-label="保存" onClick={handleSave} className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-black text-slate-700 shadow-sm transition-all hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#1A1A24] dark:text-slate-200">
+                                    <Save size={14} /><span className="hidden lg:inline">保存</span>
                                 </button>
-                                <button onClick={handleShareTrigger} disabled={isSharing} className="flex h-8 min-w-[96px] shrink-0 items-center justify-center gap-1 rounded-lg bg-slate-900 px-3 text-xs font-black text-white shadow-sm transition-all hover:bg-black disabled:bg-slate-700 dark:bg-white dark:text-slate-900">
+                                <button onClick={handleShareTrigger} disabled={isSharing} className="flex h-8 lg:min-w-[96px] shrink-0 items-center justify-center gap-1 rounded-lg bg-slate-900 px-3 text-xs font-black text-white shadow-sm transition-all hover:bg-black disabled:bg-slate-700 dark:bg-white dark:text-slate-900">
                                     {isSharing ? <RefreshCw size={14} className="animate-spin" /> : <Share2 size={14} />}<span>{isSharing ? '分享中' : '分享'}</span>
                                 </button>
                             </div>
