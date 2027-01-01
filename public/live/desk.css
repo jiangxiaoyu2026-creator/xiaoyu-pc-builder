@@ -1,25 +1,21 @@
 /* Live frame: the middle field stays in the same place in the cast and PNG. */
-.bill:not(.draftBill){display:grid;grid-template-columns:276px 210px 224px minmax(0,1fr);gap:16px}
-.bill:not(.draftBill)>svg{opacity:.26}
-.feeLines{display:grid;gap:6px;padding-right:18px;border-right:1px solid #ffffff4d;line-height:1.25;white-space:nowrap}
-.feeLines>div{display:flex;align-items:baseline;justify-content:space-between;font-size:18px;font-weight:550;color:#f4f3ff}
-.feeLines strong{font:700 22px/1.2 Arial;color:white;font-variant-numeric:tabular-nums}
-.feeLines strong.long{font-size:17px}
-.bill .totalButton{min-width:0;align-self:center;align-items:center}
-.bill .totalButton>span{font-size:20px}
+.bill:not(.draftBill){display:grid;grid-template-columns:378px 270px minmax(0,1fr);gap:24px}
+.bill:not(.draftBill)>svg{opacity:.16}
+.bill .totalButton{min-width:0;gap:6px}
+.totalLine{display:flex;align-items:baseline;gap:14px;white-space:nowrap}
+.totalLine>span{font-weight:600;font-size:21px}
 .bill :is(.totalButton,.dealButton) b{white-space:nowrap;letter-spacing:-1px}
-.bill .balance .budgetMark em{display:block;margin:2px 0 0;font-size:33px}
-.bill .balance .budgetMark.long em{font-size:24px}
-.bill .balance:has(.budgetMark){gap:4px}
-.bill .balance{width:100%;min-width:0}
-.bill .balance small{font-size:16px}
+.feeLines{color:#efeeff;font:500 19px/1.3 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.feeLines.long{font-size:16px}
+.bill .balance{width:100%;min-width:0;gap:9px}
+.bill .balance small{font-size:17px}
 .dealBox{position:relative;align-self:center}
-.dealButton{height:102px;width:100%;border:1.5px dashed #ffffff70;border-radius:16px;background:#ffffff0d;display:flex;flex-direction:column;gap:1px}
+.dealButton{height:80px;width:100%;border:1px solid #ffffff59;border-radius:15px;background:#ffffff12;display:flex;flex-direction:column;gap:1px}
+.dealButton:not(.quoted)>span{font-size:23px;color:white}
 .dealButton>span{font-size:19px;line-height:25px;font-weight:600;color:#f0efff;display:inline-flex;align-items:center;gap:8px}
 .dealButton>b{font:bold 54px/1.06 Arial;display:flex;align-items:baseline;gap:6px;letter-spacing:-1.7px}
 .dealButton i{font:600 30px Arial}
-.dealButton em{width:156px;height:40px;border-bottom:3px solid #ffffff80;display:block}
-.dealButton.quoted{background:#fff;border-color:#fff;box-shadow:0 6px 13px #2d228625}
+.dealButton.quoted{height:102px;background:#fff;border-color:#fff;box-shadow:0 6px 13px #2d228625}
 .dealButton.quoted>span{color:#574ad1}
 .dealButton.quoted>b{color:#3729b9}
 .bill .dealButton:hover{border-color:white}

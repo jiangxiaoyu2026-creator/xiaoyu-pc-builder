@@ -110,21 +110,23 @@ const Desk=(()=>{
    return Math.min(54,Math.floor(325/(digits+(text.length-digits)/2)))
  }
  function footer(a,st,v,msg,small,budget,hasPrice){
-   const {subtotal,taxRate,tax,rate,fee,standard:val}=breakdown(a), m=amount(a)??(hasPrice?v:null)
+   const {taxRate,tax,rate,fee,standard:val}=breakdown(a), m=amount(a)??(hasPrice?v:null)
    const label=hasPrice?'当前报价':m&&v>val?'直播报价':'优惠价'
-   const baseName=taxLabel(a)+(st.count?'小计':'总价')
-   const line=(text,n,extra=false)=>'<div><span>'+text+'</span><strong class="'+(N(n).length>8?'long':'')+'">'+(extra?'+':'')+money(n)+'</strong></div>'
-   const fees='<div class="feeLines">'+line(legacyTax(a)?'配件已含税':'配件小计',subtotal)+
-     (taxRate?line('税费 '+N(taxRate*100)+'%',tax,true):'')+
-     (rate?line('装机服务费 '+N(rate*100)+'%',fee,true):'')+'</div>'
-   const left='<div class="totalButton"><span>'+baseName+'</span><b style="font-size:'+size(val)+'px"><i>¥</i>'+N(val)+'</b></div>'
+   const baseName=st.count?'当前'+taxLabel(a)+'价':taxLabel(a)+'总价'
+   const charges=[]
+   if(val&&taxRate)charges.push('税费 '+money(tax))
+   if(val&&rate)charges.push('装机服务费 '+money(fee))
+   const fees=charges.join(' · ')
+   const left='<div class="totalButton"><div class="totalLine"><span>'+baseName+'</span><b style="font-size:'+size(val)+'px"><i>¥</i>'+N(val)+'</b></div>'+
+     (fees?'<small class="feeLines'+(fees.length>29?' long':'')+'">'+fees+'</small>':'')+'</div>'
    const middle=a.final&&!m?'<div class="billSeal">'+I('ok',24)+' 报价已确认</div>':
-     '<div class="dealBox"><button data-act="price" class="dealButton '+(m?'quoted':'')+'" aria-label="手填优惠价"><span>'+label+(a.final?'':I('edit',17))+'</span><b style="font-size:'+size(m||0)+'px"><i>¥</i>'+(m?N(m):'<em></em>')+'</b></button></div>'
-   if(!hasPrice&&!a.budget&&!st.count&&!st.e.length)small=a.own.length?'自带配件不计价':a.final?'报价已确认':'按当前清单计价'
+     '<div class="dealBox"><button data-act="price" class="dealButton '+(m?'quoted':'')+'" aria-label="手填优惠价"><span>'+label+(a.final?'':I('edit',17))+'</span>'+
+     (m?'<b style="font-size:'+size(m)+'px"><i>¥</i>'+N(m)+'</b>':'')+'</button></div>'
+   if(!hasPrice&&!st.count&&!st.e.length)small=a.own.length?'自带配件不计价':''
    if(!hasPrice&&m&&v<val&&!st.count&&!st.e.length)small='已省 '+money(round(val-v))
    if(a.requote&&!st.count&&!st.e.length)small='配件已更新 · 待报价'
    const balance=budget?LiveCues.mark(budget):'<strong>'+esc(msg)+'</strong>'
-   return fees+left+middle+'<div class="balance">'+balance+'<small>'+esc(small)+'</small></div>'
+   return left+middle+'<div class="balance">'+balance+(small?'<small>'+esc(small)+'</small>':'')+'</div>'
  }
  function edit(){
    if(modal||mode==='search'||mode==='talk')dismiss()
