@@ -11,6 +11,7 @@ const desk = cx.ReviewedFPS;
 const wx = require(path.resolve(process.argv[2],'src/data/reviewedFps.js'));
 const equal = (left, right, tag) => assert.equal(JSON.stringify(left), JSON.stringify(right), tag);
 equal(desk.games, wx.games,'game menu');
+equal(desk.deltaRanges, wx.deltaRanges,'Delta Force ranges');
 assert.equal(new Set(wx.games.map(g=>g.zh)).size,wx.games.length);
 assert.equal(wx.games[127].zh,'三角洲行动');
 assert.equal(wx.games[130].zh,'生化危机：安魂曲');

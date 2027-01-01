@@ -57,12 +57,14 @@ const Talk=(()=>{
  // Filter the existing hardware fields without changing the selected pair.
  const delta='三角洲行动';
  const inDelta=()=>st?.kind==='mix'&&st.measured&&data.games[st.game]===delta;
- const deltaTests=(reviewed?.samples(delta)||[]).filter(r=>!r.review&&!r.generation&&!r.variant&&r.avg>0).map(row=>{
+ const deltaTests=[...(reviewed?.samples(delta)||[]).filter(r=>!r.review&&!r.generation&&!r.variant&&r.avg>0),
+  ...(reviewed?.deltaRanges||[])].map(row=>{
   const cpu=chipLabel(reviewed.findCpuModel(row.cpu,reviewed.cpuList)||row.cpu);
   const gpu=chipLabel(reviewed.findGpuModel(row.gpu,reviewed.gpuList)||row.gpu);
   return {row,pair:[cpu,gpu]}
  }).filter(({row,pair})=>{
   const reading=reviewed.lookup(...pair,delta,row.height);
+  if(row.range)return !reading&&reviewed.deltaRange(...pair,row.height)===row;
   return reading?.source==='measured'&&reading.avg===row.avg
  });
  const deltaRows=()=>deltaTests.filter(x=>x.row.height===heights[st.res]);
@@ -425,11 +427,13 @@ const Talk=(()=>{
    if(available){
     const matches=available.filter(x=>x.pair[p.i]===value);
     const exact=partner&&compatible.find(x=>x.pair[p.i]===value);
-    const result=exact?number(exact.row.avg)+' FPS':matches.length+' 组搭配';
+    const result=exact?(exact.row.range?'区间 '+exact.row.range:exact.row.clip?'片段 '+number(exact.row.avg):number(exact.row.avg))+' FPS':matches.length+' 组搭配';
     note=[note,value==='RTX 5060 Ti'?'显存未注明':'',result].filter(Boolean).join(' · ')
    }
    p.list.push({value,name,rank:available&&partner&&!compatible.some(x=>x.pair[p.i]===value)?rank+20:rank,note,price})
   }
+  // Prefer a known capacity over the ambiguous legacy Ti label on broad searches.
+  if(available&&c==='gpu')for(const item of p.list)if(item.value==='RTX 5060 Ti')item.rank+=10;
   p.list.sort((a,b)=>a.rank-b.rank||a.price-b.price);
   renderDrop()
  }
@@ -571,7 +575,8 @@ const Talk=(()=>{
   if(p.samples){
    st.measured=true;
    st.sample={...value,source:'measured'};
-   st.mix=[value.cpu,value.gpu];
+   st.mix=[chipLabel(reviewed.findCpuModel(value.cpu,reviewed.cpuList)||value.cpu),
+    chipLabel(reviewed.findGpuModel(value.gpu,reviewed.gpuList)||value.gpu)];
    st.res=heights.indexOf(value.height);
    st.touched.mix0=st.touched.mix1=true
   }
@@ -700,8 +705,11 @@ const Talk=(()=>{
   const example=names().some((n,i)=>n!==st.from[slotType(i)]&&!st.touched[k+i]&&st.trial[slotType(i)]!==n);
   const pair=!mix&&!reference&&pairResult(g);
   const strict=gameInfo[g].measuredOnly||data.games[g]==='赛博朋克 2077';
-  const label=pair?.measured?'同条件实测':!mix&&strict&&missing?(fixed?'暂无同条件实测':'请固定'+cats[opp]):mix&&strict&&missing?'暂无同配置数据':k==='cpu'?(fixed?'搭配预估':'单件预估'):measured?(reading.limited?'同系列实测参考':reading.settings.includes('靶场')?'靶场实测':'整机实测'):st.measured?'仅实测':reference?'9950X3D 参考':mix?'搭配预估':fixed?'搭配预估':example?'示例对比':'单件参考';
-  const detail=mix&&strict&&missing?'当前搭配缺少对应实测':measured?[reading.sourceLabel,reading.notes].filter(Boolean).join(' · '):
+  const interval=inDelta()&&a&&b&&reviewed.deltaRange?.(a,b,heights[st.res]);
+  const rangeOnly=interval&&!reading;
+  const held=inDelta()&&a&&b&&!reading&&!interval&&reviewed.samples(data.games[g],a,b,heights[st.res]).find(r=>r.review);
+  const label=rangeOnly?'实测区间':reading?.clip?'片段实测':pair?.measured?'同条件实测':!mix&&strict&&missing?(fixed?'暂无同条件实测':'请固定'+cats[opp]):mix&&strict&&missing?'暂无同配置数据':k==='cpu'?(fixed?'搭配预估':'单件预估'):measured?(reading.limited?'同系列实测参考':reading.settings.includes('靶场')?'靶场实测':'整机实测'):st.measured?'仅实测':reference?'9950X3D 参考':mix?'搭配预估':fixed?'搭配预估':example?'示例对比':'单件参考';
+  const detail=held?held.sourceLabel+' · '+held.review:rangeOnly?interval.sourceLabel+' · '+interval.notes:mix&&strict&&missing?'当前搭配缺少对应实测':measured?[reading.sourceLabel,reading.notes].filter(Boolean).join(' · '):
    inDelta()?'— 表示这套配置在当前分辨率暂无实测':
    st.measured?'可查看其他实测搭配，原单保持不变':
    reference?(missing?'— 表示该显卡未收录，点显卡可换型号':'HowManyFPS 预估 · '+gameInfo[g].preset):
@@ -709,10 +717,10 @@ const Talk=(()=>{
   const note=measured||st.measured||strict&&missing?detail:detail+(reference||mix||fixed?' · 非整机实测':' · 游戏库估算');
   const delta=mix?'':CpuReport.heroDelta(gpu?gpuLabels([a,b]):st.cpu,vs);
   const scale=mix?Math.max(...rows.map(i=>readings.get(i)?.avg||0)):0;
-  const settings=measured?[reading.settings,reading.generation&&reading.generation+'× 帧生成'].filter(Boolean).join(' · '):
+  const settings=rangeOnly?interval.settings:measured?[reading.settings,reading.generation&&reading.generation+'× 帧生成'].filter(Boolean).join(' · '):
    reference?'另有其他配置的整机实测':missing?'试试已有测试记录的配置':'此处为预估，另有整机实测';
   const switchPreset=inDelta()&&measured&&reviewed.samples(data.games[g],a,b,heights[st.res]).filter(r=>!r.review).length>1;
-  const sampleTools=inDelta()?(measured?'<div class="perfOptions sampleTools"><span>'+esc(settings)+'</span>'+
+  const sampleTools=inDelta()?(measured||rangeOnly?'<div class="perfOptions sampleTools"><span>'+esc(settings)+'</span>'+
    (switchPreset?'<button type="button" data-act="talk:sampleList" aria-haspopup="listbox">切换画质'+arrow+'</button>':'')+'</div>':''):
    hasSamples?'<div class="perfOptions sampleTools"><span>'+esc(settings)+'</span><button type="button" data-act="talk:sampleList" aria-haspopup="listbox">选实测搭配'+arrow+'</button></div>':'';
   const metrics=tabs('metric',[['avg','平均帧'],['low','1% 低帧']],st.metric,'metricTabs');
@@ -720,7 +728,7 @@ const Talk=(()=>{
    '<div class="cpuLink"><button type="button" data-act="talk:fixed" class="pairCap" aria-label="搭配'+cats[opp]+'预估" aria-pressed="'+!!fixed+'"><i>'+(fixed?I('ok',22):'')+'</i>搭配'+cats[opp]+'</button>'+field(2)+'</div>';
   const controls=mix?sampleTools:'<div class="perfOptions">'+pairing+metrics+'</div>';
   const hasVariants=missing&&mix&&a&&b&&reviewed.samples(data.games[g],a,b,heights[st.res]).some(r=>!r.review);
-  const missingText=inDelta()&&a&&b?'—　暂无 '+res[st.res]+' 实测':!a||!b?'请选择'+(!a&&!b?' CPU 和显卡':!a?' CPU':'显卡'):hasVariants?'点「选实测搭配」选择场景或帧生成档位':
+  const missingText=held?'暂无可用均帧 · 样本待核':rangeOnly?'实测区间　'+interval.range+' FPS':inDelta()&&a&&b?'—　暂无 '+res[st.res]+' 实测':!a||!b?'请选择'+(!a&&!b?' CPU 和显卡':!a?' CPU':'显卡'):hasVariants?'点「选实测搭配」选择场景或帧生成档位':
    st.measured||strict?'暂无这套配置的同条件实测':mix&&reviewed?.pendingReview?.(data.games[g],b,heights[st.res])?'该分辨率预估异常，待核实':'暂无这套配置的同条件预估';
   const mainGame='<button type="button" class="gamePick" data-act="talk:gameList" aria-haspopup="listbox" aria-expanded="false" aria-label="选择游戏，当前'+esc(data.games[g])+'">'+gameLabel(g)+arrow+'</button>';
   const resolution=reference?'<button class="backToStandard" data-act="talk:game:'+st.standardGame+'">返回多分辨率</button>':tabs('res',res.map((s,i)=>[i,s]),st.res,'resTabs');
@@ -736,7 +744,7 @@ const Talk=(()=>{
     '<div class="gameHead">'+mainGame+gameControls+'</div>'+
     '<div class="vPair">'+first+versus+field(1)+'</div>'+
     (mix?'<div class="mixStats">'+(missing?'<span>'+missingText+'</span>':
-      '<span>'+(measured?'实测':'预估')+'平均帧</span>'+num(reading.avg)+'<i></i><span>1% 低帧</span>'+(reading.low==null?'<span>未记录</span>':num(reading.low,'tMint')))+'</div>':
+      '<span>'+(reading.clip?'片段':measured?'实测':'预估')+'平均帧</span>'+num(reading.avg)+'<i></i><span>1% 低帧</span>'+(reading.low==null?'<span>未记录</span>':num(reading.low,'tMint')))+'</div>':
     '<div class="vScores">'+num(vs[0])+delta+num(vs[1],'tMint')+'</div>')+
    '</section>'+controls;
   if(cpu){
@@ -750,10 +758,10 @@ const Talk=(()=>{
   return top+'<div class="tGrid"><div class="tLine tLabels"><span>其他游戏</span><span>平均帧</span><span>1% 低帧</span></div>'+
     rows.map(i=>{
      const row=readings.get(i);
-     const tag=!row?'':row.source==='measured'?'<small class="sampleBadge">'+(row.limited?'同系列':row.settings.includes('靶场')?'靶场实测':'实测')+'</small>':'<small class="estimateBadge">'+(gameInfo[i].preset?.includes('光追')?'光追预估':'预估')+'</small>';
+     const tag=!row?'':row.source==='measured'?'<small class="sampleBadge">'+(row.clip?'片段实测':row.limited?'同系列':row.settings.includes('靶场')?'靶场实测':'实测')+'</small>':'<small class="estimateBadge">'+(gameInfo[i].preset?.includes('光追')?'光追预估':'预估')+'</small>';
      return '<button type="button" class="tLine" data-act="talk:game:'+i+'"><span class="tName">'+gameLabel(i)+tag+'</span>'+
       valueCell(row?.avg,'tA',scale)+valueCell(row?.low,'tB',scale)+'</button>'
-    }).join('')+'</div></main>'+foot(esc(note))
+    }).join('')+'</div></main>'+foot(esc(interval&&measured?note+' · 另测 Ultimate 关闭超分 '+interval.range+' FPS（iHAVECPU 区间）':note))
  }
  function series(c,id){return loaded.get(c+':'+id)?.points||records[c][id].points}
  function fetchStatus(c,id){

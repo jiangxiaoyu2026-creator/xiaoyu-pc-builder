@@ -11,7 +11,65 @@ const raster = '光栅 / 关闭光追和帧生成 / 预设、超分未注明';
 const maxQuality = '最高画质 / 关闭光追、DLSS 和帧生成';
 const binaryOff = '最低画质 / 关闭 DLSS 和二进制优化';
 
+// The author reports intervals, not averages or lows. Keep them out of the FPS tables.
+export const deltaRanges = ['RTX 5060 Ti 8GB', 'RTX 5060 Ti 16GB'].flatMap(gpu =>
+    [1080, 1440].map(height => ({
+        cpu: '14400F', gpu, height, range: height === 1080 ? '100–140' : '90–120',
+        settings: '全面战场 / Ultimate / 关闭超分',
+        sourceLabel: 'iHAVECPU · 19:38 起', url: 'https://www.youtube.com/watch?v=L_NPcg_axlw&t=1178s',
+        notes: 'DDR4-3200 8GB × 2，未注明帧生成。作者只给出帧率区间，未报告均帧和 1% 低帧。',
+    }))
+);
+
+// Read AVG and 1% Low at the indicated time, not the instantaneous FPS.
+// Use Ultra for all four defaults. Each chapter covers a different battle sequence.
+function panda(gpu: 'RTX 5060' | 'RTX 5060 Ti 16GB', resolution: '1080p' | '1440p',
+    preset: 'Ultra' | 'High', start: string, timestamp: string, fps: number, low: number): Benchmark {
+    const [minutes, seconds] = timestamp.split(':').map(Number);
+    const ti = gpu === 'RTX 5060 Ti 16GB';
+    const video = ti ? 'S0ABcNqRzQw' : 'xGnN0OLXnuU';
+    const card = ti ? 'Palit INFINITY 3 16GB' : 'Palit Dual 8GB';
+    return {
+        cpu: '14400F', gpu, resolution, source: 'Panda Benchmarks · ' + timestamp,
+        url: 'https://www.youtube.com/watch?v=' + video + '&t=' + (minutes * 60 + seconds) + 's',
+        notes: card + '，DDR4-3200 32GB。' + start + ' 起，读取画面 AVG 和 1% Low，超分与帧生成未注明。',
+        readings: [{ game: '三角洲行动', settings: preset + ' / 全面战场片段', clip: true, variant: preset !== 'Ultra', fps, low }],
+    };
+}
+
 export const deltaReviews: Benchmark[] = [
+    panda('RTX 5060', '1080p', 'Ultra', '08:43', '10:08', 158, 97),
+    panda('RTX 5060', '1440p', 'Ultra', '24:30', '25:47', 99, 22),
+    panda('RTX 5060 Ti 16GB', '1080p', 'Ultra', '01:58', '03:25', 173, 107),
+    panda('RTX 5060 Ti 16GB', '1440p', 'Ultra', '17:59', '19:34', 124, 82),
+    panda('RTX 5060', '1080p', 'High', '07:06', '08:31', 191, 63),
+    panda('RTX 5060', '1440p', 'High', '22:44', '24:13', 128, 80),
+    panda('RTX 5060 Ti 16GB', '1440p', 'High', '16:18', '17:40', 139, 80),
+    {
+        cpu: '14600KF', gpu: 'RTX 5060', resolution: '1080p',
+        source: '什么值得买 · 映众 RTX 5060 曜夜', url: 'https://post.smzdm.com/p/a74mrgrg/',
+        notes: 'DDR5-6400 16GB × 2，超分与帧生成未注明。仅代表烬区这局。',
+        readings: [{ game: '三角洲行动', settings: '全高 / 全面战场 · 烬区整局', variant: true, fps: 252, low: 140 }],
+    },
+    {
+        cpu: '14600KF', gpu: 'RTX 5060 Ti 16GB', resolution: '1080p',
+        source: '什么值得买 · 映众超级冰龙 16GB', url: 'https://post.smzdm.com/p/aomplwqr/',
+        notes: '游戏模式和帧生成未注明，与 2K 高画质来自不同测试。',
+        readings: [{ game: '三角洲行动', settings: '极致 / DLSS 平衡', fps: 150, low: 107 }],
+    },
+    {
+        cpu: '14600KF', gpu: 'RTX 5060 Ti 16GB', resolution: '1440p',
+        source: '什么值得买 · 14600KF DDR4 平台', url: 'https://post.smzdm.com/p/ae6dw553/',
+        notes: 'iGame Ultra OC 16GB，DDR4-3200 8GB × 2。模式、超分和帧生成未注明，与 1K 极致画质来自不同测试。',
+        readings: [{ game: '三角洲行动', settings: '高画质 / 20 分钟', fps: 162, low: 113 }],
+    },
+    {
+        cpu: '14600KF', gpu: 'RTX 5060 Ti 8GB', resolution: '1440p',
+        source: '游戏加加 · 2026-05-07 性能报告', url: 'https://post.smzdm.com/p/a5r02zwk/',
+        notes: '报告截图显示 8GB 显存、16GB 内存。画质、模式、超分和帧生成未注明。',
+        readings: [{ game: '三角洲行动', settings: '25 分钟 / 设置未知', fps: 275, low: 156,
+            review: '报告与文中配置单不一致，缺少画质和帧生成设置，暂不用于配单或对比。' }],
+    },
     // The platform and charts specify 14600K. Do not alias the conclusion's KF to this sample.
     ...['9600X', '14600K'].map((cpu, i): Benchmark => ({
         cpu, gpu: 'RTX 5060 Ti 16GB', resolution: '1080p',

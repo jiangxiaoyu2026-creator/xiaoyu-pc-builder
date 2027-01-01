@@ -9,6 +9,7 @@ export interface Reading {
     fps: number;
     low?: number;
     generation?: 2 | 3 | 4;
+    clip?: boolean;
     review?: string;
     // Secondary presets (e.g. DXR) require an explicit selection.
     variant?: boolean;

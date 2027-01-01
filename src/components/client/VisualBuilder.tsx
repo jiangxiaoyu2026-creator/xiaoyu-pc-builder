@@ -13,7 +13,7 @@ import { AiGenerateModal } from './AiGenerateModal';
 import PC3DViewer from './PC3DViewer';
 import { motion, useMotionValue, useTransform, animate } from 'framer-motion';
 import { availableIconNames } from '../../services/gameFpsApi';
-import { getSidebarFps, gpuModelWithMemory } from '../../services/buildFps';
+import { deltaRange, getSidebarFps, gpuModelWithMemory } from '../../services/buildFps';
 import { normalizeBrand } from '../../utils/hardwareCompatibility';
 import { PerformanceButtons, type PerformanceRequest } from './PerformanceButtons';
 
@@ -758,6 +758,7 @@ function VisualBuilder({
 
     const fpsMode = cpu && gpu ? 'mix' : cpu ? 'cpu' : gpu ? 'gpu' : 'mix';
     const fastest = Math.max(1, ...fpsData.map(row => row.fps));
+    const interval = fpsData.some(r => r.name === '三角洲行动') ? undefined : deltaRange(cpu, gpu, resolution);
     const renderGameFpsSection = () => (
         <section className="xy-games">
             <div className="xy-section-title">
@@ -767,14 +768,19 @@ function VisualBuilder({
                         {res === 1080 ? '1080P' : res === 1440 ? '2K' : '4K'}
                     </button>)}</div>
             </div>
-            {!fpsData.length && <button className="xy-feature" onClick={() => setPerformance({ mode: fpsMode })}>
+            {!fpsData.length && !interval && <button className="xy-feature" onClick={() => setPerformance({ mode: fpsMode })}>
                 <img alt="" src="/live/game0.webp" />
                 <span>{cpu || gpu ? '当前搭配暂无数据' : '选好 CPU 或显卡后可查看'}</span>
                 <strong>想玩的游戏能跑多少帧？</strong>
                 <div>试选硬件和游戏<ArrowRight size={18}/></div>
             </button>}
             <div className="xy-game-list">
-                {fpsData.slice(0,7).map(item => (
+                {interval && <button title={interval.settings + ' · ' + interval.sourceLabel}
+                    onClick={() => setPerformance({mode: 'mix', game: '三角洲行动'})}>
+                    <Gamepad2 size={22}/><div>三角洲行动<small>实测区间</small></div>
+                    <span/><strong>{interval.range} <small>FPS</small></strong>
+                </button>}
+                {fpsData.slice(0,interval ? 6 : 7).map(item => (
                     <button key={item.name} title={item.detail} className="group/item" onClick={() => setPerformance({mode: fpsMode, game: item.name})}>
                         {availableIconNames.has(item.name) ? <img src={`/images/games/icons/${item.name}.png`} alt="" /> : <Gamepad2 size={22}/>}
                         <div><div className="truncate">{item.name}</div><small>{item.label}</small></div>

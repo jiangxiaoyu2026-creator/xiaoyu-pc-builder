@@ -102,13 +102,13 @@ import { getGameVisual, findHardwareQueryName, type GameFpsGameData, type GameFp
 import { labelReviewedModels, reviewComponentData } from '../src/services/reviewFps';
 import { findCpuModel, findGpuModel } from '../src/services/buildFps';
 import { cpuList, gpuList, gamesFpsData } from '../src/data/gameFpsData';
-import { estimate, lookup, samples, compareBuilds } from './live-game-fps';
+import { estimate, lookup, samples, compareBuilds, deltaRange, comparable } from './live-game-fps';
 import { referenceFps } from '../src/services/referenceFps';
 
 const folder = 'public/data/howmanyfps/2026-06-26';
 const index: GameFpsIndex = labelReviewedModels(JSON.parse(readFileSync(folder + '/index.json', 'utf8')));
 assert.equal(extra.filter(g => !index.games.some(h => h.name === g.name)).length, 77);
-assert.equal(benchmarks.flatMap(b => b.readings).filter(r => r.review).length, 4);
+assert.equal(benchmarks.flatMap(b => b.readings).filter(r => r.review).length, 5);
 assert.equal(lookup('9700X', 'RTX 5070 Ti', '黑神话：悟空', 1080), null);
 assert.equal(lookup('9950X3D', 'RTX 5070', '黑神话：悟空', 1080)?.avg, 50);
 assert.equal(lookup('9950X3D', 'RTX 5070', '黑神话：悟空', 1440), null);
@@ -143,7 +143,7 @@ for (const [cpu, gpu, height, expected] of [
 }
 assert.equal(lookup('i5-14600KF散','RTX 5070','三角洲行动',1440)?.avg,251);
 assert.equal(lookup('i5-14600KF散','RTX 5070','三角洲行动',2160),null);
-assert.equal(lookup('i5-14600KF散','RTX 5060 Ti 16GB','三角洲行动',1440),null);
+assert.equal(lookup('i5-14600KF散','RTX 5060 Ti 16GB','三角洲行动',1440)?.avg,162);
 assert.equal(lookup('i5-14600KF散','','三角洲行动',1440),null);
 assert.equal(lookup('R5 9600X','RTX 5060 Ti 8GB','三角洲行动',1440)?.avg,134);
 assert.equal(lookup('9800X3D盒','RTX 5070','永劫无间',1440)?.avg,304);
@@ -228,7 +228,42 @@ assert.equal(lookup(...ti,delta,1440)?.avg,320);
 assert.equal(lookup(...ti,horizon,1440)?.avg,138.5);
 assert.equal(lookup(...ti,horizon,1440)?.low,127.4);
 assert.equal(lookup('Ultra 7 270K PLUS盒','PRIME RTX5070Ti O16G大师',cyber,1440)?.avg,132);
-assert.equal(lookup('i5-14400F散','RTX 5060',delta,1440),null);
+// All twelve target slots, without borrowing data across capacities or conditions.
+for (const [cpu, card, avg, low] of [
+    ['14400F','RTX 5060',[158,99],[97,22]],
+    ['14400F','RTX 5060 Ti 8GB',[null,null],[null,null]],
+    ['14400F','RTX 5060 Ti 16GB',[173,124],[107,82]],
+    ['14600KF','RTX 5060',[230,194],[null,null]],
+    ['14600KF','RTX 5060 Ti 8GB',[null,null],[null,null]],
+    ['14600KF','RTX 5060 Ti 16GB',[150,162],[107,113]],
+] as const) {
+    for (const [i,h] of [1080,1440].entries()) {
+        const row = lookup('i5-'+cpu+'散',card,delta,h);
+        assert.equal(row?.avg ?? null,avg[i],cpu+card+h);
+        assert.equal(row?.low ?? null,low[i]);
+        if (row && cpu === '14400F') {
+            assert(row.source==='measured' && row.clip && row.url?.includes('&t='));
+            assert(!comparable(row,row));
+        }
+        assert.equal(deltaRange(cpu,card,h)?.range,
+            cpu==='14400F' && card.includes('Ti') ? ['100–140','90–120'][i] : undefined);
+    }
+    assert.equal(lookup(cpu,card,delta,2160),null);
+    assert.equal(deltaRange(cpu,card,2160),undefined);
+}
+for(const [gpu,height,avg,low] of [['RTX 5060',1080,191,63],['RTX 5060',1440,128,80],['RTX 5060 Ti 16GB',1440,139,80]] as const) {
+    const extra = samples(delta,'14400F',gpu,height).find(r=>r.variant);
+    assert.equal(extra?.avg,avg);
+    assert.equal(extra?.low,low);
+}
+for(const bad of ['RTX 5060 Ti','RTX 5060 Ti 8GB Laptop','RTX 5060 Ti 12G']) {
+    assert.equal(deltaRange('14400F',bad,1440),undefined);
+}
+assert.equal(deltaRange('14400','RTX 5060 Ti 8GB',1440),undefined);
+assert.equal(samples(delta,'14600KF','RTX 5060',1080).find(r=>r.variant)?.avg,252);
+assert.equal(samples(delta,'14600KF','RTX 5060 Ti 8GB',1440).find(r=>r.review)?.avg,275);
+assert.equal(lookup('14600KF','RTX 5060 Ti',delta,1440)?.avg,221);
+assert.deepEqual(compareBuilds(['14400F','RTX 5060'],['14400F','RTX 5060 Ti 16GB'],delta,1440).rows,[null,null]);
 assert.equal(lookup('i5-12600KF盒','RTX 5060',delta,1080)?.avg,227);
 assert.equal(lookup(...small,delta,1440)?.avg,106);
 assert.equal(lookup(...large,delta,1440)?.avg,164);

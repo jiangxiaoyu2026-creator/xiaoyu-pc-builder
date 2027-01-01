@@ -1,6 +1,6 @@
 import { HowManyFps1080, referenceGames } from './HowManyFps1080';
 import { benchmarks } from '../../data/measuredFps';
-import { exactBenchmarks, directResult, cyberGame, cyberRT, findCpuModel, findGpuModel } from '../../services/buildFps';
+import { deltaRange, exactBenchmarks, directResult, cyberGame, cyberRT, findCpuModel, findGpuModel } from '../../services/buildFps';
 import { aliases } from '../../services/performanceData';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -619,10 +619,12 @@ export const GameFPSViewer: React.FC = () => {
     const test = current?.test;
     const limited = tests.some(t => t.cpu === '265（没调）' || t.gpu === 'RTX 5060 Ti');
     const measured = current?.reading;
+    const interval = selectedVisual?.displayName === '三角洲行动' && selectedCpu && selectedGpu
+        ? deltaRange(selectedCpu.name, selectedGpu.name, parseInt(selectedResolution, 10)) : undefined;
     const showComponents = !measured && !measuredOnly;
     const finalAvgFps = measured ? measured.fps : cpuEntry && gpuEntry ? Math.min(cpuEntry[1], gpuEntry[1]) : null;
     const finalLowFps = measured ? measured.low ?? null : cpuEntry && gpuEntry ? combinedLow(cpuEntry, gpuEntry) : null;
-    const fpsLabel = measured ? (limited ? '样本平均帧' : '实测平均帧') : measuredOnly ? '暂无对应实测' : '预估帧率';
+    const fpsLabel = measured?.clip ? '片段平均帧' : interval && !measured ? '未报告均帧' : measured ? (limited ? '样本平均帧' : '实测平均帧') : measuredOnly ? '暂无对应实测' : '预估帧率';
     const preset = measured?.settings.split(' / ')[0] || selectedGame?.preset;
     function cardResult(name: string, query: string) {
         const row = directResult(tests,name)?.reading;
@@ -637,8 +639,8 @@ export const GameFPSViewer: React.FC = () => {
     const balancedThreshold = Math.max(5, (finalAvgFps || 0) * 0.05);
     const isBalanced = cpuAvgFps !== null && gpuAvgFps !== null && diff <= balancedThreshold;
     const bottleneckType = !cpuEntry || !gpuEntry ? 'missing' : isBalanced ? 'balanced' : cpuEntry[1] < gpuEntry[1] ? 'cpu' : 'gpu';
-    const bottleneckLabel = measured ? (limited ? '原表样本' : '整机实测') : bottleneckType === 'cpu' ? 'CPU 瓶颈' : bottleneckType === 'gpu' ? '显卡瓶颈' : bottleneckType === 'balanced' ? '整体均衡' : '数据不足';
-    const bottleneckHint = measured ? measured.settings : measuredOnly ? '仅显示相同 CPU、显卡和分辨率的实测结果。' : bottleneckType === 'cpu'
+    const bottleneckLabel = measured?.clip ? '片段实测' : interval && !measured ? '实测区间' : measured ? (limited ? '原表样本' : '整机实测') : bottleneckType === 'cpu' ? 'CPU 瓶颈' : bottleneckType === 'gpu' ? '显卡瓶颈' : bottleneckType === 'balanced' ? '整体均衡' : '数据不足';
+    const bottleneckHint = interval && !measured ? interval.range + ' FPS · ' + interval.settings : measured ? measured.settings : measuredOnly ? '仅显示相同 CPU、显卡和分辨率的实测结果。' : bottleneckType === 'cpu'
         ? '当前 CPU 参考帧率较低，实际表现还受内存和游戏场景影响。'
         : bottleneckType === 'gpu'
             ? '当前显卡参考帧率较低，可尝试降低画质或分辨率。'
@@ -660,7 +662,8 @@ export const GameFPSViewer: React.FC = () => {
     const sourceNote = (
         <div className="rounded-lg bg-slate-100 p-2 text-xs text-slate-600 dark:bg-white/5 dark:text-slate-300">
             {measured && <div><strong>{measured.settings}</strong> · {test?.source} · {test?.notes}</div>}
-            {measuredOnly && !measured && !readings.length && '这套配置在当前分辨率暂无实测。'}
+            {interval && <div><a href={interval.url} target="_blank" rel="noreferrer"><strong>实测区间 {interval.range} FPS</strong> · {interval.settings} · {interval.sourceLabel}</a> · {interval.notes}</div>}
+            {measuredOnly && !measured && !interval && !readings.length && '这套配置在当前分辨率暂无实测。'}
             {readings.filter(r => r.reading !== measured).map(({reading:r,test:origin},i) => <div key={i}>
                 {r.settings}{r.generation ? ' · ' + r.generation + '× 帧生成' : ''} · {r.fps} FPS{r.low != null && ' · 1% 低帧 ' + r.low} · {origin.source}
             </div>)}

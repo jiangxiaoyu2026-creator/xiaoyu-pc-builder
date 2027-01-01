@@ -4,7 +4,8 @@ import { referenceFps } from '../src/services/referenceFps';
 import { benchmarks, testSeries, type Benchmark, type Reading } from '../src/data/measuredFps';
 import tables from '../src/data/howManyFps1080.json';
 export {cpuList, gpuList, findCpuModel, findGpuModel};
-export {gpuModelWithMemory} from '../src/services/buildFps';
+export {deltaRanges} from '../src/data/deltaReviews';
+export {gpuModelWithMemory, deltaRange} from '../src/services/buildFps';
 
 // Injected by prepare-game-fps after the component archive passes review.
 declare const LIVE_GAMES: { zh: string; name: string; preset: string; repeated: boolean; held: number[][]; cover: string | null }[];
@@ -88,7 +89,7 @@ const heights = { '1080p':1080, '1440p':1440, '4K':2160 };
 function reading(b: Benchmark, r: Reading) {
     return {
         cpu:b.cpu, gpu:b.gpu, height:heights[b.resolution], avg:r.fps, low:r.low,
-        settings:r.settings, series:testSeries(b), variant:r.variant, url:b.url, sourceLabel:b.source, notes:b.notes, review:r.review, generation:r.generation,
+        settings:r.settings, clip:r.clip, series:testSeries(b), variant:r.variant, url:b.url, sourceLabel:b.source, notes:b.notes, review:r.review, generation:r.generation,
         limited:b.cpu === '265（没调）' || b.gpu === 'RTX 5060 Ti',
         detail:[r.settings,b.source,b.notes,r.review].filter(Boolean).join(' · '),
     };
@@ -135,7 +136,7 @@ export function lookup(cpu = '', gpu = '', game: string, height: number) {
 type Result = ReturnType<typeof lookup>;
 export function comparable(a: Result, b: Result) {
     return !!a && !!b && a.source==='measured' && b.source==='measured' &&
-        !a.limited && !b.limited && a.height===b.height && a.series===b.series &&
+        !a.clip && !b.clip && !a.limited && !b.limited && a.height===b.height && a.series===b.series &&
         !!a.settings && a.settings===b.settings;
 }
 

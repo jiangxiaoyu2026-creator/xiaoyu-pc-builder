@@ -1,6 +1,7 @@
 import { referenceFps, referenceDate } from './referenceFps';
 import { gamesFpsData, cpuList, gpuList, type Resolution } from '../data/gameFpsData';
 import { benchmarks, directReading, type Benchmark } from '../data/measuredFps';
+import { deltaRanges } from '../data/deltaReviews';
 
 export const cyberGame = '赛博朋克 2077';
 export const cyberRT = '2077 · 光追超速';
@@ -109,6 +110,14 @@ export function findGpuModel(input: string, names: readonly string[]) {
     return matches.length === 1 ? matches[0] : undefined;
 }
 
+// Ranges have no implied midpoint, minimum FPS metric or 1% low.
+export function deltaRange(cpu: string, gpu: string, height: number) {
+    const chip = cpuCode(findCpuModel(cpu, cpuList) || '');
+    const card = findGpuModel(gpu, gpuList);
+    if (!chip || !card) return;
+    return deltaRanges.find(r => r.height === height && r.cpu === chip && findGpuModel(r.gpu, gpuList) === card);
+}
+
 export function matchBenchmark(cpu: string, gpu: string, resolution: Resolution) {
     const chip = cpuCode(findCpuModel(cpu, cpuList) || '');
     const card = gpuCode(gpu);
@@ -182,7 +191,7 @@ export function getSidebarFps(cpu: string, gpu: string, height: number): BuildRo
         if (!valid(reading.fps,reading.low)) continue;
         rows.push({
             name: reading.game, fps: reading.fps, lowFps: reading.low, source: 'sample',
-            label: sample.cpu === '265（没调）' || sample.gpu === 'RTX 5060 Ti' ? '同系列参考' : '实测',
+            label: reading.clip ? '片段实测' : sample.cpu === '265（没调）' || sample.gpu === 'RTX 5060 Ti' ? '同系列参考' : '实测',
             detail: [reading.settings, sample.source, sample.notes].join(' · '),
         });
     }

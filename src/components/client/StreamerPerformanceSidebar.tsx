@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, useMotionValue, useTransform, animate as fmAnimate } from 'framer-motion';
 import { Activity, Zap, Gamepad2, ChevronDown } from 'lucide-react';
 import { availableIconNames } from '../../services/gameFpsApi';
-import { getSidebarFps, gpuModelWithMemory } from '../../services/buildFps';
+import { deltaRange, getSidebarFps, gpuModelWithMemory } from '../../services/buildFps';
 import { BuildEntry } from '../../types/clientTypes';
 import { ThemeContext } from './StreamerThemeContext';
 import './midnightPerformance.css';
@@ -220,7 +220,12 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
         return Array.from(games.values());
     }, [isCoastLiveStyle, cpuItem, fpsGpu]);
 
-    const displayFpsData = isLiveMode ? fpsData.slice(0, 10) : fpsData.slice(0, 12);
+    const interval = fpsData.some(r => r.name === '三角洲行动') ? undefined :
+        deltaRange(cpuItem?.model || '', fpsGpu, sidebarResolution);
+    const intervalRow = interval && <div className="flex justify-between text-xs font-bold" title={interval.settings + ' · ' + interval.sourceLabel}>
+        <span>三角洲行动 · 实测区间</span><strong>{interval.range} FPS</strong>
+    </div>;
+    const displayFpsData = fpsData.slice(0, (isLiveMode ? 10 : 12) - (interval ? 1 : 0));
 
     const productImages = buildList
         .filter(e => e.item)
@@ -405,7 +410,8 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
                             </div>
                         </div>
                         <div className={`relative z-10 flex-1 ${isVioletLiveStyle ? 'min-h-0 flex flex-col gap-1 overflow-y-auto pr-0' : 'overflow-hidden pr-1 space-y-2'}`}>
-                            {fpsData.length > 0 ? (
+                            {intervalRow}
+                            {fpsData.length > 0 || interval ? (
                                 displayFpsData.map(item => (
                                     <div key={item.name} title={item.detail} className={`flex items-center ${isVioletLiveStyle ? 'flex-1 min-h-[28px] gap-1.5' : 'gap-2'}`}>
                                         {!isGundamLiveStyle && <div className="relative shrink-0">
@@ -566,7 +572,8 @@ export function StreamerPerformanceSidebar({ buildList, pricingProps }: { buildL
                             </div>
                         </div>
                         <div className={`relative z-10 flex-1 overflow-y-auto pr-1 custom-scrollbar space-y-2.5`}>
-                            {fpsData.length > 0 ? (
+                            {intervalRow}
+                            {fpsData.length > 0 || interval ? (
                                 displayFpsData.map(item => (
                                     <div key={item.name} title={item.detail} className="group/item">
                                         <div className="flex justify-between items-end text-[11px] mb-1.5">

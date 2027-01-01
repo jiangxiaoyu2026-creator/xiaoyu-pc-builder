@@ -203,6 +203,7 @@ function PerformanceView({ data, cpu, gpu, request, height, onClose, open }: Pro
     const reading = (g: Game) => names[0] && names[1] ? data.lookup(names[0], names[1], g.zh, res) : null;
     const row = mix ? sample ? { ...sample, source: 'measured' as const } : reading(game) : null;
     const measured = row?.source === 'measured' && 'settings' in row ? row : null;
+    const interval = mix && delta && names[0] && names[1] ? data.deltaRange(names[0], names[1], res) : undefined;
     const [a, b] = mix ? [row?.avg, row?.low] : compare(game);
     const lead = result(a, b, names);
     const samples = useMemo(() => {
@@ -263,7 +264,7 @@ function PerformanceView({ data, cpu, gpu, request, height, onClose, open }: Pro
         (mode === 'cpu' ? cpu : gpu) && names[0] === initial[mode][0];
     const held = mix && !row && data.pendingReview(title,names[1],res);
     const preset = paired && paired.measured ? paired.settings : !measured && 'preset' in game ? game.preset : '';
-    const source = paired && paired.measured ? '同条件实测' : measured ? (measured.limited ? '同系列实测参考' : '整机实测') :
+    const source = measured?.clip ? '片段实测' : paired && paired.measured ? '同条件实测' : measured ? (measured.limited ? '同系列实测参考' : '整机实测') :
         mix ? (row ? '搭配预估' : delta ? '暂无对应实测' : held ? '预估异常，待核实' : '暂无匹配数据') : partner ? '搭配预估' : '单件预估';
     const related = games.filter(g => g.zh !== title && (mix ? reading(g) : compare(g).every(Boolean))).slice(0, 8);
     const restore = () => { changeGame(mix ? request.game || priority[0] : priority[0]); setPairs(initial); setRes(height); setFixed(partners); setLow(false); };
@@ -320,7 +321,7 @@ function PerformanceView({ data, cpu, gpu, request, height, onClose, open }: Pro
                     </div>)}
                 </div>
                 {mix && <div className="perf-verdict">
-                    {source + (measured ? ' · ' + measured.settings : (preset ? ' · ' + preset : '') + (row ? ' · HowManyFPS' : '，可更换型号或分辨率'))}
+                    {interval && !row ? '仅有区间，未报告均帧' : source + (measured ? ' · ' + measured.settings : (preset ? ' · ' + preset : '') + (row ? ' · HowManyFPS' : '，可更换型号或分辨率'))}
                 </div>}
             </section>
             {!mix && <div className="perf-section perf-metric">
@@ -330,6 +331,7 @@ function PerformanceView({ data, cpu, gpu, request, height, onClose, open }: Pro
             </div>}
             {missing.length > 0 && <p>{missing.join('、')} 缺少该游戏在 {resolution(res)} 下的预估数据，点型号可查看有数据的选项。</p>}
             {measured && <p>{measured.sourceLabel} · {measured.notes}</p>}
+            {interval && <p><a href={interval.url} target="_blank" rel="noreferrer">实测区间 {interval.range} FPS · {interval.settings} · {interval.sourceLabel}</a> · {interval.notes}</p>}
             {mix && game.reference && <p>此游戏的预估仅支持 R9 9950X3D 搭配指定显卡，分辨率为 1080P。{'preset' in game && '画质 ' + String(game.preset)}</p>}
             {mix && game.measuredOnly && !samples.length && <p>该分辨率暂无实测，请切换到
                 {heights.filter(h => data.samples(title, '', '', h).some(r => !r.review && !r.generation)).map(resolution).join(' 或 ')} 查看。</p>}
@@ -364,7 +366,7 @@ function PerformanceView({ data, cpu, gpu, request, height, onClose, open }: Pro
                         return <button key={g.zh} onClick={() => changeGame(g.zh)}>
                             <span>{g.zh}</span>{[x,y].map((v,i) => <b key={i} className={i ? 'is-b' : 'is-a'}>{format(v)}
                                 {v && <i style={{width: (v / Math.max(x || 0,y || 0) * 100) + '%'}}/>}</b>)}
-                            <span className={mix ? '' : gap.side}>{mix ? (r?.source === 'measured' ? ('limited' in r && r.limited ? '同系列' : '实测') : 'preset' in g && g.preset.includes('光追') ? '光追预估' : '预估') : gap.text}</span>
+                            <span className={mix ? '' : gap.side}>{mix ? (r?.source === 'measured' ? ('clip' in r && r.clip ? '片段实测' : 'limited' in r && r.limited ? '同系列' : '实测') : 'preset' in g && g.preset.includes('光追') ? '光追预估' : '预估') : gap.text}</span>
                         </button>;
                     })}
                 </div>

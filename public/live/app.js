@@ -102,12 +102,16 @@ function fpsRow(a,name,estimatesOnly=false){
  const cpu=item('cpu',a)?.n,gpu=fpsGpu(item('gpu',a))
  if(!cpu||!gpu)return null
  const read=estimatesOnly?window.ReviewedFPS?.estimate:window.ReviewedFPS?.lookup
- return read?.(cpu,gpu,name,[1080,1440,2160][a.res])||null
+ const height=[1080,1440,2160][a.res],row=read?.(cpu,gpu,name,height)
+ if(row||estimatesOnly||name!=='三角洲行动')return row||null
+ const interval=window.ReviewedFPS?.deltaRange?.(cpu,gpu,height)
+ return interval?{source:'range',range:interval.range,detail:[interval.settings,interval.sourceLabel,interval.notes].join(' · ')}:null
 }
 function fpsPair(a,b,name=activeGame(b)){
  const orders=[{...a,res:b.res},b],rows=orders.map(o=>fpsRow(o,name))
  const measured=!!window.ReviewedFPS?.comparable?.(...rows)
  if(window.ReviewedFPS?.games.find(g=>g.zh===name)?.measuredOnly){
+   if(rows.some(r=>r?.source==='range'))return {label:'缺少同条件均帧',values:[undefined,undefined],different:true}
    const different=rows.every(Boolean)&&!measured
    return {label:different?'实测 · 条件不同':'实测',values:rows.map(r=>r?.avg),different}
  }
@@ -123,9 +127,13 @@ function estimateLabel(name){
  return preset.includes('光追')?'光追预估':'预估'
 }
 function fpsLabel(row,name){
+ if(row?.source==='range')return '区间'
+ if(row?.clip)return '片段实测'
  if(row?.source==='measured'&&!row.limited){
    if(row.settings.includes('靶场'))return '靶场实测'
    if(name==='赛博朋克 2077')return row.settings.includes('Ultra')?'超级实测':'实测'
+   if(name==='三角洲行动'&&row.settings.startsWith('极致 /'))return '极致实测'
+   if(name==='三角洲行动'&&row.settings.startsWith('高画质 / 20 分钟'))return '高档实测'
    if(name==='三角洲行动')return row.settings.includes('全面战场')?'战场实测':row.settings.includes('匹配整局')?'整局实测':'实测'
  }
  return !row?'暂无同条件数据':row.source==='measured'?(row.limited?'样本':'实测'):row.source==='reference'?'参考':estimateLabel(name)
@@ -400,15 +408,15 @@ function gameRows(a){
    '标题写了 '+request.requestedResolution+'，当前显示 '+res[a.res]:
    request.gameName&&!fpsRow(a,request.gameName)?request.gameName+' · '+res[a.res]+' 暂无同配置数据':'')
  const rows=games.map((name,i)=>{
-   const row=fpsRow(a,name),val=row?.avg
+   const row=fpsRow(a,name),val=row?.avg??row?.range
    const held=!needed&&!row&&window.ReviewedFPS?.pendingReview?.(name,fpsGpu(item('gpu',a)),[1080,1440,2160][a.res])
    const info=[name,res[a.res],needed||(held?'该分辨率预估异常，待核实':fpsLabel(row,name)),val?val+' FPS':'',row?.detail].filter(Boolean).join(' · ')
    return `<div class="railGame ${name===current?'on':''}">
     <button type="button" class="game" data-act="railPick:${i}" title="更换游戏 · ${esc(name)}" aria-label="更换游戏，当前${esc(name)}" aria-haspopup="listbox">
      ${gameIcon(name)}<span class="railTitle"><span class="railName"><span class="gname">${esc(name)}</span>${I('down',15)}</span>
-      <span class="track"><i style="width:${val?Math.min(100,val/6.5):0}%"></i></span></span>
+      <span class="track"><i style="width:${row?.avg?Math.min(100,row.avg/6.5):0}%"></i></span></span>
     </button>
-    <button type="button" data-act="railOpen:${i}" title="${esc(info)}" aria-label="查看${esc(info)}" class="railValue${row?.source==='measured'?' recorded':''}">
+    <button type="button" data-act="railOpen:${i}" title="${esc(info)}" aria-label="查看${esc(info)}" class="railValue${row?.source==='measured'?' recorded':row?.range?' recorded interval':''}">
      ${row?`<small>${fpsLabel(row,name)}</small>`:held?'<small>待核</small>':''}<b>${val??'—'}</b>
     </button>
    </div>`
@@ -474,7 +482,7 @@ if(what==='performance'){
  const art=legacy>=0?`<img src="game${legacy}.webp" alt="">`:`<div class="railSpotIcon">${gameIcon(name)}</div>`
  s=`<button class="spot railSpot" data-act="railDetail" title="查看游戏详情">${art}
   <span>${esc(name)} · ${res[a.res]}</span>
-  <strong>${row?.avg??'—'} <small>FPS</small></strong>
+  <strong>${row?.avg??row?.range??'—'} <small>FPS</small></strong>
   <small>${esc(needParts(a)||fpsLabel(row,name))} · 详情 ›</small></button>
   ${gameRows(a)}${row?.detail?`<div class="tiny spotText">${esc(row.detail)}</div>`:''}`
 }

@@ -44,6 +44,7 @@
 .railValue{display:flex;gap:3px;min-width:87px;justify-content:flex-end;align-items:center;white-space:nowrap;border-radius:7px}
 .railValue b{font:bold 22px Arial;letter-spacing:-.6px;min-width:44px;text-align:right}
 .railValue small{font-size:13px;font-weight:550;color:var(--mut);padding:2px 4px;line-height:17px;border-radius:5px;background:#f3f4f8}
+.railValue.interval b{font-size:16px}
 .railValue.recorded small{color:#066e56;background:#e5f7ef}
 .railGame button:hover{background:#f5f4ff}
 .cast .railName svg,.board .railName svg{display:none}
