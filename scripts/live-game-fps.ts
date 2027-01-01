@@ -1,7 +1,7 @@
 import { cpuList, gpuList } from '../src/data/gameFpsData';
-import { findCpuModel, findGpuModel, getEstimateRows, exactBenchmark } from '../src/services/buildFps';
+import { findCpuModel, findGpuModel, getEstimateRows, exactBenchmarks, directResult, cyberGame, cyberRT } from '../src/services/buildFps';
 import { referenceFps } from '../src/services/referenceFps';
-import { benchmarks, type Benchmark, type Reading } from '../src/data/measuredFps';
+import { benchmarks, testSeries, type Benchmark, type Reading } from '../src/data/measuredFps';
 import tables from '../src/data/howManyFps1080.json';
 export {cpuList, gpuList, findCpuModel, findGpuModel};
 export {gpuModelWithMemory} from '../src/services/buildFps';
@@ -26,17 +26,24 @@ const exclusive = [
     {zh:'绝区零', name:'Zenless Zone Zero', cover:null},
     {zh:'生化危机：安魂曲', name:'Resident Evil Requiem', cover:null},
 ];
+const cyber = components.find(g => g.zh === cyberGame);
 const catalog = [
     ...components.map(g => ({...g, reference:false})),
     ...reference.map(({zh, name, preset}) => ({zh, name, preset, reference:true, cover:null})),
 ];
 export const games = [
-    ...catalog.map(g => ({...g, measured:measuredNames.has(g.zh), measuredOnly:false})),
+    ...catalog.map(g => ({...g, preset:g.zh === cyberGame ? '常规画质' : g.preset,
+        measured:measuredNames.has(g.zh), measuredOnly:false})),
     ...exclusive.filter(g => measuredNames.has(g.zh) && !catalog.some(h => h.zh === g.zh))
         .map(g => ({...g, measured:true, measuredOnly:true, reference:false})),
+    // New rows are appended so saved numeric game IDs keep their old meanings.
+    ...[...measuredNames].filter(zh => !catalog.some(g=>g.zh===zh) && !exclusive.some(g=>g.zh===zh))
+        .map(zh => ({zh, name:zh, cover:null, measured:true, measuredOnly:true, reference:false})),
+    ...(cyber ? [{...cyber, zh:cyberRT, measured:false, measuredOnly:false, reference:false}] : []),
 ];
 export function pendingReview(game: string, gpu: string, height: number) {
-    const g = components.find(x => x.zh === game);
+    if (game === cyberGame) return false;
+    const g = components.find(x => x.zh === (game === cyberRT ? cyberGame : game));
     if (!g || (height !== 1440 && height !== 2160)) return false;
     if (g.repeated) return true;
     const model = findGpuModel(gpu, gpuList);
@@ -48,7 +55,7 @@ export const referenceCards = [...new Set(reference.flatMap(t => t.rows.map(r =>
 // two component limits, or the exact fixed-CPU table, never a substitute SKU.
 const cache = new Map<string, ReturnType<typeof estimates>>();
 function estimates(cpu: string, gpu: string, height: number) {
-    const rows = new Map(getEstimateRows(cpu, gpu, height).map(r => [r.name, {avg:r.fps, low:r.lowFps, source:r.source, detail:r.detail}]));
+    const rows = new Map(getEstimateRows(cpu, gpu, height, true).map(r => [r.name, {avg:r.fps, low:r.lowFps, source:r.source, detail:r.detail}]));
     const c = findCpuModel(cpu, cpuList), g = findGpuModel(gpu, gpuList);
     const offset = [1080,1440,2160].indexOf(height) * 2;
     if (offset < 0 || (cpu && !c) || (gpu && !g) || (!c && !g)) return rows;
@@ -81,8 +88,8 @@ const heights = { '1080p':1080, '1440p':1440, '4K':2160 };
 function reading(b: Benchmark, r: Reading) {
     return {
         cpu:b.cpu, gpu:b.gpu, height:heights[b.resolution], avg:r.fps, low:r.low,
-        settings:r.settings, sourceLabel:b.source, notes:b.notes, review:r.review, generation:r.generation,
-        limited:b.cpu.startsWith('265') || b.gpu === 'RTX 5060 Ti',
+        settings:r.settings, series:testSeries(b), variant:r.variant, url:b.url, sourceLabel:b.source, notes:b.notes, review:r.review, generation:r.generation,
+        limited:b.cpu === '265（没调）' || b.gpu === 'RTX 5060 Ti',
         detail:[r.settings,b.source,b.notes,r.review].filter(Boolean).join(' · '),
     };
 }
@@ -102,7 +109,7 @@ export function samples(game: string, cpu?: string, gpu?: string, height?: numbe
         && (!gpu || r.gpu === gpu || (canonicalGpu && findGpuModel(r.gpu,gpuList) === canonicalGpu)));
 }
 
-const matched = new Map<string, Benchmark | undefined>();
+const matched = new Map<string, Benchmark[]>();
 function measuredBuild(cpu: string, gpu: string, height: number) {
     const res = height === 1080 ? '1080p' : height === 1440 ? '1440p' : height === 2160 ? '4K' : null;
     if (!res || !cpu || !gpu) return;
@@ -111,18 +118,35 @@ function measuredBuild(cpu: string, gpu: string, height: number) {
         if (matched.size >= 128) matched.clear();
         // A 265 with no SKU or a 5060 Ti with no VRAM is available only as an
         // explicitly named sample. Never match it to a more specific retail SKU.
-        matched.set(key,exactBenchmark(cpu,gpu,res));
+        matched.set(key,exactBenchmarks(cpu,gpu,res));
     }
     return matched.get(key);
 }
 export function lookup(cpu = '', gpu = '', game: string, height: number) {
     if (cpu && gpu && measuredNames.has(game)) {
-        const b = measuredBuild(cpu,gpu,height);
-        const rows = b?.readings.filter(r => r.game === game && !r.generation);
-        if (rows?.some(r => r.review)) return null;
-        if (b && rows?.length === 1) {
-            return {...reading(b,rows[0]), source:'measured' as const};
-        }
+        const tests = measuredBuild(cpu,gpu,height) || [];
+        const result = directResult(tests,game);
+        if (result) return {...reading(result.test,result.reading),source:'measured' as const};
+        if (tests.some(b=>b.readings.some(r=>r.game===game && r.review))) return null;
     }
     return estimate(cpu,gpu,game,height);
+}
+
+type Result = ReturnType<typeof lookup>;
+export function comparable(a: Result, b: Result) {
+    return !!a && !!b && a.source==='measured' && b.source==='measured' &&
+        !a.limited && !b.limited && a.height===b.height && a.series===b.series &&
+        !!a.settings && a.settings===b.settings;
+}
+
+// When an exact pair is unavailable, use only a pair of like estimates.
+// A direct test cannot establish a lead over another source, setting or scene.
+export function compareBuilds(a: [string,string], b: [string,string], game: string, height: number) {
+    const tests = [a,b].map(([cpu,gpu]) => lookup(cpu,gpu,game,height));
+    const first = tests[0];
+    if (first?.source==='measured' && comparable(first,tests[1])) {
+        return {rows:tests, settings:first.settings, source:first.sourceLabel, measured:true};
+    }
+    const rows = [a,b].map(([cpu,gpu]) => estimate(cpu,gpu,game,height));
+    return {rows, settings:'', source:'', measured:false};
 }

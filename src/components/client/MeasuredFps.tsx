@@ -7,6 +7,7 @@ const aliases: Record<string, string> = {
     '反恐精英 2': 'cs2', '绝地求生': 'pubg 吃鸡', '三角洲行动': 'delta force',
     '永劫无间': 'naraka', '无畏契约': 'valorant 瓦罗兰特', '黑神话：悟空': 'wukong',
     '赛博朋克 2077': 'cyberpunk', '极限竞速：地平线 5': 'forza horizon 5',
+    '极限竞速：地平线 6': 'forza horizon 6 fh6',
 };
 
 export function findMeasuredGame(search: string) {

@@ -1,4 +1,6 @@
 import samples from './measuredFps.json';
+import { gpuReviews } from './gpuReviews';
+import { deltaReviews } from './deltaReviews';
 import type { Resolution } from './gameFpsData';
 
 export interface Reading {
@@ -8,6 +10,8 @@ export interface Reading {
     low?: number;
     generation?: 2 | 3 | 4;
     review?: string;
+    // Secondary presets (e.g. DXR) require an explicit selection.
+    variant?: boolean;
 }
 export interface Benchmark {
     cpu: string;
@@ -132,4 +136,13 @@ const reviews: Benchmark[] = [
     },
 ];
 
-export const benchmarks = [...(samples as Sample[]).map(fromSheet), ...reviews];
+export const benchmarks = [...(samples as Sample[]).map(fromSheet), ...reviews, ...gpuReviews, ...deltaReviews];
+
+export function directReading(r: Reading) {
+    return !r.generation && !r.variant && !r.review;
+}
+
+// Settings and the test series must both agree before computing a performance lead.
+export function testSeries(b: Benchmark) {
+    return b.url || (b.source.startsWith('装机实测表') ? '装机实测表' : b.source);
+}

@@ -1,6 +1,6 @@
 import { HowManyFps1080, referenceGames } from './HowManyFps1080';
 import { benchmarks } from '../../data/measuredFps';
-import { exactBenchmark, findCpuModel, findGpuModel } from '../../services/buildFps';
+import { exactBenchmarks, directResult, cyberGame, cyberRT, findCpuModel, findGpuModel } from '../../services/buildFps';
 import { aliases } from '../../services/performanceData';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -25,7 +25,7 @@ import {
     GameFpsResolution,
     getGameFpsGame,
     getGameFpsIndex,
-    getGameVisual,
+    getGameVisual as originalVisual,
 } from '../../services/gameFpsApi';
 
 const resolutionLabels: Record<GameFpsResolution, string> = {
@@ -402,6 +402,15 @@ function createGameEstimate(gameData: GameFpsGameData, cpuQueryName: string, gpu
 }
 
 // Add only rigs missing from the component catalog. Their keys cannot match an estimate.
+// The archived component file is exclusively RT Overdrive. Keep it separately
+// selectable without letting it supply benchmarks for the regular preset.
+function getGameVisual(game: Parameters<typeof originalVisual>[0]) {
+    const visual = originalVisual(game);
+    if (game.queryName === 'cyberpunk-2077') return { ...visual, displayName: cyberRT, searchText: visual.searchText + ' 光追超速' };
+    if (game.name === cyberGame) return { ...originalVisual({...game, queryName:'cyberpunk-2077'}),displayName:cyberGame };
+    return visual;
+}
+
 function includeTestHardware(items: GameFpsHardware[], type: 'cpu' | 'gpu') {
     const names = items.filter(item => item.segment === 'Desktop').map(item => item.name);
     const resolve = type === 'cpu' ? findCpuModel : findGpuModel;
@@ -510,7 +519,8 @@ export const GameFPSViewer: React.FC = () => {
             preset: '仅实测', imageKind: null,
         }));
         return [...index.games, ...additions].sort((a, b) =>
-            Number(b.name === '三角洲行动') - Number(a.name === '三角洲行动'));
+            Number(b.name === '三角洲行动') - Number(a.name === '三角洲行动') ||
+            Number(b.name === cyberGame) - Number(a.name === cyberGame));
     }, [index]);
     const measuredOnly = selectedGameQueryName.startsWith('measured-');
     useEffect(() => {
@@ -601,20 +611,22 @@ export const GameFPSViewer: React.FC = () => {
     }, [index, selectedVisual?.displayName, selectedResolution, selectedCpuQueryName, selectedGpuQueryName]);
     const cpuEntry = activeGameData ? findEntry(activeGameData.cpu[selectedResolution], selectedCpuQueryName) : null;
     const gpuEntry = activeGameData ? findEntry(activeGameData.gpu[selectedResolution], selectedGpuQueryName) : null;
-    const test = useMemo(() => exactBenchmark(selectedCpu?.name || '', selectedGpu?.name || '', selectedResolution),
+    const tests = useMemo(() => exactBenchmarks(selectedCpu?.name || '', selectedGpu?.name || '', selectedResolution),
         [selectedCpu, selectedGpu, selectedResolution]);
-    const readings = test?.readings.filter(r => !r.review && r.game === selectedVisual?.displayName) || [];
-    const direct = readings.filter(r => !r.generation);
-    const limited = test?.cpu.startsWith('265') || test?.gpu === 'RTX 5060 Ti';
-    const measured = direct.length === 1 ? direct[0] : undefined;
+    const readings = tests.flatMap(test => test.readings.filter(r => !r.review && r.game === selectedVisual?.displayName)
+        .map(reading => ({test,reading})));
+    const current = directResult(tests, selectedVisual?.displayName || '');
+    const test = current?.test;
+    const limited = tests.some(t => t.cpu === '265（没调）' || t.gpu === 'RTX 5060 Ti');
+    const measured = current?.reading;
     const showComponents = !measured && !measuredOnly;
     const finalAvgFps = measured ? measured.fps : cpuEntry && gpuEntry ? Math.min(cpuEntry[1], gpuEntry[1]) : null;
     const finalLowFps = measured ? measured.low ?? null : cpuEntry && gpuEntry ? combinedLow(cpuEntry, gpuEntry) : null;
     const fpsLabel = measured ? (limited ? '样本平均帧' : '实测平均帧') : measuredOnly ? '暂无对应实测' : '预估帧率';
     const preset = measured?.settings.split(' / ')[0] || selectedGame?.preset;
     function cardResult(name: string, query: string) {
-        const rows = test?.readings.filter(r => r.game === name && !r.review && !r.generation);
-        if (rows?.length === 1) return { avgFps: rows[0].fps, lowFps: rows[0].low, bottleneckType: 'measured', preset: rows[0].settings.split(' / ')[0] };
+        const row = directResult(tests,name)?.reading;
+        if (row) return { avgFps: row.fps, lowFps: row.low, bottleneckType: 'measured', preset:row.settings.split(' / ')[0] };
         return libraryEstimates[query];
     }
     const cpuAvgFps = cpuEntry?.[1] ?? null;
@@ -643,20 +655,21 @@ export const GameFPSViewer: React.FC = () => {
         setReferenceSearch(next === 1 ? game : null);
         if (game) requestAnimationFrame(() => modeRef.current?.scrollIntoView({ block: 'start' }));
     };
-    const hasReference = selectedGame && referenceGames(selectedGame.name).some(g => g.name === selectedGame.name);
+    const referenceTitle = selectedVisual?.displayName === cyberGame ? 'Cyberpunk 2077' : selectedGame?.name;
+    const hasReference = referenceTitle && selectedVisual?.displayName !== cyberRT && referenceGames(referenceTitle).some(g => g.name === referenceTitle);
     const sourceNote = (
         <div className="rounded-lg bg-slate-100 p-2 text-xs text-slate-600 dark:bg-white/5 dark:text-slate-300">
             {measured && <div><strong>{measured.settings}</strong> · {test?.source} · {test?.notes}</div>}
             {measuredOnly && !measured && !readings.length && '这套配置在当前分辨率暂无实测。'}
-            {readings.filter(r => r !== measured).map((r,i) => <div key={i}>
-                {r.settings}{r.generation ? ' · ' + r.generation + '× 帧生成' : ''} · {r.fps} FPS{r.low != null && ' · 1% 低帧 ' + r.low}
+            {readings.filter(r => r.reading !== measured).map(({reading:r,test:origin},i) => <div key={i}>
+                {r.settings}{r.generation ? ' · ' + r.generation + '× 帧生成' : ''} · {r.fps} FPS{r.low != null && ' · 1% 低帧 ' + r.low} · {origin.source}
             </div>)}
             {showComponents && <div className="flex items-center justify-between gap-2">
                 <strong>画质 · {selectedGame?.preset || '未注明'}</strong>
                 <span>组件参考 · {index?.version}</span>
             </div>}
             {showComponents && !finalAvgFps && !currentGameDataLoading && <div className="mt-1">该搭配部分数据待核验，暂不预估。</div>}
-            {hasReference && <button type="button" onClick={() => changeMode(1, selectedGame.name)}
+            {hasReference && <button type="button" onClick={() => changeMode(1, referenceTitle)}
                 className="mt-2 text-left font-bold text-indigo-600 dark:text-indigo-300">查看 9950X3D 搭配 8 个显卡条目的 1080P 对比 →</button>}
         </div>
     );

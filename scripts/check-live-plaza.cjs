@@ -54,3 +54,54 @@ assert.equal(order.notePrice,19)
 const legacy=P.toOrder(P.saved({...rows[0],items:{accessory:note}}))
 assert.equal(legacy.noteText,'理线')
 assert.equal(legacy.manual.accessory,undefined)
+
+// A display preference from a previous customer is not a requested game.
+const display='永劫无间'
+scope.window.CATALOG.games=['英雄联盟',display,'绝地求生']
+scope.window.ReviewedFPS={games:['三角洲行动','无畏契约','反恐精英 2','赛博朋克 2077','极限竞速：地平线 5','黑神话：悟空'].map(zh=>({zh}))}
+function reload(title,fields={}){
+  return P.toOrder(P.saved({...rows[0],title,buildMeta:{liveDesk:{v:1,res:2,game:1,gameName:display,...fields}}}))
+}
+const gameDraft=P.gameMeta('主玩三角洲，吃鸡 + 三角洲行动 1K 300Hz', display)
+assert.equal(gameDraft.displayGameName,display)
+assert.equal(gameDraft.gameName,'三角洲行动')
+assert.equal(gameDraft.requestedResolution,'1K')
+assert.deepEqual([...gameDraft.requestedGames],['三角洲行动','绝地求生'])
+for(const [title,game] of [
+  ['三角洲 2K','三角洲行动'],['吃鸡直播','绝地求生'],['打瓦','无畏契约'],['瓦 2K','无畏契约'],
+  ['2K · 赛博朋克2077','赛博朋克 2077'],['黑神话悟空','黑神话：悟空'],['英雄联盟','英雄联盟'],
+  ['ＣＳ２','反恐精英 2'],['地平线5','极限竞速：地平线 5']
+]){
+  const prior=reload(title)
+  assert.equal(prior.title,title)
+  assert.equal(prior.activeGameName,game,title)
+  assert.equal(prior.res,2,'keep the stored display resolution')
+  assert.deepEqual([...prior.requestedGames],[game],title)
+}
+assert.equal(reload('主玩吃鸡',gameDraft).game,2,'edited public title takes precedence over stale metadata')
+assert.equal(reload('直播 3A').activeGameName,display,'legacy preference still works')
+assert.deepEqual([...reload('地平线').requestedGames],['地平线'])
+assert.equal(reload('地平线').activeGameName,undefined)
+assert.equal(reload('地平线6').activeGameName,undefined)
+assert.equal(reload('不是地平线5，是地平线6').activeGameName,undefined)
+assert.deepEqual([...reload('梦幻五开 流放之路2 崩铁').requestedGames],['梦幻西游','流放之路 2','崩坏：星穹铁道'])
+assert.equal(reload('2K瓦').activeGameName,'无畏契约')
+assert.deepEqual([...reload('三角洲吃鸡瓦').requestedGames],['三角洲行动','绝地求生','无畏契约'])
+const mixed=reload('地平线、吃鸡、瓦罗兰特 1K')
+assert.deepEqual([...mixed.requestedGames],['地平线','绝地求生','无畏契约'])
+assert.equal(mixed.activeGameName,'绝地求生')
+assert.equal(mixed.res,2)
+assert.equal(mixed.requestedResolution,'1K')
+assert.equal(reload('地平线 6K预算').requestedGames[0],'地平线')
+assert.equal(reload('NBA 2K').requestedResolution,undefined)
+assert.equal(reload('三角洲 1K/2K').requestedResolution,undefined)
+assert.equal(reload('三角洲 2K 360Hz').requestedResolution,'2K')
+assert.equal(reload('打瓦 ４Ｋ').requestedResolution,'4K')
+for(const title of ['850瓦电源','电源 650 瓦','12K 预算','预算 2K','1.2K','预算2077','不打瓦','不玩吃鸡','瓦数升级','14700KF 4TB','同价 3A']){
+  const m=P.gameMeta(title,display)
+  assert.deepEqual([...m.requestedGames],[],title)
+  assert.equal(m.gameName,undefined,title)
+  assert.equal(m.requestedResolution,undefined,title)
+  assert.equal(m.displayGameName,display)
+}
+console.log('PASS | title requests, legacy focus, ambiguous versions, resolution and negative cases')

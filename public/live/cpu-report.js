@@ -238,7 +238,7 @@ function sideClass(side){return side===0?'leftCpu':side===1?'rightCpu':'neutralC
 function shortPair(pair){return pair.map(n=>esc(n.replace(/^R[3579] /,'').replace(/^i[3579]-/,'').replace(/^Ultra [3579] /,'')))}
 function heroDelta(pair,vs){
  const {side,d,p}=match(...vs)
- const title=side<0?(side===-1?'预估持平':'暂无数据'):shortPair(pair)[side]+' 领先'
+ const title=side<0?(side===-1?'帧率持平':'暂无数据'):shortPair(pair)[side]+' 领先'
  const desc=side<0?(side===-1?'差距 0%':''):'多 '+num(d)+' 帧 · '+p
  return '<div class="vDelta resultHero '+sideClass(side)+'"><b>'+title+'</b><span>'+desc+'</span></div>'
 }
@@ -254,7 +254,7 @@ function comparison(pair){
  const summaryItem=(r,label)=>'<div>'+label+(r.side<0?neutral(r.side===-1?'持平':'暂无数据'):'<strong class="'+sideClass(r.side)+'">'+names[r.side]+' <em>高 '+r.p+'</em></strong>')+'</div>'
  return {names,neutral,tag,compared,lead,summaryItem}
 }
-function overview(pair,edition,vs,metric,orderCpu){
+function overview(pair,edition,vs,metric,orderCpu,measured=false){
  const [a,b]=pair.map(name=>{
   const chip=getChip(name)
   return orderCpu&&orderCpu.model===name&&Number.isFinite(orderCpu.price)&&orderCpu.price>0
@@ -297,13 +297,13 @@ function overview(pair,edition,vs,metric,orderCpu){
   row('核心线程',threadCount(a),threadCount(b),threads())+
   score('单核跑分',0)+score('多核跑分',1)+'</tbody></table>'
  const savings=cost.side<0?neutral(cost.side===-1?'两款同价':'暂无报价'):'<strong class="'+sideClass(1-cost.side)+'">'+names[1-cost.side]+' <em>省 '+num(cost.d)+' 元</em></strong>'
- const summary='<footer class="viewerSummary duoSummary" aria-live="polite"><div>'+savings+'</div>'+summaryItem(game,metric==='平均帧'?'预估平均帧':'预估低帧')+summaryItem(multi,'多核')+'</footer>'
+ const summary='<footer class="viewerSummary duoSummary" aria-live="polite"><div>'+savings+'</div>'+summaryItem(game,(measured?'实测':'预估')+(metric==='平均帧'?'平均帧':'低帧'))+summaryItem(multi,'多核')+'</footer>'
  return {table,summary}
 }
 const help=`<section class="cpuHelp">
  <p><b>价格</b>本单型号按配单单价，其他型号按在售价，优先散片，同类取最低价。未计整单优惠。缺价或型号冲突时显示“—”。</p>
  <p><b>跑分</b>来自小鱼装机同版本 Cinebench 榜。领先幅度和溢价以较低值为基准，点 VS 交换左右。混合架构按性能核基础频率展示。加速频率指最高加速频率。</p>
- <p><b>游戏</b>蓝紫代表左侧，绿色代表右侧，灰色表示持平或缺数据。上方为游戏预估帧率。勾选显卡看搭配预估，取消勾选看 CPU 单件参考。</p>
+ <p><b>游戏</b>蓝紫代表左侧，绿色代表右侧，灰色表示持平或缺数据。固定显卡后，优先显示同来源、同设置实测。其他游戏标明预估，未记录的低帧留空。</p>
 </section>`
 // Read the same matched pair and score edition from the responsive builder.
 function details(pair,edition){

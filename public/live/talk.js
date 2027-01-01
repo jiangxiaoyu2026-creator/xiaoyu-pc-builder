@@ -20,6 +20,7 @@ const Talk=(()=>{
   '三角洲行动':'三角洲 三角州 三角洲部队 三角洲行动 烽火地带 摸金 delta deltaforce df sjz sanjiaozhou',
   '永劫无间':'永劫 劫 yjwj yongjie naraka narakabladepoint','绝区零':'zzz zenlesszonezero','生化危机：安魂曲':'生化9 re9 requiem',
   '反恐精英 2':'cs cs2 csgo 反恐精英2 反恐 CSGO2','无畏契约':'瓦 瓦罗兰特 valorant val','绝地求生':'pubg 吃鸡 绝地',
+  '极限竞速：地平线 6':'fh6 地平线6 forza horizon 6 forzahorizon6','2077 · 光追超速':'rt overdrive 光追超速',
   '黑神话：悟空':'黑猴 黑悟空 大圣 bmw','赛博朋克 2077':'赛博 2077 cp2077','Apex 英雄':'apex 派派',
   '使命召唤：战区 2.0':'cod codwz 战区2 wz2','侠盗猎车手 5':'gta5 gtav gta 侠盗飞车 给他爱',
   'GTA 5 增强版':'gta5e gta5增强版 gtav增强版','刀塔 2':'dota2 刀塔 刀2','守望先锋 2':'ow ow2 守望',
@@ -38,7 +39,8 @@ const Talk=(()=>{
  const gameChoices=gameInfo.map(({zh,name,reference},value)=>({
   value,name:zh,reference,terms:[zh,name,...(gameAliases[zh]||'').split(' ')].map(gameKey)
  }));
- const normalGames=gameChoices.filter(g=>!g.reference&&!gameInfo[g.value].measuredOnly),referenceGames=gameChoices.filter(g=>g.reference);
+ const canCompare=g=>!gameInfo[g].measuredOnly||['三角洲行动','极限竞速：地平线 6'].includes(data.games[g]);
+ const normalGames=gameChoices.filter(g=>!g.reference&&canCompare(g.value)),referenceGames=gameChoices.filter(g=>g.reference);
  // The picker and arrow keys share one list. Stored game IDs never change.
  const mixGames=gameChoices.filter(g=>!g.reference||gameInfo[g.value].measured);
  const favorites=['三角洲行动','反恐精英 2','无畏契约','绝地求生','永劫无间'];
@@ -55,7 +57,7 @@ const Talk=(()=>{
  // Filter the existing hardware fields without changing the selected pair.
  const delta='三角洲行动';
  const inDelta=()=>st?.kind==='mix'&&st.measured&&data.games[st.game]===delta;
- const deltaTests=(reviewed?.samples(delta)||[]).filter(r=>!r.review&&!r.generation&&r.avg>0).map(row=>{
+ const deltaTests=(reviewed?.samples(delta)||[]).filter(r=>!r.review&&!r.generation&&!r.variant&&r.avg>0).map(row=>{
   const cpu=chipLabel(reviewed.findCpuModel(row.cpu,reviewed.cpuList)||row.cpu);
   const gpu=chipLabel(reviewed.findGpuModel(row.gpu,reviewed.gpuList)||row.gpu);
   return {row,pair:[cpu,gpu]}
@@ -130,12 +132,12 @@ const Talk=(()=>{
   if(!visible){root.innerHTML='';return}
   const k=isOpen()?st.kind:'';
   const hint=st?.railPick?'搜索或选择游戏，替换配单上的这一行。按 Esc 取消。':
-   k==='cpu'?'点型号可搜索，点 VS 交换。取消搭配可看 CPU 单件预估。':
+   k==='cpu'?'点型号可搜索，点 VS 交换。固定搭配优先比较同条件实测，取消后看单件预估。':
    k==='market'?'总览看四类均价。悬停看涨跌，点曲线锁定，点调价次数看明细。':
    k&&isReference()?'仅参考 9950X3D 搭配指定显卡的 1080p 预估。点显卡可换成支持的型号，返回多分辨率可恢复原搭配。':
    inDelta()?'只显示这套配置在当前分辨率的实测。点型号可换件，原配单不变。':
    k==='mix'?'点游戏名或用上下键切换。实测优先，三角洲没有对应实测时显示「—」。':
-   k?'点左上角游戏名或按上下键切换游戏。点 VS 交换显卡，可固定同一颗 CPU。跑分来自 3DMark 榜单，帧率为游戏预估。':'选一个工具开始讲解，客户的配置和报价都会保留。';
+   k?'点左上角游戏名或按上下键切换游戏。点 VS 交换显卡，可固定同一颗 CPU。跑分来自 3DMark。固定搭配时优先比较同条件实测。':'选一个工具开始讲解，客户的配置和报价都会保留。';
   const cpuTools=k==='cpu'?'<div class="cpuHost">'+
    tabs('bench',[[0,'R23'],[1,'2024']],st.edition,'benchTabs')+
    '<button type="button" data-act="talk:cpuHelp">'+(st.cpuHelp?'返回对比':'数据说明')+'</button>'+
@@ -201,7 +203,8 @@ const Talk=(()=>{
    if(heights[resolution])st.res=resolution
   }
   if(k!=='mix'){st.measured=false;st.sample=null}
-  if(!gameInfo[st.game]||gameInfo[st.game].measuredOnly&&!st.measured||
+  else if(gameInfo[st.game]?.measuredOnly)st.measured=true;
+  if(!gameInfo[st.game]||!canCompare(st.game)&&!st.measured||
     isReference()&&(!st.referencePair||k==='cpu'||k==='market'))st.game=normalGames.some(g=>g.value===st.standardGame)?st.standardGame:0;
   picker=null;endDialog();qEl.blur();mode='talk';st.kind=k;st.ledger=false;st.point=-1;st.locked=false;draw();
   if(k==='cpu')CpuReport.sync(st.cpu,cpuChanged);
@@ -390,7 +393,9 @@ const Talk=(()=>{
   const p=picker,c=p.type;
   const partner=inDelta()?names()[1-p.i]:'';
   const compatible=inDelta()?deltaRows().filter(x=>!partner||x.pair[1-p.i]===partner):null;
-  const available=compatible?.length===0?deltaRows():compatible;
+  // Show compatible models first; changing both components must never
+  // require clearing the whole order. Other rigs get counts, never this pair's FPS.
+  const available=inDelta()?deltaRows():null;
   const items=available?[...new Set(available.map(x=>x.pair[p.i]))]:
    p.market?db.list.filter(x=>x.c===c&&records[c][x.id]):
    st.kind==='gpu'&&c==='gpu'?[...hardware.gpu,...referenceModels]:hardware[c];
@@ -419,10 +424,11 @@ const Talk=(()=>{
    if(!p.market&&c==='gpu'&&boardRefs[value])note=boardRefs[value].variant+' 跑分参考';
    if(available){
     const matches=available.filter(x=>x.pair[p.i]===value);
-    const result=partner&&compatible.length?number(matches[0].row.avg)+' FPS':matches.length+' 组搭配';
+    const exact=partner&&compatible.find(x=>x.pair[p.i]===value);
+    const result=exact?number(exact.row.avg)+' FPS':matches.length+' 组搭配';
     note=[note,value==='RTX 5060 Ti'?'显存未注明':'',result].filter(Boolean).join(' · ')
    }
-   p.list.push({value,name,rank,note,price})
+   p.list.push({value,name,rank:available&&partner&&!compatible.some(x=>x.pair[p.i]===value)?rank+20:rank,note,price})
   }
   p.list.sort((a,b)=>a.rank-b.rank||a.price-b.price);
   renderDrop()
@@ -465,7 +471,7 @@ const Talk=(()=>{
   renderDrop()
  }
  function selectGame(g,group=0){
-  const measured=!!(gameInfo[g].measuredOnly||group===0&&gameInfo[g].reference&&gameInfo[g].measured);
+  const measured=!!(gameInfo[g].measuredOnly&&(st.kind==='mix'||!canCompare(g))||group===0&&gameInfo[g].reference&&gameInfo[g].measured);
   if(!measured&&gameInfo[g].reference&&!isReference()){
    // Isolate the fixed reference setup from both the live quote and the editable comparison.
    st.standardGame=st.game;
@@ -479,7 +485,7 @@ const Talk=(()=>{
   const game=data.games[st.game], [cpu,gpu]=st.mix;
   const models=new Set(reviewed.samples(game,cpu||undefined).map(r=>r.cpu));
   const cards=new Set(reviewed.samples(game,undefined,gpu||undefined).map(r=>r.gpu));
-  const rows=reviewed.samples(game).filter(r=>!r.review);
+  const rows=(inDelta()?reviewed.samples(game,cpu,gpu,heights[st.res]):reviewed.samples(game)).filter(r=>!r.review);
   const samples=rows.map(row=>{
    const resolution=res[heights.indexOf(row.height)];
    const name=row.cpu+' + '+row.gpu+' · '+resolution;
@@ -570,7 +576,7 @@ const Talk=(()=>{
    st.touched.mix0=st.touched.mix1=true
   }
   else if(p.games){
-   if(st.kind!=='mix'&&p.group===0&&gameInfo[value].measuredOnly)return start('mix',data.games[value],st.res);
+   if(st.kind!=='mix'&&p.group===0&&!canCompare(value))return start('mix',data.games[value],st.res);
    selectGame(value,p.group)
   }
   else if(p.market){st.ledger=false;st.picks[p.type]=st.lastProduct[p.type]=value}
@@ -606,10 +612,11 @@ const Talk=(()=>{
   const g=data.games.indexOf(zh);
   if(zh==='三角洲行动')return '<img alt="" src="/images/games/icons/'+encodeURIComponent(zh)+'.png">';
   if(g<0||gameInfo[g].measuredOnly){
-   const mark={'永劫无间':'永劫','绝区零':'ZZZ','生化危机：安魂曲':'RE9'}[zh]||zh.slice(0,2);
+   const mark={'极限竞速：地平线 6':'FH6','永劫无间':'永劫','绝区零':'ZZZ','生化危机：安魂曲':'RE9'}[zh]||zh.slice(0,2);
    return '<i class="tGameMark" aria-hidden="true">'+esc(mark)+'</i>'
   }
   // Only the original games have fixed numeric IDs. Match additions by their unique title.
+  if(zh==='2077 · 光追超速')return gameIcon('赛博朋克 2077');
   const icon=g<6?'data:image/webp;base64,'+db.icons[g]:
    g<legacy.length?'games/'+g+'.png':'games/'+encodeURIComponent(zh)+'.webp'
   return '<img alt="" src="'+icon+'">'
@@ -618,7 +625,7 @@ const Talk=(()=>{
   const zh=data.games[g];
   return gameIcon(zh)+'<span>'+esc(zh)+'</span>'
  }
- // A/B comparisons always keep both columns on one estimation method.
+ // Only compare measurements from the same test series and settings.
  const estimate=reviewed?.estimate||reviewed?.lookup;
  function mixReading(g){
   if(g===st.game&&st.sample)return st.sample;
@@ -628,20 +635,18 @@ const Talk=(()=>{
   const row=reviewed?.lookup(cpu,gpu,data.games[g],heights[st.res]);
   return g===st.game&&st.measured&&row?.source!=='measured'?null:row
  }
+ function pairResult(g){
+  const k=st.kind,partner=st.fixed[k]?st.partner[k]:'';
+  const rig=model=>k==='cpu'?[model,partner]:[partner,model];
+  return reviewed.compareBuilds(rig(st[k][0]),rig(st[k][1]),data.games[g],heights[st.res])
+ }
  function calculate(g,low=false){
-  const k=st.kind;
-  if(k==='mix')return mixReading(g)?.[low?'low':'avg']??null;
+  if(st.kind==='mix')return mixReading(g)?.[low?'low':'avg']??null;
   if(gameInfo[g].reference){
    const read=gpu=>estimate?.('R9 9950X3D',gpu,data.games[g],1080)?.[low?'low':'avg']??null;
    return names().map(read)
   }
-  const value=(cpu,gpu)=>{
-   const row=estimate?.(cpu,gpu,data.games[g],heights[st.res]);
-   if(cpu&&gpu&&row?.source!=='both')return null;
-   return row?.[low?'low':'avg']??null
-  };
-  const other=st.fixed[k]?st.partner[k]:'';
-  return st[k].map(model=>k==='cpu'?value(model,other):value(other,model))
+  return pairResult(g).rows.map(r=>r?.[low?'low':'avg']??null)
  }
  const pct=(a,b)=>!a||!b||a===b?'':(b>a?'+':'−')+N(Math.round(Math.abs(b-a)*1000/a)/10)+'%';
  const num=(v,cl='')=>`<strong class="tNumber ${cl}">${number(v)}<small>FPS</small></strong>`;
@@ -668,7 +673,12 @@ const Talk=(()=>{
   const table='<div class="tGrid gpuGrid duoReport"><div class="tLine tLabels"><span>对比项目</span>'+
     '<span class="tA">'+labels[0]+'</span><span class="tB">'+labels[1]+'</span><span>差距对比</span></div>'+
    boards.map(({name,values},i)=>line(esc(name)+(i?'':'<small>3DMark</small>'),values)).join('')+
-   rows.map(i=>line(gameLabel(i),calculate(i,low),i)).join('')+'</div>';
+   rows.map(i=>{
+    const pair=!gameInfo[i].reference&&pairResult(i);
+    const badge=pair?.measured?(data.games[i]==='赛博朋克 2077'&&pair.settings.includes('Ultra')?'超级实测':pair.settings.includes('靶场')?'靶场实测':'实测'):
+      gameInfo[i].preset?.includes('光追')?'光追预估':'预估';
+    return line(gameLabel(i)+'<small>'+badge+'</small>',calculate(i,low),i)
+   }).join('')+'</div>';
   const ts=boards.find(b=>b.name==='Time Spy');
   const other=calculate(st.game,!low);
   const avg=CpuReport.match(...(low?other:vs)),low1=CpuReport.match(...(low?vs:other));
@@ -688,32 +698,36 @@ const Talk=(()=>{
   const rows=gpu?[...new Set([...comparable,...candidates])].slice(0,4):candidates.slice(0,7);
   const readings=mix?new Map(rows.map(i=>[i,mixReading(i)])):null;
   const example=names().some((n,i)=>n!==st.from[slotType(i)]&&!st.touched[k+i]&&st.trial[slotType(i)]!==n);
-  const label=k==='cpu'?(fixed?'搭配预估':'单件预估'):measured?(reading.limited?'同系列实测参考':'整机实测'):st.measured?'仅实测':reference?'9950X3D 参考':mix?'搭配预估':fixed?'搭配预估':example?'示例对比':'单件参考';
-  const detail=measured?[reading.sourceLabel,reading.notes].filter(Boolean).join(' · '):
+  const pair=!mix&&!reference&&pairResult(g);
+  const strict=gameInfo[g].measuredOnly||data.games[g]==='赛博朋克 2077';
+  const label=pair?.measured?'同条件实测':!mix&&strict&&missing?(fixed?'暂无同条件实测':'请固定'+cats[opp]):mix&&strict&&missing?'暂无同配置数据':k==='cpu'?(fixed?'搭配预估':'单件预估'):measured?(reading.limited?'同系列实测参考':reading.settings.includes('靶场')?'靶场实测':'整机实测'):st.measured?'仅实测':reference?'9950X3D 参考':mix?'搭配预估':fixed?'搭配预估':example?'示例对比':'单件参考';
+  const detail=mix&&strict&&missing?'当前搭配缺少对应实测':measured?[reading.sourceLabel,reading.notes].filter(Boolean).join(' · '):
    inDelta()?'— 表示这套配置在当前分辨率暂无实测':
    st.measured?'可查看其他实测搭配，原单保持不变':
    reference?(missing?'— 表示该显卡未收录，点显卡可换型号':'HowManyFPS 预估 · '+gameInfo[g].preset):
    missing?'暂无对应条件的预估':mix?'HowManyFPS · 当前搭配预估':a===b?'同款芯片 · 未区分品牌散热及超频':fixed?(example?'示例对比 · ':'')+'固定 '+fixed:metric+' · 单件参考';
-  const note=measured||st.measured?detail:detail+(reference||mix||fixed?' · 非整机实测':' · 游戏库估算');
+  const note=measured||st.measured||strict&&missing?detail:detail+(reference||mix||fixed?' · 非整机实测':' · 游戏库估算');
   const delta=mix?'':CpuReport.heroDelta(gpu?gpuLabels([a,b]):st.cpu,vs);
   const scale=mix?Math.max(...rows.map(i=>readings.get(i)?.avg||0)):0;
   const settings=measured?[reading.settings,reading.generation&&reading.generation+'× 帧生成'].filter(Boolean).join(' · '):
    reference?'另有其他配置的整机实测':missing?'试试已有测试记录的配置':'此处为预估，另有整机实测';
-  const sampleTools=inDelta()?(measured?'<div class="perfOptions sampleTools"><span>'+esc(settings)+'</span></div>':''):
+  const switchPreset=inDelta()&&measured&&reviewed.samples(data.games[g],a,b,heights[st.res]).filter(r=>!r.review).length>1;
+  const sampleTools=inDelta()?(measured?'<div class="perfOptions sampleTools"><span>'+esc(settings)+'</span>'+
+   (switchPreset?'<button type="button" data-act="talk:sampleList" aria-haspopup="listbox">切换画质'+arrow+'</button>':'')+'</div>':''):
    hasSamples?'<div class="perfOptions sampleTools"><span>'+esc(settings)+'</span><button type="button" data-act="talk:sampleList" aria-haspopup="listbox">选实测搭配'+arrow+'</button></div>':'';
   const metrics=tabs('metric',[['avg','平均帧'],['low','1% 低帧']],st.metric,'metricTabs');
   const pairing=mix?'':reference?'<span>固定 CPU · R9 9950X3D</span>':
    '<div class="cpuLink"><button type="button" data-act="talk:fixed" class="pairCap" aria-label="搭配'+cats[opp]+'预估" aria-pressed="'+!!fixed+'"><i>'+(fixed?I('ok',22):'')+'</i>搭配'+cats[opp]+'</button>'+field(2)+'</div>';
   const controls=mix?sampleTools:'<div class="perfOptions">'+pairing+metrics+'</div>';
-  const hasVariants=missing&&st.measured&&a&&b&&reviewed.samples(data.games[g],a,b,heights[st.res]).some(r=>!r.review);
+  const hasVariants=missing&&mix&&a&&b&&reviewed.samples(data.games[g],a,b,heights[st.res]).some(r=>!r.review);
   const missingText=inDelta()&&a&&b?'—　暂无 '+res[st.res]+' 实测':!a||!b?'请选择'+(!a&&!b?' CPU 和显卡':!a?' CPU':'显卡'):hasVariants?'点「选实测搭配」选择场景或帧生成档位':
-   st.measured?'暂无这套配置的同条件实测':mix&&reviewed?.pendingReview?.(data.games[g],b,heights[st.res])?'该分辨率预估异常，待核实':'暂无这套配置的同条件预估';
+   st.measured||strict?'暂无这套配置的同条件实测':mix&&reviewed?.pendingReview?.(data.games[g],b,heights[st.res])?'该分辨率预估异常，待核实':'暂无这套配置的同条件预估';
   const mainGame='<button type="button" class="gamePick" data-act="talk:gameList" aria-haspopup="listbox" aria-expanded="false" aria-label="选择游戏，当前'+esc(data.games[g])+'">'+gameLabel(g)+arrow+'</button>';
   const resolution=reference?'<button class="backToStandard" data-act="talk:game:'+st.standardGame+'">返回多分辨率</button>':tabs('res',res.map((s,i)=>[i,s]),st.res,'resTabs');
   const first=reference&&mix?'<div class="fixedCPU"><b class="tIndex">CPU</b>R9 9950X3D · 固定</div>':field(0);
   const versus=mix?'<span>＋</span>':'<button type="button" class="cpuSwap" data-act="talk:'+k+'Swap" title="交换 A 和 B" aria-label="交换 A 和 B">VS</button>';
   const cpu=k==='cpu';
-  const preset=!measured&&!st.measured&&gameInfo[g].preset;
+  const preset=pair?.measured?pair.settings.split(' / ').slice(0,2).join(' / '):!measured&&!st.measured&&gameInfo[g].preset;
   const refCard=gpu&&[a,b].find(model=>boardRefs[model]);
   const gameControls=refCard?'<small>'+esc(refCard)+' 跑分参考 '+esc(boardRefs[refCard].variant)+' · 暂无帧率</small>':
    '<small>'+label+(preset?' · '+esc(preset.split(' (')[0]):'')+' · '+['1080p','1440p','2160p'][reference?0:st.res]+'</small>';
@@ -729,14 +743,14 @@ const Talk=(()=>{
    const orderCpu=item('cpu');
    const orderPrice=orderCpu&&!orderCpu.unavailable&&!t.own?.includes('cpu')?
     {model:initial('cpu',orderCpu),price:typeof unit==='function'?unit('cpu'):orderCpu.p}:null;
-   const report=CpuReport.overview(st.cpu,st.edition,vs,metric,orderPrice);
+   const report=CpuReport.overview(st.cpu,st.edition,vs,metric,orderPrice,!!pair?.measured);
    return top+(st.cpuHelp?CpuReport.help:report.table)+'</main>'+report.summary
   }
   if(gpu)return top+gpuReport([a,b],vs,rows,low);
   return top+'<div class="tGrid"><div class="tLine tLabels"><span>其他游戏</span><span>平均帧</span><span>1% 低帧</span></div>'+
     rows.map(i=>{
      const row=readings.get(i);
-     const tag=!row?'':row.source==='measured'?'<small class="sampleBadge">'+(row.limited?'同系列':'实测')+'</small>':'<small class="estimateBadge">'+(gameInfo[i].preset?.includes('光追')?'光追预估':'预估')+'</small>';
+     const tag=!row?'':row.source==='measured'?'<small class="sampleBadge">'+(row.limited?'同系列':row.settings.includes('靶场')?'靶场实测':'实测')+'</small>':'<small class="estimateBadge">'+(gameInfo[i].preset?.includes('光追')?'光追预估':'预估')+'</small>';
      return '<button type="button" class="tLine" data-act="talk:game:'+i+'"><span class="tName">'+gameLabel(i)+tag+'</span>'+
       valueCell(row?.avg,'tA',scale)+valueCell(row?.low,'tB',scale)+'</button>'
     }).join('')+'</div></main>'+foot(esc(note))

@@ -1,6 +1,9 @@
 import { referenceFps, referenceDate } from './referenceFps';
 import { gamesFpsData, cpuList, gpuList, type Resolution } from '../data/gameFpsData';
-import { benchmarks } from '../data/measuredFps';
+import { benchmarks, directReading, type Benchmark } from '../data/measuredFps';
+
+export const cyberGame = '赛博朋克 2077';
+export const cyberRT = '2077 · 光追超速';
 
 function desktopLabel(model: string) {
     const label = model.normalize('NFKC').trim().toUpperCase().replace(/[-_‐‑–—]+/g, ' ').replace(/\s+/g, ' ');
@@ -48,7 +51,7 @@ function namedCapacity(model: string) {
 export function gpuModelWithMemory(model: string, specs?: {vramCapacity?: unknown; memorySize?: unknown}) {
     if (!model || namedCapacity(model)) return model;
     for (const value of [specs?.vramCapacity, specs?.memorySize]) {
-        const size = String(value ?? '').trim().match(/^(2|3|4|6|8|10|11|12|16|20|24|32|48)\s*(?:GB?)?$/i);
+        const size = String(value ?? '').trim().match(/^0?(2|3|4|6|8|10|11|12|16|20|24|32|48)\s*(?:GB?)?$/i);
         if (size) return model + ' ' + size[1] + 'GB';
     }
     return model;
@@ -129,6 +132,25 @@ export function exactBenchmark(cpu: string, gpu: string, resolution: Resolution)
     return test;
 }
 
+// A hardware combination can have independent sources for separate games.
+// Do not collapse them into the first sheet row or merge their provenance.
+const builds = new Map<string, Benchmark[]>();
+const buildKey = (b: Benchmark) => [b.cpu, b.gpu, b.resolution].join('|');
+for (const b of benchmarks) {
+    const key = buildKey(b);
+    if (!builds.has(key)) builds.set(key, []);
+    builds.get(key)!.push(b);
+}
+export function exactBenchmarks(cpu: string, gpu: string, res: Resolution) {
+    const first = exactBenchmark(cpu,gpu,res);
+    return first ? builds.get(buildKey(first))! : [];
+}
+export function directResult(tests: Benchmark[], game: string) {
+    const rows = tests.flatMap(test => test.readings.filter(r => r.game === game && directReading(r))
+        .map(reading => ({test,reading})));
+    return rows.length === 1 ? rows[0] : undefined;
+}
+
 export interface BuildRow {
     name: string;
     fps: number;
@@ -150,24 +172,26 @@ function valid(avg: number, low?: number) {
 export function getSidebarFps(cpu: string, gpu: string, height: number): BuildRow[] {
     const resolution = height === 1080 ? '1080p' : height === 1440 ? '1440p' : height === 2160 ? '4K' : null;
     if (!resolution) return [];
-    const sample = exactBenchmark(cpu, gpu, resolution);
+    const tests = exactBenchmarks(cpu, gpu, resolution);
     const rows: BuildRow[] = [];
-    for (const reading of sample?.readings || []) {
-        // Generated frames, flagged cells and scene-specific repeats stay in the detailed comparison.
-        if (!sample || reading.generation || reading.review || !valid(reading.fps, reading.low)) continue;
-        if (sample.readings.filter(r => !r.generation && r.game === reading.game).length !== 1) continue;
+    const names = new Set(tests.flatMap(b => b.readings.map(r => r.game)));
+    for (const name of names) {
+        const found = directResult(tests,name);
+        if (!found) continue;
+        const {test:sample,reading} = found;
+        if (!valid(reading.fps,reading.low)) continue;
         rows.push({
             name: reading.game, fps: reading.fps, lowFps: reading.low, source: 'sample',
-            label: sample.cpu.startsWith('265') || sample.gpu === 'RTX 5060 Ti' ? '同系列参考' : '实测',
+            label: sample.cpu === '265（没调）' || sample.gpu === 'RTX 5060 Ti' ? '同系列参考' : '实测',
             detail: [reading.settings, sample.source, sample.notes].join(' · '),
         });
     }
     return rows.concat(getEstimateRows(cpu, gpu, height).filter(r =>
-        !rows.some(item => item.name === r.name) && !sample?.readings.some(item => item.game === r.name && item.review)
+        !rows.some(item => item.name === r.name) && !tests.some(b => b.readings.some(item => item.game === r.name && item.review))
     ));
 }
 
-export function getEstimateRows(cpu: string, gpu: string, height: number): BuildRow[] {
+export function getEstimateRows(cpu: string, gpu: string, height: number, includeRT = false): BuildRow[] {
     const resolution = height === 1080 ? '1080p' : height === 1440 ? '1440p' : height === 2160 ? '4K' : null;
     if (!resolution) return [];
     const rows: BuildRow[] = [];
@@ -178,12 +202,14 @@ export function getEstimateRows(cpu: string, gpu: string, height: number): Build
         if (name === '三角洲行动') continue;
         // Keep the three resolutions on the same snapshot. Only use a standalone
         // 1080p table for titles without a component model (e.g. Black Myth).
-        const ref = !gamesFpsData[name] && referenceFps(name, cpuKey || '', cardKey || '', resolution);
+        const ref = (!gamesFpsData[name] || name === cyberGame) && referenceFps(name, cpuKey || '', cardKey || '', resolution);
         if (ref) {
             rows.push({ name, fps: ref.avg, lowFps: ref.low, source: 'reference', label: '搭配预估',
                 detail: [cpuKey, cardKey, ref.preset, 'HowManyFPS ' + referenceDate].join(' · ') });
-            continue;
+            if (name !== cyberGame) continue;
         }
+        // June 2077 data is RT Overdrive, not the regular Ultra preset.
+        if (name === cyberGame && !includeRT) continue;
         const game = gamesFpsData[name];
         const c = cpuKey ? game?.cpu[cpuKey]?.[resolution] : undefined;
         const g = cardKey ? game?.gpu[cardKey]?.[resolution] : undefined;
@@ -193,7 +219,7 @@ export function getEstimateRows(cpu: string, gpu: string, height: number): Build
         if (!metric || !game) continue;
         const preset = game.preset;
         rows.push({
-            name, fps: metric.avg, lowFps: metric.low,
+            name: name === cyberGame ? cyberRT : name, fps: metric.avg, lowFps: metric.low,
             source: c && g ? 'both' : c ? 'cpu' : 'gpu',
             label: c && g ? (preset.includes('光追') ? preset.split(' ')[0] + '预估' : preset.includes('上限') && preset.endsWith(' ' + metric.avg) ? '预估达上限' : '预估') : c ? 'CPU 上限' : '显卡上限',
             detail: [cpuKey, cardKey, preset, 'HowManyFPS 2026-06-26 组件预估'].filter(Boolean).join(' · '),

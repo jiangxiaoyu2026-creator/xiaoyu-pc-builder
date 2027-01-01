@@ -8,7 +8,7 @@ export type CpuLibrary = {
     details(pair: string[], edition: number): Chip[];
 };
 type Libraries = { ReviewedFPS: FpsLibrary, CpuReport: CpuLibrary };
-const assets = { ReviewedFPS: 'fps-reviewed.js?v=26122823', CpuReport: 'cpu-report.js?v=26122401' };
+const assets = { ReviewedFPS: 'fps-reviewed.js?v=270102fps', CpuReport: 'cpu-report.js?v=270102fps' };
 const pending = new Map<string, Promise<void>>();
 
 export async function loadPerformanceData<K extends keyof Libraries>(key: K): Promise<Libraries[K]> {
@@ -32,6 +32,7 @@ export const shortName = (name: string) => name.replace(/^Ryzen (\d) /, 'R$1 ')
 export const compact = (s: string) => s.normalize('NFKC').toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g, '');
 export const priority = ['反恐精英 2', '三角洲行动', '无畏契约', '绝地求生', '永劫无间', '赛博朋克 2077', '英雄联盟', '黑神话：悟空'];
 export const aliases: Record<string, string> = {
+    '极限竞速：地平线 6': 'fh6 forza horizon 6', '赛博朋克 2077': 'cyberpunk cp2077',
     '反恐精英 2': 'cs2 csgo', '三角洲行动': 'sjz sanjiaozhou 三角州 摸金', '英雄联盟': 'lol',
     '无畏契约': '瓦 瓦罗兰特', '绝地求生': 'pubg 吃鸡', '永劫无间': 'yjwj', '黑神话：悟空': '黑猴',
     '刀塔 2': 'dota2', '侠盗猎车手 5': 'gta5', '荒野大镖客：救赎 2': '大表哥 rdr2',

@@ -426,7 +426,7 @@ const Desk=(()=>{
      const {subtotal,taxRate,tax,rate,fee}=breakdown(a)
      Object.assign(meta,{unitTaxIncluded:false,subtotal,taxRate,tax,serviceFeeRate:rate,serviceFee:fee})
    }
-   if(a.activeGameName && window.ReviewedFPS?.games.some(g=>g.zh===a.activeGameName))meta.gameName=a.activeGameName
+   Object.assign(meta,Plaza6.gameMeta(title,a.activeGameName||window.CATALOG.games[a.game]))
    const out={title,totalPrice:pay(a),description:'',items:{},status:'published',tags:[],isRecommended:false,buildMeta:{liveDesk:meta}}
    const ids={cpu:'cpuId',gpu:'gpuId',mainboard:'mbId',ram:'ramId',disk:'diskId',power:'psuId',case:'caseId',cooling:'coolId',monitor:'monId'}
    for(const k of keys){

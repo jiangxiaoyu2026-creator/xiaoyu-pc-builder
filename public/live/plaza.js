@@ -38,6 +38,73 @@ window.Plaza6 = (() => {
     if (!t || sensitive.test(t) || row.items?.__liveMeta || names.some(n=>t.includes(n)) || /预算装机单|的装机单|的配置单/.test(t)) return '';
     return t;
   }
+  // The desk remembers a display preference even before anyone names a game.
+  // Only the reviewed public title can supply a request. Never read private notes.
+  const gameAliases = [
+    ['三角洲行动', /三角洲(?:行动)?|\bdelta\s*force\b/i],
+    ['绝地求生', /吃鸡|\bpubg\b/i],
+    ['无畏契约', /瓦[洛罗]兰特|\bvalorant\b|(?:打|玩)瓦(?!特)|(?:(?<![\p{L}\d])|(?<=吃鸡|三角洲|三角洲行动|[124]k))瓦(?=$|[^\p{L}\d]|[124]k|吃鸡|三角洲)/iu],
+    ['反恐精英 2', /\bcs\s*2\b/i],
+    ['英雄联盟', /\blol\b/i],
+    ['赛博朋克 2077', /赛博朋克(?:\s*2077)?|\bcyberpunk\s*2077\b|\b2077\b(?!\s*[元块])/i],
+    ['极限竞速：地平线 5', /地平线\s*5(?!\d|\s*[kK千万元])/],
+    ['极限竞速：地平线 6', /地平线\s*6(?!\d|\s*[kK千万元])/],
+    ['地平线', /地平线/],
+    ['梦幻西游', /梦幻(?:西游|多开|[五十5]开)/],
+    ['流放之路 2', /流放之路\s*2|\bpoe\s*2\b/i],
+    ['流放之路', /流放之路|\bpoe\b/i],
+    ['永恒之塔 2', /永恒之塔\s*2|\baion\s*2\b/i],
+    ['崩坏：星穹铁道', /崩铁|星穹铁道/],
+    ['钢铁雄心 4', /钢铁雄心\s*(?:4|四)|\bhoi4\b/i],
+    ['穿越火线', /穿越火线|\bcf\b/i],
+    ['NBA 2K', /\bnba\s*2k\d{0,2}\b/i]
+  ];
+  let gameRules, reviewedGames;
+  function gameMeta(title,displayGameName){
+    const games=window.ReviewedFPS?.games;
+    // The snapshot may be parsed before the performance library has loaded.
+    if(!gameRules || reviewedGames!==games){
+      reviewedGames=games;
+      const selectable=new Set([...window.CATALOG.games,...(games||[]).filter(g=>!g.reference||g.measured).map(g=>g.zh)]);
+      const fullNames=[...selectable].filter(Boolean).map(name=>{
+        const escaped=name.normalize('NFKC').replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/[ :·]+/g,'[ :·]*');
+        const pattern=(/^[a-z0-9]/i.test(name)?'\\b':'')+escaped+(/[a-z0-9]$/i.test(name)?'\\b':'');
+        return [name,new RegExp(pattern,'i')];
+      });
+      gameRules={selectable,rules:[...fullNames,...gameAliases]};
+    }
+    const source=text(title,80).normalize('NFKC');
+    const {selectable,rules}=gameRules;
+    const matches=[];
+    for(const [name,pattern] of rules){
+      const hit=pattern.exec(source);
+      if(hit?.[0]==='瓦'&&/\d\s*$/.test(source.slice(0,hit.index)))continue;
+      if(hit?.[0]==='2077'&&/(?:预算|价格|[¥￥])\s*[:=]?\s*$/.test(source.slice(0,hit.index)))continue;
+      if(hit&&!/(?:不|不是|不玩|不打|不要|排除)\s*$/.test(source.slice(0,hit.index)))
+        matches.push({name,index:hit.index,length:hit[0].length});
+    }
+    // Prefer the longest complete title at each position, preserving title order.
+    matches.sort((a,b)=>a.index-b.index||b.length-a.length);
+    const requestedGames=[];
+    let end=0;
+    for(const hit of matches){
+      if(hit.index<end)continue;
+      end=hit.index+hit.length;
+      if(!requestedGames.includes(hit.name))requestedGames.push(hit.name);
+    }
+    const meta={requestedGames};
+    if(selectable.has(displayGameName))meta.displayGameName=displayGameName;
+    const requested=requestedGames.find(name=>selectable.has(name));
+    if(requested)meta.gameName=requested; // Legacy readers expect one selectable name.
+    const resolutions=new Set();
+    for(const hit of source.matchAll(/(?<![a-z0-9.])([124])\s*k(?![a-z])/ig)){
+      if(/(?:nba|预算|价格|加价|降价|省|多花|少花)\s*[:=]?\s*$/i.test(source.slice(0,hit.index)))continue;
+      if(/^\s*(?:预算|元|块|以内|左右|上下|出头)/.test(source.slice(hit.index+hit[0].length)))continue;
+      resolutions.add(hit[1]+'K');
+    }
+    if(resolutions.size===1)meta.requestedResolution=[...resolutions][0];
+    return meta;
+  }
   function item(c,value,meta){
     const x = typeof value === 'string' ? {id:value} : plain(value);
     const custom = !!x.isCustom;
@@ -121,20 +188,27 @@ window.Plaza6 = (() => {
     const gpu = parts.find(p=>p.c==='gpu')?.n || '';
     const serial = text(row.serialNumber,64);
     const id = text(row.id,64);
-    const title = cleanTitle(row) || [shortModel('cpu',cpu),shortModel('gpu',gpu)].filter(Boolean).join(' + ') || ('装机单 '+(serial||id).slice(-6));
+    const publicTitle=cleanTitle(row);
+    const title = publicTitle || [shortModel('cpu',cpu),shortModel('gpu',gpu)].filter(Boolean).join(' + ') || ('装机单 '+(serial||id).slice(-6));
     const tags = Array.isArray(row.tags) ? row.tags.map(x=>text(x,18)).filter(x=>x&&!sensitive.test(x)).slice(0,8) : [];
     const out = {id,serial,title,...localStamp(row.createdAt),price:amount(row.totalPrice)??0,budget:amount(meta.budget)??0,cpu,gpu,tags,parts,issues,overrides,
       recommended:!!row.isRecommended,showcase:row.showcaseStatus==='approved',streamer:['admin','streamer'].includes(row.authorRole)};
     if(typeof quote.taxIncluded==='boolean') out.taxIncluded=quote.taxIncluded;
-    if(meta.gameName && window.ReviewedFPS?.games.some(g=>g.zh===meta.gameName)) out.activeGameName=meta.gameName;
-    for (const [k,size] of [['game',window.CATALOG.games.length],['res',3]]){
-      if (Number.isInteger(meta[k]) && meta[k]>=0 && meta[k]<size) out[k]=meta[k];
-    }
+    // Old gameName was just the last highlighted game. Re-read even edited titles.
+    const focus=gameMeta(publicTitle,meta.displayGameName??meta.gameName);
+    out.requestedGames=focus.requestedGames;
+    if(focus.requestedResolution)out.requestedResolution=focus.requestedResolution;
+    if(focus.displayGameName)out.displayGameName=focus.displayGameName;
+    const active=focus.gameName||(!focus.requestedGames.length&&focus.displayGameName);
+    if(active)out.activeGameName=active;
+    const index=focus.requestedGames.length?window.CATALOG.games.indexOf(active):meta.game;
+    if(Number.isInteger(index)&&index>=0&&index<window.CATALOG.games.length)out.game=index;
+    if(Number.isInteger(meta.res)&&meta.res>=0&&meta.res<3)out.res=meta.res;
     return out;
   }
   function toOrder(row){
     const out={title:row.title,budget:row.budget,items:{},manual:{},prices:{},qty:{},own:[],extras:[]};
-    for (const key of ['game','res','activeGameName']) if (row[key]!=null) out[key]=row[key];
+    for (const key of ['game','res','activeGameName','requestedGames','requestedResolution']) if (row[key]!=null) out[key]=row[key];
     for (const p of row.parts){
       if (p.unsupported) continue;
       const c=p.c;
@@ -215,5 +289,5 @@ window.Plaza6 = (() => {
       cancel();
     }
   }
-  return {asOf:'2026-12-14',snapshot,search,refresh,localStamp,toOrder,saved,uuid,registerProduct,archivedPart,sensitiveNote};
+  return {asOf:'2026-12-14',snapshot,search,refresh,localStamp,toOrder,saved,gameMeta,uuid,registerProduct,archivedPart,sensitiveNote};
 })();

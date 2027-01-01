@@ -53,7 +53,7 @@ function railGames(a){
  const used=new Set(slots)
  const measured=[],estimated=[]
  for(const name of new Set([...defaultRailGames,...railAlternates,...lib.games.filter(g=>!g.reference||g.measured).map(g=>g.zh)])){
-   if(used.has(name))continue
+   if(used.has(name)||name==='2077 · 光追超速')continue
    const row=fpsRow(a,name)
    if(!row||row.source==='reference')continue
    if(row.source==='measured'&&!row.limited)measured.push(name)
@@ -67,7 +67,8 @@ function railGames(a){
 function activeGame(a,visible=railGames(a)){
  const wanted=railTitle(a.activeGameName)?a.activeGameName:db.games[a.game]||defaultRailGames[0]
  if(visible.includes(wanted)&&(needParts(a)||fpsRow(a,wanted)))return wanted
- return visible.find(name=>fpsRow(a,name))||wanted
+ const requested=typeof Plaza6==='undefined'?[]:Plaza6.gameMeta(a.title).requestedGames
+ return requested.find(name=>visible.includes(name)&&fpsRow(a,name))||visible.find(name=>fpsRow(a,name))||wanted
 }
 function setRailGame(a,name){
  a.activeGameName=name
@@ -105,7 +106,7 @@ function fpsRow(a,name,estimatesOnly=false){
 }
 function fpsPair(a,b,name=activeGame(b)){
  const orders=[{...a,res:b.res},b],rows=orders.map(o=>fpsRow(o,name))
- const measured=rows.every(r=>r?.source==='measured'&&!r.limited)&&rows[0].settings&&rows[0].settings===rows[1].settings
+ const measured=!!window.ReviewedFPS?.comparable?.(...rows)
  if(window.ReviewedFPS?.games.find(g=>g.zh===name)?.measuredOnly){
    const different=rows.every(Boolean)&&!measured
    return {label:different?'实测 · 条件不同':'实测',values:rows.map(r=>r?.avg),different}
@@ -122,6 +123,11 @@ function estimateLabel(name){
  return preset.includes('光追')?'光追预估':'预估'
 }
 function fpsLabel(row,name){
+ if(row?.source==='measured'&&!row.limited){
+   if(row.settings.includes('靶场'))return '靶场实测'
+   if(name==='赛博朋克 2077')return row.settings.includes('Ultra')?'超级实测':'实测'
+   if(name==='三角洲行动')return row.settings.includes('全面战场')?'战场实测':row.settings.includes('匹配整局')?'整局实测':'实测'
+ }
  return !row?'暂无同条件数据':row.source==='measured'?(row.limited?'样本':'实测'):row.source==='reference'?'参考':estimateLabel(name)
 }
 function gameIcon(name){
@@ -389,6 +395,10 @@ function header(a){return Quote.header(a)}
 function listHTML(a,active,st){let all=catArr(a);return `<section class="parts"><div class="th"><span>配件</span><span>品牌与型号</span><span>小计 / 元</span></div><div class="lines">${all.map(k=>{const x=item(k,a),err=st.e.some(r=>r.cats.includes(k)),warn=st.w.filter(r=>r.cats.includes(k)),oz=a.own.includes(k);return `<div class="part ${active===k?'selected':''} ${!x&&!core.includes(k)?'optional':''} ${err?'conflict':warn.length?'verifyPart':''}" data-cat="${k}">${active===k?'<i class="rowPointer" aria-hidden="true"></i>':''}<button class="cat" title="查看${cats[k]}图片${warn.length?' · '+esc(warn.map(r=>r.name+' '+r.detail).join(' · ')):''}" data-act="see:${k}">${I(k,24)}${k==='accessory'&&x?.c==='fan'?'风扇②':cats[k]}</button><button class="partname fit" data-size="23" data-low="13" data-act="row:${k}" title="${esc(full(x)||'添加'+cats[k])}"><span class="txt">${x?label(x)+(qty(k,a)>1?' × '+qty(k,a):''):`<span class="emptyRow">${core.includes(k)?'选择'+cats[k]:k==='accessory'?'第二组风扇 / 键盘 / 副屏':'选填'}</span>`}</span></button><button data-act="item:${k}" title="价格、数量与自带设置" class="amt ${oz?'own':x?.manual&&!unit(k,a)?'pend':''}">${oz?'自带 · ¥0':x?.manual&&!unit(k,a)?'待核价':x?'<span class="currency">¥</span>'+N(cost(k,a)):'—'}</button>${x&&!cast?B('remove:'+k,'','close','quickRemove','移除'+cats[k]):''}</div>`}).join('')}${Quote.noteRow(a)}</div><div class="partrowEnd"><button class="stat ${st.status}" data-act="check">${I(st.status==='ok'?'shield':'warn',20)}${mode==='search'?'原单 · ':''}${st.msg}</button>${a.gift?B('shipping','赠 · '+esc(a.gift),'','smallnote'):a.own.length?B('review','自带'+a.own.map(k=>cats[k]).join('、')+'不计价','','smallnote'):a.final?'<span class="smallnote">已确认 · '+esc(a.doneAt)+'</span>':''}</div></section>`}
 function gameRows(a){
  const games=railGames(a),needed=needParts(a),current=activeGame(a,games)
+ const request=Plaza6.gameMeta(a.title)
+ const hint=needed||(request.requestedResolution&&request.requestedResolution!==res[a.res]?
+   '标题写了 '+request.requestedResolution+'，当前显示 '+res[a.res]:
+   request.gameName&&!fpsRow(a,request.gameName)?request.gameName+' · '+res[a.res]+' 暂无同配置数据':'')
  const rows=games.map((name,i)=>{
    const row=fpsRow(a,name),val=row?.avg
    const held=!needed&&!row&&window.ReviewedFPS?.pendingReview?.(name,fpsGpu(item('gpu',a)),[1080,1440,2160][a.res])
@@ -403,7 +413,7 @@ function gameRows(a){
     </button>
    </div>`
  }).join('')
- return `<div class="fps"><div class="fpsTop">${B('performance','参考帧率','','label')}<div class="gameRes">${res.map((r,i)=>B('res:'+i,r,'',i===a.res?'on':'')).join('')}</div></div>${needed?`<div class="railHint">${needed}</div>`:''}${rows}</div>`
+ return `<div class="fps"><div class="fpsTop">${B('performance','参考帧率','','label')}<div class="gameRes">${res.map((r,i)=>B('res:'+i,r,'',i===a.res?'on':'')).join('')}</div></div>${hint?`<div class="railHint">${esc(hint)}</div>`:''}${rows}</div>`
 }
 // Request only a committed build. Changes to the search preview or quantities
 // must not trigger a separate calculation or replace the active build's score.

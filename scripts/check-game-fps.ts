@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MeasuredFps, findMeasuredGame } from '../src/components/client/MeasuredFps';
-import { benchmarks } from '../src/data/measuredFps';
-import { getSidebarFps, matchBenchmark, exactBenchmark, gpuCode, gpuModelWithMemory } from '../src/services/buildFps';
+import { benchmarks, directReading } from '../src/data/measuredFps';
+import { getSidebarFps, matchBenchmark, exactBenchmark, exactBenchmarks, directResult, cyberRT, gpuCode, gpuModelWithMemory } from '../src/services/buildFps';
 
 const heights = { '1080p': 1080, '1440p': 1440, '4K': 2160 };
 const keys = new Set<string>();
 for (const b of benchmarks) {
-    const key = [b.cpu, b.gpu, b.resolution].join('/');
+    const key = [b.cpu, b.gpu, b.resolution, b.url || b.source].join('/');
     assert(!keys.has(key), key);
     keys.add(key);
     const page = renderToStaticMarkup(createElement(MeasuredFps, { initial: b }));
@@ -18,7 +18,9 @@ for (const b of benchmarks) {
     const sidebar = getSidebarFps(b.cpu, b.gpu, heights[b.resolution]);
     const incompleteModel = b.cpu === '265（没调）';
     const matched = matchBenchmark(b.cpu, b.gpu, b.resolution);
-    assert.equal(matched, incompleteModel ? undefined : b, key);
+    const tests = exactBenchmarks(b.cpu,b.gpu,b.resolution);
+    if (incompleteModel) assert.equal(matched, undefined);
+    else assert(tests.includes(b),key);
     for (const r of b.readings) {
         assert(Number.isFinite(r.fps) && r.fps > 0);
         assert(r.low === undefined || (r.low > 0 && r.low <= r.fps));
@@ -28,7 +30,7 @@ for (const b of benchmarks) {
             assert(!sidebar.some(item => item.name === r.game && item.source === 'sample'));
             continue;
         }
-        if (incompleteModel || r.generation || b.readings.filter(x => x.game === r.game && !x.generation).length > 1) continue;
+        if (incompleteModel || !directReading(r) || directResult(tests,r.game)?.reading !== r) continue;
         const item = sidebar.find(x => x.name === r.game);
         assert.equal(item?.fps, r.fps, key);
         assert.equal(item?.lowFps, r.low, key);
@@ -100,7 +102,7 @@ import { getGameVisual, findHardwareQueryName, type GameFpsGameData, type GameFp
 import { labelReviewedModels, reviewComponentData } from '../src/services/reviewFps';
 import { findCpuModel, findGpuModel } from '../src/services/buildFps';
 import { cpuList, gpuList, gamesFpsData } from '../src/data/gameFpsData';
-import { estimate, lookup, samples } from './live-game-fps';
+import { estimate, lookup, samples, compareBuilds } from './live-game-fps';
 import { referenceFps } from '../src/services/referenceFps';
 
 const folder = 'public/data/howmanyfps/2026-06-26';
@@ -209,5 +211,41 @@ for (const vram of [8,16]) {
 assert.equal(lookup('14600KF','RTX 5060 Ti 8GB','英雄联盟',1440)?.avg,384);
 assert.equal(lookup('14600KF','RTX 5060 Ti 8GB','腐蚀',1440)?.avg,188);
 assert.equal(lookup('14600KF','RTX 5060 Ti 8GB','腐蚀',1440)?.low,undefined);
-assert.match(lookup('14600KF','RTX 5070','赛博朋克 2077',1440)?.detail ?? '',/光追超速/);
+assert.equal(lookup('14600KF','RTX 5070','赛博朋克 2077',1440),null);
+assert.match(lookup('14600KF','RTX 5070',cyberRT,1440)?.detail ?? '',/光追超速/);
 assert.equal(lookup('9800X3D','RTX 5090 D V2','赛博朋克 2077',1080)?.avg,239);
+
+// One build can have a shop sheet, multiple review labs and several presets.
+// No borrowing across memory sizes, SKUs, resolutions or game versions.
+const cyber = '赛博朋克 2077', delta = '三角洲行动', horizon = '极限竞速：地平线 6';
+const rig = (gpu: string): [string,string] => ['9800X3D盒',gpu];
+const ti = rig('RTX 5070 Ti 16GB'), plain = rig('RTX 5070 12GB');
+const small = rig('DUAL RTX5060Ti O8G雪豹'), large = rig('DUAL RTX5060Ti O16G雪豹');
+assert.equal(lookup(...ti,cyber,1440)?.avg,129.9);
+assert.equal(lookup(...ti,cyber,1440)?.low,undefined);
+assert.equal(lookup(...ti,cyberRT,1440)?.avg,54);
+assert.equal(lookup(...ti,delta,1440)?.avg,320);
+assert.equal(lookup(...ti,horizon,1440)?.avg,138.5);
+assert.equal(lookup(...ti,horizon,1440)?.low,127.4);
+assert.equal(lookup('Ultra 7 270K PLUS盒','PRIME RTX5070Ti O16G大师',cyber,1440)?.avg,132);
+assert.equal(lookup('i5-14400F散','RTX 5060',delta,1440),null);
+assert.equal(lookup('i5-12600KF盒','RTX 5060',delta,1080)?.avg,227);
+assert.equal(lookup(...small,delta,1440)?.avg,106);
+assert.equal(lookup(...large,delta,1440)?.avg,164);
+assert.equal(lookup(...small,cyber,1440)?.avg,78.5);
+assert.equal(lookup(...large,cyber,1440)?.avg,79);
+assert.equal(lookup(...rig('RX 9070 XT'),delta,1440)?.avg,138);
+assert.equal(samples(delta,...rig('RX 9070 XT'),1440).length,5);
+assert.equal(compareBuilds(small,large,delta,1440).measured,false);
+assert.deepEqual(compareBuilds(small,large,delta,1440).rows,[null,null]);
+assert.equal(compareBuilds(ti,plain,delta,1440).measured,true);
+assert.deepEqual(compareBuilds(ti,plain,cyber,1440).rows.map(r=>r?.avg),[129.9,106.2]);
+assert.equal(compareBuilds(ti,['270KPLUS',ti[1]],cyber,1440).measured,false);
+for(const name of [cyber,delta,horizon]) {
+    const rows = samples(name);
+    for(const row of rows.filter(r=>!r.variant&&!r.generation&&!r.review)){
+        assert.equal(lookup(row.cpu,row.gpu,name,row.height)?.avg,row.avg);
+    }
+    const builds = new Set(rows.map(r=>[r.cpu,r.gpu,r.height].join('/')));
+    console.log(name,rows.length,'readings',builds.size,'distinct builds and resolutions');
+}
