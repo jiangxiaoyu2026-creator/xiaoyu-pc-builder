@@ -49,6 +49,7 @@ export interface HardwareItem {
     model: string;
     price: number;
     taxIncluded?: boolean;
+    priceExTax?: number;
     specs: HardwareSpecs;
     image?: string;
     imageSource?: 'user' | 'ai_suggested';
