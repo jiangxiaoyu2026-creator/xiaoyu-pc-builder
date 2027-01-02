@@ -3,7 +3,7 @@
 // Only display order changes. Skip missing titles (including CF), keep stored IDs.
 const liveGameOrder=[
  '三角洲行动','绝地求生','无畏契约','魔兽世界','永劫无间','英雄联盟',
- '反恐精英 2','Apex 英雄','使命召唤：战区 2.0','刀塔 2','燕云十六声','黑神话：悟空',
+ '魔兽世界：无限','反恐精英 2','Apex 英雄','使命召唤：战区 2.0','刀塔 2','燕云十六声','黑神话：悟空',
  '赛博朋克 2077','侠盗猎车手 5','腐蚀','极限竞速：地平线 6','坦克世界','战地风云 6',
  '守望先锋 2','逃离塔科夫','我的世界'
 ];
@@ -33,7 +33,7 @@ const Talk=(()=>{
   '使命召唤：战区 2.0':'cod codwz 战区2 wz2','侠盗猎车手 5':'gta5 gtav gta 侠盗飞车 给他爱',
   'GTA 5 增强版':'gta5e gta5增强版 gtav增强版','刀塔 2':'dota2 刀塔 刀2','守望先锋 2':'ow ow2 守望',
   '彩虹六号：围攻':'彩六 r6 r6s','我的世界':'mc','艾尔登法环':'老头环 法环 er','英雄联盟':'lol 撸啊撸',
-  '荒野大镖客：救赎 2':'rdr2 大表哥 大表哥2 大镖客2 荒野大镖客2','逃离塔科夫':'eft 塔科夫','魔兽世界':'wow 魔兽',
+  '荒野大镖客：救赎 2':'rdr2 大表哥 大表哥2 大镖客2 荒野大镖客2','逃离塔科夫':'eft 塔科夫','魔兽世界':'wow 魔兽 正式服','魔兽世界：无限':'wow 魔兽无限 无限服 魔兽世界无限 wow无限',
   '战地风云 6':'战地6 bf6','暗黑破坏神 IV':'暗黑4 暗黑破坏神4 d4','绝地潜兵 2':'地狱潜者2 hd2','坦克世界':'wot',
   '博德之门 3':'bg3 博德3','光与影：33号远征队':'光与影33 远征队33 e33','战争雷霆':'wt',
   '怪物猎人：荒野':'怪猎荒野 mhwilds','怪物猎人：世界':'怪猎世界 mhw','巫师 3：狂猎':'巫师3 tw3',
@@ -645,7 +645,8 @@ const Talk=(()=>{
   if(!cpu||!gpu)return null;
   if(isReference())return estimate?.(cpu,gpu,data.games[g],1080);
   const row=reviewed?.lookup(cpu,gpu,data.games[g],heights[st.res]);
-  return g===st.game&&st.measured&&row?.source!=='measured'?null:row
+  if(row?.source!=='measured'&&((g===st.game&&st.measured)||reviewed?.reportedRange?.(cpu,gpu,data.games[g],heights[st.res])))return null;
+  return row
  }
  function pairResult(g){
   const k=st.kind,partner=st.fixed[k]?st.partner[k]:'';
@@ -717,7 +718,7 @@ const Talk=(()=>{
   const example=names().some((n,i)=>n!==st.from[slotType(i)]&&!st.touched[k+i]&&st.trial[slotType(i)]!==n);
   const pair=!mix&&!reference&&pairResult(g);
   const strict=gameInfo[g].measuredOnly||data.games[g]==='赛博朋克 2077';
-  const interval=inDelta()&&a&&b&&reviewed.deltaRange?.(a,b,heights[st.res]);
+  const interval=mix&&!reference&&a&&b&&reviewed?.reportedRange?.(a,b,data.games[g],heights[st.res]);
   const rangeOnly=interval&&!reading;
   const held=inDelta()&&a&&b&&!reading&&!interval&&reviewed.samples(data.games[g],a,b,heights[st.res]).find(r=>r.review);
   const label=rangeOnly?'实测区间':reading?.clip?'片段实测':pair?.measured?'同条件实测':!mix&&strict&&missing?(fixed?'暂无同条件实测':'请固定'+cats[opp]):mix&&strict&&missing?'暂无同配置数据':k==='cpu'?(fixed?'搭配预估':'单件预估'):measured?(reading.limited?'同系列实测参考':reading.settings.includes('靶场')?'靶场实测':'整机实测'):st.measured?'仅实测':reference?'9950X3D 参考':mix?'搭配预估':fixed?'搭配预估':example?'示例对比':'单件参考';
@@ -747,7 +748,7 @@ const Talk=(()=>{
   const first=reference&&mix?'<div class="fixedCPU"><b class="tIndex">CPU</b>R9 9950X3D · 固定</div>':field(0);
   const versus=mix?'<span>＋</span>':'<button type="button" class="cpuSwap" data-act="talk:'+k+'Swap" title="交换 A 和 B" aria-label="交换 A 和 B">VS</button>';
   const cpu=k==='cpu';
-  const preset=pair?.measured?pair.settings.split(' / ').slice(0,2).join(' / '):!measured&&!st.measured&&gameInfo[g].preset;
+  const preset=pair?.measured?pair.settings.split(' / ').slice(0,2).join(' / '):!rangeOnly&&!measured&&!st.measured&&gameInfo[g].preset;
   const refCard=gpu&&[a,b].find(model=>boardRefs[model]);
   const gameControls=refCard?'<small>'+esc(refCard)+' 跑分参考 '+esc(boardRefs[refCard].variant)+' · 暂无帧率</small>':
    '<small>'+label+(preset?' · '+esc(preset.split(' (')[0]):'')+' · '+['1080p','1440p','2160p'][reference?0:st.res]+'</small>';
@@ -773,7 +774,7 @@ const Talk=(()=>{
      const tag=!row?'':row.source==='measured'?'<small class="sampleBadge">'+(row.clip?'片段实测':row.limited?'同系列':row.settings.includes('靶场')?'靶场实测':'实测')+'</small>':'<small class="estimateBadge">'+(gameInfo[i].preset?.includes('光追')?'光追预估':'预估')+'</small>';
      return '<button type="button" class="tLine" data-act="talk:game:'+i+'"><span class="tName">'+gameLabel(i)+tag+'</span>'+
       valueCell(row?.avg,'tA',scale)+valueCell(row?.low,'tB',scale)+'</button>'
-    }).join('')+'</div></main>'+foot(esc(interval&&measured?note+' · 另测 Ultimate 关闭超分 '+interval.range+' FPS（iHAVECPU 区间）':note))
+    }).join('')+'</div></main>'+foot(esc(interval&&measured?note+' · 另测 '+interval.settings+' '+interval.range+' FPS（iHAVECPU 区间）':note))
  }
  function series(c,id){return loaded.get(c+':'+id)?.points||records[c][id].points}
  function fetchStatus(c,id){

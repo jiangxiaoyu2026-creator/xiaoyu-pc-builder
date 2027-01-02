@@ -5,7 +5,7 @@ import { benchmarks, testSeries, type Benchmark, type Reading } from '../src/dat
 import tables from '../src/data/howManyFps1080.json';
 export {cpuList, gpuList, findCpuModel, findGpuModel};
 export {deltaRanges} from '../src/data/deltaReviews';
-export {gpuModelWithMemory, deltaRange} from '../src/services/buildFps';
+export {gpuModelWithMemory, deltaRange, reportedRange} from '../src/services/buildFps';
 
 // Injected by prepare-game-fps after the component archive passes review.
 declare const LIVE_GAMES: { zh: string; name: string; preset: string; repeated: boolean; held: number[][]; cover: string | null }[];
@@ -32,15 +32,20 @@ const catalog = [
     ...components.map(g => ({...g, reference:false})),
     ...reference.map(({zh, name, preset}) => ({zh, name, preset, reference:true, cover:null})),
 ];
+// These titles were added before the RT preset. Preserve all earlier IDs.
+const beforeRT = new Set(['极限竞速：地平线 6', '古墓丽影：暗影', '死亡搁浅 2：冥滩', '007：初露锋芒',
+    '全面战争：三国', '燕云十六声', '漫威争锋', '最终幻想 14']);
+const additions = [...measuredNames].filter(zh => !catalog.some(g=>g.zh===zh) && !exclusive.some(g=>g.zh===zh))
+    .map(zh => ({zh, name:zh, cover:null, measured:true, measuredOnly:true, reference:false}));
 export const games = [
     ...catalog.map(g => ({...g, preset:g.zh === cyberGame ? '常规画质' : g.preset,
         measured:measuredNames.has(g.zh), measuredOnly:false})),
     ...exclusive.filter(g => measuredNames.has(g.zh) && !catalog.some(h => h.zh === g.zh))
         .map(g => ({...g, measured:true, measuredOnly:true, reference:false})),
     // New rows are appended so saved numeric game IDs keep their old meanings.
-    ...[...measuredNames].filter(zh => !catalog.some(g=>g.zh===zh) && !exclusive.some(g=>g.zh===zh))
-        .map(zh => ({zh, name:zh, cover:null, measured:true, measuredOnly:true, reference:false})),
+    ...additions.filter(g => beforeRT.has(g.zh)),
     ...(cyber ? [{...cyber, zh:cyberRT, measured:false, measuredOnly:false, reference:false}] : []),
+    ...additions.filter(g => !beforeRT.has(g.zh)),
 ];
 export function pendingReview(game: string, gpu: string, height: number) {
     if (game === cyberGame) return false;
@@ -137,7 +142,7 @@ type Result = ReturnType<typeof lookup>;
 export function comparable(a: Result, b: Result) {
     return !!a && !!b && a.source==='measured' && b.source==='measured' &&
         !a.clip && !b.clip && !a.limited && !b.limited && a.height===b.height && a.series===b.series &&
-        !!a.settings && a.settings===b.settings;
+        !!a.settings && a.settings===b.settings && !a.settings.includes('场景未注明');
 }
 
 // When an exact pair is unavailable, use only a pair of like estimates.

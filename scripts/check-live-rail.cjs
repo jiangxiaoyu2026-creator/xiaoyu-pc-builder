@@ -53,12 +53,21 @@ assert.equal(ctx.railGames(order)[0],'三角洲行动')
 const intervalOrder={cpu:'i5-14400F散',gpu:'RTX5060Ti 8GB',res:1}
 assert.equal(ctx.fpsRow(intervalOrder,'三角洲行动').range,'90–120')
 assert.equal(ctx.fpsRow(intervalOrder,'三角洲行动').avg,undefined)
+assert.equal(ctx.fpsRow(intervalOrder,'绝地求生').range,'150–220')
+assert.equal(ctx.fpsRow(intervalOrder,'绝地求生').avg,undefined)
+assert.equal(ctx.fpsRow({...intervalOrder,gpu:'RTX 5060 Ti 16GB'},'永劫无间').avg,83)
+assert.equal(ctx.fpsRow({...intervalOrder,gpu:'RTX 5060',res:0},'永劫无间').range,'115–130')
+assert.equal(ctx.fpsRow(intervalOrder,'永劫无间'),null)
+assert.equal(lib.games[139].zh,'2077 · 光追超速')
+assert.equal(lib.games[140].zh,'魔兽世界：无限')
+assert.equal(lib.reportedRange('14400F','RTX 5060 Ti','绝地求生',1440),undefined)
+assert.equal(lib.reportedRange('14400F','RTX 5060 Ti 8GB','绝地求生',2160),undefined)
 assert(!ctx.fpsPair(order,intervalOrder,'三角洲行动').values.some(Boolean))
 for(const cpu of [...lib.cpuList,'i5-14490F','9950X3D V2'])for(const gpu of ['RTX5060TI魔刃OC','RTX 5060 Ti 16GB','RTX5070 12G','RTX 5070 Ti','RTX 5080','RTX 5090 D V2 24G','RX 7650 GRE 10GB','RX 9070 XT','3050 8G'])for(let res=0;res<3;res++){
  const a={cpu,gpu,res,activeGameName:prefer[0],railGames:[...prefer]}
  const original=JSON.stringify(a)
  const v=Array.from(ctx.railGames(a)),h=[1080,1440,2160][res]
- const readable=name=>lib.lookup(cpu,gpu,name,h)||(name==='三角洲行动'&&lib.deltaRange(cpu,gpu,h))
+ const readable=name=>lib.lookup(cpu,gpu,name,h)||lib.reportedRange(cpu,gpu,name,h)
  const have=eligible.filter(g=>{let r=readable(g.zh);return r&&r.source!=='reference'}).length
  assert.equal(v.length,6);assert.equal(new Set(v).size,6)
  const used=v.filter(readable)

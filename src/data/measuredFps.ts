@@ -1,3 +1,5 @@
+import { wowReviews } from './wowReviews';
+import { hardwareReviews } from './hardwareReviews';
 import samples from './measuredFps.json';
 import { gpuReviews } from './gpuReviews';
 import { deltaReviews } from './deltaReviews';
@@ -137,7 +139,7 @@ const reviews: Benchmark[] = [
     },
 ];
 
-export const benchmarks = [...(samples as Sample[]).map(fromSheet), ...reviews, ...gpuReviews, ...deltaReviews];
+export const benchmarks = [...(samples as Sample[]).map(fromSheet), ...reviews, ...gpuReviews, ...deltaReviews, ...hardwareReviews, ...wowReviews];
 
 export function directReading(r: Reading) {
     return !r.generation && !r.variant && !r.review;

@@ -201,9 +201,10 @@ function PerformanceView({ data, cpu, gpu, request, height, onClose, open }: Pro
     const paired = !mix && pair(game);
     const compare = (g: Game) => pair(g).rows.map(r => r?.[metric]);
     const reading = (g: Game) => names[0] && names[1] ? data.lookup(names[0], names[1], g.zh, res) : null;
-    const row = mix ? sample ? { ...sample, source: 'measured' as const } : reading(game) : null;
+    const interval = mix && names[0] && names[1] ? data.reportedRange(names[0], names[1], game.zh, res) : undefined;
+    const candidate = mix ? sample ? { ...sample, source: 'measured' as const } : reading(game) : null;
+    const row = interval && candidate?.source !== 'measured' ? null : candidate;
     const measured = row?.source === 'measured' && 'settings' in row ? row : null;
-    const interval = mix && delta && names[0] && names[1] ? data.deltaRange(names[0], names[1], res) : undefined;
     const [a, b] = mix ? [row?.avg, row?.low] : compare(game);
     const lead = result(a, b, names);
     const samples = useMemo(() => {

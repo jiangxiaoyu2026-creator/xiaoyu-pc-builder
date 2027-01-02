@@ -55,13 +55,21 @@ export const deltaReviews: Benchmark[] = [
         cpu: '14600KF', gpu: 'RTX 5060 Ti 16GB', resolution: '1080p',
         source: '什么值得买 · 映众超级冰龙 16GB', url: 'https://post.smzdm.com/p/aomplwqr/',
         notes: '游戏模式和帧生成未注明，与 2K 高画质来自不同测试。',
-        readings: [{ game: '三角洲行动', settings: '极致 / DLSS 平衡', fps: 150, low: 107 }],
+        readings: [
+            { game: '三角洲行动', settings: '极致 / DLSS 平衡', fps: 150, low: 107 },
+            { game: '永劫无间', settings: '超级 / DLSS 平衡', fps: 142, low: 83 },
+            { game: '绝地求生', settings: '三极致', fps: 206, low: 122 },
+            { game: '无畏契约', settings: '最高画质 / 场景未注明', fps: 453, low: 220 },
+        ],
     },
     {
         cpu: '14600KF', gpu: 'RTX 5060 Ti 16GB', resolution: '1440p',
         source: '什么值得买 · 14600KF DDR4 平台', url: 'https://post.smzdm.com/p/ae6dw553/',
         notes: 'iGame Ultra OC 16GB，DDR4-3200 8GB × 2。模式、超分和帧生成未注明，与 1K 极致画质来自不同测试。',
-        readings: [{ game: '三角洲行动', settings: '高画质 / 20 分钟', fps: 162, low: 113 }],
+        readings: [
+            { game: '三角洲行动', settings: '高画质 / 20 分钟', fps: 162, low: 113 },
+            { game: '绝地求生', settings: '三极致 / 20 分钟', fps: 226, low: 125 },
+        ],
     },
     {
         cpu: '14600KF', gpu: 'RTX 5060 Ti 8GB', resolution: '1440p',

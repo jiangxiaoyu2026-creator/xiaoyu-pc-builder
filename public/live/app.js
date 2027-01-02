@@ -117,9 +117,9 @@ function fpsRow(a,name,estimatesOnly=false){
  if(!cpu||!gpu)return null
  const read=estimatesOnly?window.ReviewedFPS?.estimate:window.ReviewedFPS?.lookup
  const height=[1080,1440,2160][a.res],row=read?.(cpu,gpu,name,height)
- if(row||estimatesOnly||name!=='三角洲行动')return row||null
- const interval=window.ReviewedFPS?.deltaRange?.(cpu,gpu,height)
- return interval?{source:'range',range:interval.range,detail:[interval.settings,interval.sourceLabel,interval.notes].join(' · ')}:null
+ if(estimatesOnly||row?.source==='measured')return row||null
+ const interval=window.ReviewedFPS?.reportedRange?.(cpu,gpu,name,height)
+ return interval?{source:'range',range:interval.range,detail:[interval.settings,interval.sourceLabel,interval.notes].join(' · ')}:row||null
 }
 function fpsPair(a,b,name=activeGame(b)){
  const orders=[{...a,res:b.res},b],rows=orders.map(o=>fpsRow(o,name))
@@ -144,6 +144,8 @@ function fpsLabel(row,name){
  if(row?.source==='range')return '区间'
  if(row?.clip)return '片段实测'
  if(row?.source==='measured'&&!row.limited){
+   if(name==='魔兽世界'&&row.settings.includes('地心之战'))return '地心之战'
+   if(name==='魔兽世界：无限')return row.settings.startsWith('测试服')?'测试服':'公测实测'
    if(row.settings.includes('靶场'))return '靶场实测'
    if(name==='赛博朋克 2077')return row.settings.includes('Ultra')?'超级实测':'实测'
    if(name==='三角洲行动'&&row.settings.startsWith('极致 /'))return '极致实测'

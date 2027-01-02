@@ -276,6 +276,16 @@ assert.deepEqual(compareBuilds(small,large,delta,1440).rows,[null,null]);
 assert.equal(compareBuilds(ti,plain,delta,1440).measured,true);
 assert.deepEqual(compareBuilds(ti,plain,cyber,1440).rows.map(r=>r?.avg),[129.9,106.2]);
 assert.equal(compareBuilds(ti,['270KPLUS',ti[1]],cyber,1440).measured,false);
+// Scene, resolution and memory must match. Do not compare separate gameplay clips.
+const vgame = '无畏契约';
+assert.equal(lookup('14400F','RTX 5060',vgame,1080)?.avg,376.5);
+assert.equal(lookup('14400F','RTX 5060',vgame,1440)?.low,167);
+assert.equal(lookup('14400F','RTX 5060 Ti 16GB',vgame,1440)?.avg,325);
+assert.equal(lookup('14400F','RTX 5060 Ti 8GB',vgame,1440)?.source === 'measured',false);
+assert.equal(compareBuilds(['14400F','RTX 5060'],['14400F','RTX 5060 Ti 16GB'],vgame,1440).measured,false);
+assert.equal(lookup('9800X3D','RTX 5070 Ti','魔兽世界：无限',1440)?.avg,115);
+assert.equal(lookup('9800X3D','RTX 5070 Ti','魔兽世界',1440)?.source === 'measured',false);
+assert.equal(lookup('14600KF','RTX 5060 Ti 16GB','魔兽世界：无限',1440),null);
 for(const name of [cyber,delta,horizon]) {
     const rows = samples(name);
     for(const row of rows.filter(r=>!r.variant&&!r.generation&&!r.review)){

@@ -1,6 +1,6 @@
 import { HowManyFps1080, referenceGames } from './HowManyFps1080';
 import { benchmarks } from '../../data/measuredFps';
-import { deltaRange, exactBenchmarks, directResult, cyberGame, cyberRT, findCpuModel, findGpuModel } from '../../services/buildFps';
+import { reportedRange, exactBenchmarks, directResult, cyberGame, cyberRT, findCpuModel, findGpuModel } from '../../services/buildFps';
 import { aliases } from '../../services/performanceData';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -619,13 +619,13 @@ export const GameFPSViewer: React.FC = () => {
     const test = current?.test;
     const limited = tests.some(t => t.cpu === '265（没调）' || t.gpu === 'RTX 5060 Ti');
     const measured = current?.reading;
-    const interval = selectedVisual?.displayName === '三角洲行动' && selectedCpu && selectedGpu
-        ? deltaRange(selectedCpu.name, selectedGpu.name, parseInt(selectedResolution, 10)) : undefined;
-    const showComponents = !measured && !measuredOnly;
-    const finalAvgFps = measured ? measured.fps : cpuEntry && gpuEntry ? Math.min(cpuEntry[1], gpuEntry[1]) : null;
-    const finalLowFps = measured ? measured.low ?? null : cpuEntry && gpuEntry ? combinedLow(cpuEntry, gpuEntry) : null;
+    const interval = selectedVisual && selectedCpu && selectedGpu
+        ? reportedRange(selectedCpu.name, selectedGpu.name, selectedVisual.displayName, parseInt(selectedResolution, 10)) : undefined;
+    const showComponents = !measured && !interval && !measuredOnly;
+    const finalAvgFps = measured ? measured.fps : !interval && cpuEntry && gpuEntry ? Math.min(cpuEntry[1], gpuEntry[1]) : null;
+    const finalLowFps = measured ? measured.low ?? null : !interval && cpuEntry && gpuEntry ? combinedLow(cpuEntry, gpuEntry) : null;
     const fpsLabel = measured?.clip ? '片段平均帧' : interval && !measured ? '未报告均帧' : measured ? (limited ? '样本平均帧' : '实测平均帧') : measuredOnly ? '暂无对应实测' : '预估帧率';
-    const preset = measured?.settings.split(' / ')[0] || selectedGame?.preset;
+    const preset = measured?.settings.split(' / ')[0] || interval?.settings.split(' / ')[0] || selectedGame?.preset;
     function cardResult(name: string, query: string) {
         const row = directResult(tests,name)?.reading;
         if (row) return { avgFps: row.fps, lowFps: row.low, bottleneckType: 'measured', preset:row.settings.split(' / ')[0] };

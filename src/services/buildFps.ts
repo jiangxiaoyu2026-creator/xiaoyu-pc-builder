@@ -1,3 +1,4 @@
+import { gameplayRanges } from '../data/hardwareReviews';
 import { referenceFps, referenceDate } from './referenceFps';
 import { gamesFpsData, cpuList, gpuList, type Resolution } from '../data/gameFpsData';
 import { benchmarks, directReading, type Benchmark } from '../data/measuredFps';
@@ -112,10 +113,18 @@ export function findGpuModel(input: string, names: readonly string[]) {
 
 // Ranges have no implied midpoint, minimum FPS metric or 1% low.
 export function deltaRange(cpu: string, gpu: string, height: number) {
+    return reportedRange(cpu, gpu, '三角洲行动', height);
+}
+
+const rangeGames = new Set(['三角洲行动', ...gameplayRanges.map(r => r.game)]);
+export function reportedRange(cpu: string, gpu: string, game: string, height: number) {
+    if (!rangeGames.has(game)) return;
     const chip = cpuCode(findCpuModel(cpu, cpuList) || '');
     const card = findGpuModel(gpu, gpuList);
     if (!chip || !card) return;
-    return deltaRanges.find(r => r.height === height && r.cpu === chip && findGpuModel(r.gpu, gpuList) === card);
+    const matches = (r: {height: number; cpu: string; gpu: string}) =>
+        r.height === height && r.cpu === chip && findGpuModel(r.gpu, gpuList) === card;
+    return game === '三角洲行动' ? deltaRanges.find(matches) : gameplayRanges.find(r => r.game === game && matches(r));
 }
 
 export function matchBenchmark(cpu: string, gpu: string, resolution: Resolution) {
