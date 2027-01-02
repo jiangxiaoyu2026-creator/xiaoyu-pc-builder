@@ -9,7 +9,7 @@ const billMoney=value=>money(Math.round(value))
 const B=(act,label,icon='',cl='btn',tt='')=>`<button type="button" data-act="${esc(act)}" class="${cl}" ${tt?'title="'+esc(tt)+'" aria-label="'+esc(tt)+'"':''}>${icon?I(icon):''}${label}</button>`;
 const field=(name,label,val='',type='text',extra='')=>`<label class="field"><span>${label}</span><input id="${name}" type="${type}" value="${esc(val)}" ${type==='number'?'min="0" step="any" max="9999999"':''} ${extra}></label>`;
 const opt=(id,label,arr,v)=>`<label class="field"><span>${label}</span><select id="${id}">${arr.map(([k,n])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`;
-const defaultRailGames=['三角洲行动','无畏契约','反恐精英 2','绝地求生','永劫无间','英雄联盟'];
+const railPriority=typeof liveGameOrder==='undefined'?db.games:liveGameOrder,defaultRailGames=railPriority.slice(0,6);
 let state={}
 const base=t=>({id:Math.random().toString(36).slice(2),items:{},own:[],extras:[],prices:{},qty:{},manual:{},game:3,activeGameName:t.game==null?(state.railGames?.[0]||defaultRailGames[0]):undefined,res:1,title:'新配单',nickname:'',uses:[],budget:0,cut:0,coupon:0,shipping:0,gift:'',noteText:'',notePrice:0,final:false,doneAt:'',pic:'case',...cp(t)});
 const init=()=>({orders:db.presets.map(p=>base({...p,activeGameName:defaultRailGames.includes(db.games[p.game])?db.games[p.game]:defaultRailGames[0]})),idx:0}),storeKey='diyxx-live-26-v2',broadcast='diyxx-cast-v2',cast=new URLSearchParams(location.search).has('cast');
@@ -35,15 +35,18 @@ function railTitle(name){
  return typeof name==='string' && (defaultRailGames.includes(name)||db.games.includes(name)||
    window.ReviewedFPS?.games?.some(g=>g.zh===name&&(!g.reference||g.measured)))
 }
-function preferredGames(a){
+function savedRail(a){
  const list=a.railGames||state.railGames
- const games=Array.isArray(list)&&list.length===6&&new Set(list).size===6&&list.every(railTitle)?list.slice():defaultRailGames.slice()
+ return Array.isArray(list)&&list.length===6&&new Set(list).size===6&&list.every(railTitle)?list:null
+}
+function preferredGames(a){
+ const saved=savedRail(a),games=(saved||defaultRailGames).slice()
  // A saved plaza order may bring a title outside this host's usual six.
- if(railTitle(a.activeGameName)&&!games.includes(a.activeGameName))games[5]=a.activeGameName
+ const active=a.activeGameName??(!saved&&db.games[a.game])
+ if(railTitle(active)&&!games.includes(active))games[5]=active
  return games
 }
 // Never write automatic substitutions into a saved order or the host's six favorites.
-const railAlternates=['黑神话：悟空','赛博朋克 2077','Apex 英雄','守望先锋 2','魔兽世界','刀塔 2','极限竞速：地平线 5']
 function railGames(a){
  const slots=preferredGames(a),lib=window.ReviewedFPS
  if(!lib||needParts(a))return slots
@@ -51,16 +54,24 @@ function railGames(a){
  slots.forEach((name,i)=>{if(!fpsRow(a,name))gaps.push(i)})
  if(!gaps.length)return slots
  const used=new Set(slots)
- const measured=[],estimated=[]
- for(const name of new Set([...defaultRailGames,...railAlternates,...lib.games.filter(g=>!g.reference||g.measured).map(g=>g.zh)])){
+ const ranked=[],measured=[],estimated=[]
+ for(const name of new Set([...railPriority,...lib.games.filter(g=>!g.reference||g.measured).map(g=>g.zh)])){
    if(used.has(name)||name==='2077 · 光追超速')continue
    const row=fpsRow(a,name)
    if(!row||row.source==='reference')continue
-   if(row.source==='measured'&&!row.limited)measured.push(name)
+   if(railPriority.includes(name))ranked.push(name)
+   else if(row.source==='measured'&&!row.limited)measured.push(name)
    else if(estimated.length<gaps.length)estimated.push(name)
-   if(measured.length===gaps.length)break
+   if(ranked.length+measured.length===gaps.length)break
  }
- const fill=measured.concat(estimated)
+ const fill=ranked.concat(measured,estimated).slice(0,gaps.length)
+ if(!savedRail(a)){
+   // Compact only the default list. Keep a requested title from outside the top six.
+   const available=slots.filter((_,i)=>!gaps.includes(i))
+   const pin=available.findIndex(name=>!defaultRailGames.includes(name))
+   available.splice(pin<0?available.length:pin,0,...fill)
+   return [...new Set([...available,...slots])].slice(0,6)
+ }
  gaps.forEach((slot,i)=>{if(fill[i])slots[slot]=fill[i]})
  return slots
 }
@@ -76,15 +87,18 @@ function setRailGame(a,name){
  if(legacy>=0)a.game=legacy
 }
 function pickRailGame(i){
- const order=t, visible=railGames(t), slots=preferredGames(t)
+ const order=t, visible=railGames(t), preferred=preferredGames(t)
  if(!visible[i])return
+ // Map a compacted default list back to the visible positions without pinning substitutes.
+ const hidden=preferred.filter(name=>!visible.includes(name))
+ const slots=visible.map(name=>preferred.includes(name)?name:hidden.shift())
  Talk.pickGame(visible[i],name=>{
    if(order!==t||!railTitle(name))return
    if(!needParts(t)&&!fpsRow(t,name)){
      toast(name+' 暂无当前配置和分辨率的数据')
      return
    }
-   const other=slots.indexOf(name)
+   const other=visible.indexOf(name)
    if(other>=0)slots[other]=slots[i]
    slots[i]=name
    change(()=>{

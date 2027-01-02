@@ -28,6 +28,16 @@ function gameControl(){
  assert(el('#board .tHead > .resTabs:last-child'))
  return picker
 }
+function checkGameOrder(mode){
+ const expected=Array.from(w.eval('liveGameOrder')).filter(name=>{
+  const g=w.ReviewedFPS.games.find(x=>x.zh===name)
+  return mode==='mix'||(!g.reference&&(!g.measuredOnly||['三角洲行动','极限竞速：地平线 6'].includes(name)))
+ }).slice(0,18)
+ gameControl().click()
+ if(!el('#pickLine0'))click('talk:page:0')
+ assert.deepEqual(all('.chooseGame [role=option] > span').slice(0,expected.length).map(e=>e.textContent),expected)
+ click('talk:closePick')
+}
 const scores=()=>all('.gpuBench').map(row=>[...row.querySelectorAll('.tVal')].map(v=>v.textContent.replaceAll(',','')))
 const gaps=()=>all('.gpuBench .tGap').map(v=>v.textContent)
 async function test(){
@@ -35,6 +45,7 @@ async function test(){
  const original=el('.part[data-cat=gpu]').textContent
  click('talk:open:gpu')
  assert.deepEqual(errors,[])
+ checkGameOrder('gpu')
  const standard=[['22683','27821'],['10785','13623'],['5944','7859']]
  assert.deepEqual(scores(),standard)
  assert.equal(all('.tGrid button[data-act^="talk:game:"]').length,4)
@@ -87,7 +98,7 @@ async function test(){
  for(const mode of ['cpu','mix']){
   click('talk:open:'+mode)
   assert(!el('.gpuBench'))
-  gameControl()
+  checkGameOrder(mode)
   if(mode==='cpu'){
    choose('#liveField0','7800X3D')
    choose('#liveField1','9800X3D')
@@ -140,6 +151,11 @@ async function test(){
  choose('#liveField1','RTX 5070 Ti')
  assert.match(gameControl().textContent,/赛博朋克 2077/)
  assert.match(el('.mixStats').textContent,/129.9/)
+ // The other-games table skips the current title and missing data without reordering saved IDs.
+ const otherTitles=()=>all('.tGrid button[data-act^="talk:game:"] .tName > span').map(x=>x.textContent)
+ const rankedForBuild=(cpu,gpu,current)=>Array.from(w.eval('liveGameOrder')).filter(name=>
+  name!==current&&w.ReviewedFPS.lookup(cpu,gpu,name,1440)?.avg).slice(0,7)
+ assert.deepEqual(otherTitles(),rankedForBuild('R7 9800X3D','RTX 5070 Ti','赛博朋克 2077'))
  assert.match(el('.sampleTools').textContent,/关闭光追/)
  gameSearch('光追超速')
  assert.match(el('.mixStats').textContent,/54/)
@@ -177,6 +193,7 @@ async function test(){
  assert.match(el('.mixStats').textContent,/平均帧162.*113/)
  choose('#liveField1','RTX 5060 Ti 8GB')
  assert.match(el('.mixStats').textContent,/暂无.*待核/)
+ assert.deepEqual(otherTitles(),rankedForBuild('i5-14600KF','RTX 5060 Ti 8GB','三角洲行动'))
  assert.doesNotMatch(el('.mixStats').textContent,/275|221/)
  click('talk:res:0')
  assert.match(el('.mixStats').textContent,/暂无/)

@@ -1,4 +1,12 @@
 'use strict';
+// 2026-12-26 to 2027-01-01, ten streams. One request per viewer, game and stream.
+// Only display order changes. Skip missing titles (including CF), keep stored IDs.
+const liveGameOrder=[
+ '三角洲行动','绝地求生','无畏契约','魔兽世界','永劫无间','英雄联盟',
+ '反恐精英 2','Apex 英雄','使命召唤：战区 2.0','刀塔 2','燕云十六声','黑神话：悟空',
+ '赛博朋克 2077','侠盗猎车手 5','腐蚀','极限竞速：地平线 6','坦克世界','战地风云 6',
+ '守望先锋 2','逃离塔科夫','我的世界'
+];
 // The side panel is private. Everything inside #board, including active search,
 // is deliberately mirrored to the audience. The original quote is read-only.
 const Talk=(()=>{
@@ -43,9 +51,8 @@ const Talk=(()=>{
  const normalGames=gameChoices.filter(g=>!g.reference&&canCompare(g.value)),referenceGames=gameChoices.filter(g=>g.reference);
  // The picker and arrow keys share one list. Stored game IDs never change.
  const mixGames=gameChoices.filter(g=>!g.reference||gameInfo[g.value].measured);
- const favorites=['三角洲行动','反恐精英 2','无畏契约','绝地求生','永劫无间'];
- const rank=g=>favorites.includes(g.name)?favorites.indexOf(g.name):favorites.length;
- mixGames.sort((a,b)=>rank(a)-rank(b));
+ const rank=g=>liveGameOrder.includes(g.name)?liveGameOrder.indexOf(g.name):liveGameOrder.length;
+ for(const list of [mixGames,normalGames])list.sort((a,b)=>rank(a)-rank(b));
  const regularGames=()=>st.kind==='mix'?mixGames:normalGames;
  const heights=[1080,1440,2160];
  const isReference=()=>!!gameInfo[st.game]?.reference&&!st.measured;
@@ -696,12 +703,17 @@ const Talk=(()=>{
   const reading=mix?mixReading(g):null,measured=reading?.source==='measured';
   const vs=mix?null:calculate(g,low),missing=mix?!reading:vs.includes(null);
   const reference=isReference(),hasSamples=mix&&gameInfo[g].measured;
-  const featured=mix?[data.games.indexOf('三角洲行动'),data.games.indexOf('永劫无间')]:[];
-  const candidates=(reference?referenceGames.map(x=>x.value):[...featured,0,1,2,4,5,17,6,7]).filter(i=>i>=0&&i!==g);
-  // Prioritize games with readings for both cards in the four remaining slots.
-  const comparable=gpu?candidates.filter(i=>calculate(i,low).every(Boolean)):[];
-  const rows=gpu?[...new Set([...comparable,...candidates])].slice(0,4):candidates.slice(0,7);
-  const readings=mix?new Map(rows.map(i=>[i,mixReading(i)])):null;
+  // Fill the extra rows in picker order, keeping data for this setup first.
+  const candidates=reference?referenceGames:regularGames(),limit=gpu?4:7;
+  const rows=[],missingRows=[],readings=new Map();
+  if(mix||gpu)for(const {value:i} of candidates){
+   if(i===g||data.games[i]==='2077 · 光追超速')continue;
+   if(mix)readings.set(i,mixReading(i));
+   if(mix?readings.get(i)?.avg:calculate(i,low).every(Boolean))rows.push(i);
+   else if(missingRows.length<limit)missingRows.push(i);
+   if(rows.length===limit)break;
+  }
+  rows.push(...missingRows.slice(0,limit-rows.length));
   const example=names().some((n,i)=>n!==st.from[slotType(i)]&&!st.touched[k+i]&&st.trial[slotType(i)]!==n);
   const pair=!mix&&!reference&&pairResult(g);
   const strict=gameInfo[g].measuredOnly||data.games[g]==='赛博朋克 2077';
